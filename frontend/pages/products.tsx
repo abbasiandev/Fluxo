@@ -1,9 +1,17 @@
 import Head from 'next/head';
+import { useEffect, useState } from 'react';
 import { NavigationBar, Footer } from '@/components/Layout';
 import Catalog from '@/components/Products/Catalog';
 import { products } from '@/data/products';
+import { loadLiveCatalog } from '@/lib/live-prices';
 
 export default function ProductsPage() {
+  const [liveProducts, setLiveProducts] = useState(products);
+
+  useEffect(() => {
+    loadLiveCatalog(products).then(setLiveProducts).catch(() => undefined);
+  }, []);
+
   return (
     <div className="rive-page" dir="rtl">
       <Head>
@@ -18,7 +26,7 @@ export default function ProductsPage() {
           <p>از دستیارهای متنی تا تصویر، ویدیو، صدا و توسعه؛ قابلیت‌ها و جزئیات هر اکانت را قبل از انتخاب کنار هم ببینید.</p>
         </section>
         <section className="catalog-section site-container" aria-label="فهرست اکانت‌ها">
-          <Catalog products={products} />
+          <Catalog products={liveProducts} />
         </section>
       </main>
       <Footer />

@@ -12,6 +12,7 @@ const WebGLRouteStage = dynamic(() => import("@/components/WebGLRouteStage"), { 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const isHome = router.pathname === "/";
+  const hideWebGL = isHome || router.pathname === "/admin";
 
   return (
     <>
@@ -50,7 +51,7 @@ export default function App({ Component, pageProps }: AppProps) {
       </Head>
 
        <a className="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
-       {!isHome && <WebGLRouteStage />}
+       {!hideWebGL && <WebGLRouteStage />}
        <AuthProvider>
          <div className="route-content-layer">
            <Component {...pageProps} />

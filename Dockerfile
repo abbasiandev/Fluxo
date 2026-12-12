@@ -15,6 +15,8 @@ COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/app ./app
+COPY backend/scripts/sync_prices.py ./scripts/sync_prices.py
+COPY frontend/data/products.ts ./frontend/data/products.ts
 COPY backend/start.sh ./start.sh
 RUN chmod +x ./start.sh
 

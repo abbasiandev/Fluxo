@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import {
+  ApiError,
   getAdminProducts,
   Product,
   setAdminKey,
@@ -22,7 +23,9 @@ function parsePriceInput(value: string): number | null {
 }
 
 export default function AdminPage() {
+  const [hydrated, setHydrated] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
+  const [loggingIn, setLoggingIn] = useState(false);
   const [keyInput, setKeyInput] = useState("");
   const [keyError, setKeyError] = useState<string | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -37,10 +40,15 @@ export default function AdminPage() {
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = sessionStorage.getItem(ADMIN_KEY_STORAGE);
-    if (saved) {
-      setAdminKey(saved);
-      setAuthenticated(true);
+    setHydrated(true);
+    try {
+      const saved = sessionStorage.getItem(ADMIN_KEY_STORAGE);
+      if (saved) {
+        setAdminKey(saved);
+        setAuthenticated(true);
+      }
+    } catch {
+      // sessionStorage may be unavailable in restricted browser contexts
     }
   }, []);
 
@@ -71,21 +79,46 @@ export default function AdminPage() {
       return;
     }
 
+    setLoggingIn(true);
     setAdminKey(key);
     try {
       await getAdminProducts();
-      sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+      try {
+        sessionStorage.setItem(ADMIN_KEY_STORAGE, key);
+      } catch {
+        // Continue with in-memory key if sessionStorage is restricted
+      }
       setAuthenticated(true);
-    } catch {
+    } catch (err) {
       setAdminKey("");
-      sessionStorage.removeItem(ADMIN_KEY_STORAGE);
-      setKeyError("کلید ادمین نامعتبر است");
+      try {
+        sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+      } catch {
+        // Ignore storage cleanup errors
+      }
+      if (err instanceof ApiError) {
+        if (err.status === 401) {
+          setKeyError("کلید ادمین نامعتبر است");
+        } else if (err.status === 503) {
+          setKeyError("پنل ادمین روی سرور غیرفعال است (ADMIN_SECRET تنظیم نشده)");
+        } else {
+          setKeyError(err.message || "خطا در ارتباط با سرور");
+        }
+      } else {
+        setKeyError(err instanceof Error ? err.message : "خطا در ارتباط با سرور");
+      }
+    } finally {
+      setLoggingIn(false);
     }
   }
 
   function handleLogout() {
     setAdminKey("");
-    sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+    try {
+      sessionStorage.removeItem(ADMIN_KEY_STORAGE);
+    } catch {
+      // Ignore storage cleanup errors
+    }
     setAuthenticated(false);
     setKeyInput("");
     setProducts([]);
@@ -197,8 +230,12 @@ export default function AdminPage() {
               </GlassContainer>
             )}
 
-            <button type="submit" className="w-full glass-magnetic bg-white text-primary font-black text-lg py-4 rounded-2xl shadow-2xl hover:shadow-[0_0_40px_rgba(255,255,255,0.3)] transition-all duration-300">
-              ورود به پنل ادمین
+            <button
+              type="submit"
+              disabled={!hydrated || loggingIn}
+              className="w-full glass-magnetic bg-white text-primary font-black text-lg py-4 rounded-2xl shadow-2xl hover:shadow-[0_0_40px_rgba(255,255,255,0.3)] disabled:opacity-60 transition-all duration-300"
+            >
+              {!hydrated ? "در حال آماده‌سازی..." : loggingIn ? "در حال بررسی..." : "ورود به پنل ادمین"}
             </button>
           </GlassContainer>
         </form>

@@ -138,7 +138,8 @@ async function request<T>(
 
 async function adminRequest<T>(
     path: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    timeoutMs = 15000,
 ): Promise<T> {
     if (!_adminKey) throw new Error("کلید ادمین وارد نشده");
     return request<T>(path, {
@@ -147,7 +148,7 @@ async function adminRequest<T>(
             ...(options.headers as Record<string, string>),
             "X-Admin-Key": _adminKey,
         },
-    });
+    }, timeoutMs);
 }
 
 export async function loginWithTelegram(initData: string) {
@@ -242,7 +243,7 @@ export async function syncCatalogPrices() {
         source_products: number;
         backend_products_updated: number;
         updated_at: string;
-    }>("/api/v1/admin/prices/sync", {method: "POST", body: JSON.stringify({})});
+    }>("/api/v1/admin/prices/sync", {method: "POST", body: JSON.stringify({})}, 120000);
 }
 
 export async function createOrder(product_id: number) {

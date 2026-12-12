@@ -343,9 +343,9 @@ def admin_sync_prices():
             minimum_matches=settings.price_sync_min_matches,
         )
         return jsonify(result)
-    except (OSError, ValueError, RuntimeError) as exc:
+    except Exception:
         app.logger.exception("Catalog price synchronization failed")
-        return jsonify({"detail": str(exc)}), 502
+        return jsonify({"detail": "به‌روزرسانی قیمت‌ها با خطا مواجه شد"}), 502
 
 
 if settings.enable_webhook:

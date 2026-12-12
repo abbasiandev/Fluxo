@@ -38,7 +38,19 @@ from dotenv import load_dotenv
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 ROOT_DIR = BACKEND_DIR.parent
-FRONTEND_PRODUCTS = ROOT_DIR / "frontend/data/products.ts"
+
+
+def _resolve_frontend_products() -> Path:
+    for candidate in (
+        ROOT_DIR / "frontend/data/products.ts",
+        BACKEND_DIR / "frontend/data/products.ts",
+    ):
+        if candidate.exists():
+            return candidate
+    return ROOT_DIR / "frontend/data/products.ts"
+
+
+FRONTEND_PRODUCTS = _resolve_frontend_products()
 PRICE_OVERRIDES = ROOT_DIR / "frontend/data/price-overrides.json"
 PRIVATE_ENV_FILE = BACKEND_DIR / ".env.price-sync"
 SYNC_LOCK = threading.Lock()
@@ -330,8 +342,12 @@ def fetch_source_records(source_url: str, paths: Sequence[str]) -> list[PriceRec
         raise ValueError("Set PRICE_SOURCE_URL or pass --source-url")
 
     headers = {
-        "User-Agent": "Mozilla/5.0 (compatible; Fluxo price updater)",
-        "Accept-Language": "fa,en;q=0.8",
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept-Language": "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7",
     }
     records: list[PriceRecord] = []
     with httpx.Client(headers=headers, follow_redirects=True, timeout=30.0) as client:
@@ -415,7 +431,12 @@ def sync_catalog_prices(
         # products than the purchase database, so unmatched rows are expected.
         database_matches = match_products(
             [
-                PriceRecord(name=record.name, name_en=record.name, slug=str(product_id))
+                PriceRecord(
+                    name=record.name,
+                    price=record.price,
+                    name_en=record.name,
+                    slug=str(product_id),
+                )
                 for product_id, record in load_database_records()
             ],
             source,
@@ -522,17 +543,23 @@ def main() -> int:
             print(f"\nWrote {len(matches)} price overrides to {PRICE_OVERRIDES}")
 
         if args.target in ("backend", "both"):
+            write_database_overrides(matches)
             database = load_database_records()
             database_matches = match_products(
                 [
-                    PriceRecord(name=record.name, name_en=record.name, slug=str(product_id))
+                    PriceRecord(
+                        name=record.name,
+                        price=record.price,
+                        name_en=record.name,
+                        slug=str(product_id),
+                    )
                     for product_id, record in database
                 ],
                 source,
                 minimum_score=args.min_score,
             )
             updated = apply_database_matches(database_matches)
-            print(f"Updated {updated} backend product prices")
+            print(f"Updated {len(matches)} catalog overrides and {updated} backend product prices")
         return 0
     except (OSError, ValueError, RuntimeError, httpx.HTTPError) as error:
         print(f"Price sync failed: {error}", file=sys.stderr)
