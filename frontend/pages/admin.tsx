@@ -23,7 +23,6 @@ function parsePriceInput(value: string): number | null {
 }
 
 export default function AdminPage() {
-  const [hydrated, setHydrated] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
   const [keyInput, setKeyInput] = useState("");
@@ -40,7 +39,6 @@ export default function AdminPage() {
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    setHydrated(true);
     try {
       const saved = sessionStorage.getItem(ADMIN_KEY_STORAGE);
       if (saved) {
@@ -232,10 +230,10 @@ export default function AdminPage() {
 
             <button
               type="submit"
-              disabled={!hydrated || loggingIn}
+              disabled={loggingIn}
               className="w-full glass-magnetic bg-white text-primary font-black text-lg py-4 rounded-2xl shadow-2xl hover:shadow-[0_0_40px_rgba(255,255,255,0.3)] disabled:opacity-60 transition-all duration-300"
             >
-              {!hydrated ? "در حال آماده‌سازی..." : loggingIn ? "در حال بررسی..." : "ورود به پنل ادمین"}
+              {loggingIn ? "در حال بررسی..." : "ورود به پنل ادمین"}
             </button>
           </GlassContainer>
         </form>

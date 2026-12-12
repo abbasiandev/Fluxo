@@ -2,6 +2,7 @@ import logging
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import HTMLResponse
 
 from app.core.deps import verify_admin_key
 from app.schemas.schemas import ProductOut, ProductPriceUpdate
@@ -13,16 +14,372 @@ logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/admin",
     tags=["admin"],
-    dependencies=[Depends(verify_admin_key)],
 )
 
+_ADMIN_PANEL_HTML = """<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>مدیریت قیمت‌ها | فلوکسو</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+      background: #070a12;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    .card {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .login-wrap { max-width: 420px; margin: 48px auto; }
+    h1 { margin: 0 0 8px; font-size: 22px; }
+    .muted { color: #94a3b8; font-size: 13px; margin: 0 0 16px; }
+    label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #0b1220;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: #2dd4bf; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { width: 100%; background: #2dd4bf; color: #042f2e; margin-top: 14px; }
+    .btn-sync { background: #2dd4bf; color: #042f2e; }
+    .btn-ghost { background: #1e293b; color: #e2e8f0; }
+    .btn-save { background: #f8fafc; color: #0f172a; padding: 10px 14px; font-size: 14px; }
+    .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .msg { padding: 12px 14px; border-radius: 12px; margin-top: 12px; font-size: 14px; }
+    .msg-err { background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
+    .msg-ok { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .row-info { flex: 1 1 260px; min-width: 0; }
+    .row-title { font-weight: 700; font-size: 15px; margin: 0 0 6px; }
+    .row-meta { font-size: 13px; color: #94a3b8; }
+    .row-edit { display: flex; align-items: center; gap: 8px; }
+    .row-edit input { width: 130px; direction: ltr; text-align: left; padding: 9px 10px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="login-view" class="login-wrap card">
+    <h1>مدیریت قیمت‌ها</h1>
+    <p class="muted">کلید ادمین (<code>ADMIN_SECRET</code>) را وارد کنید</p>
+    <form id="login-form">
+      <label for="admin-key">کلید ادمین</label>
+      <input id="admin-key" type="password" placeholder="ADMIN_SECRET" autocomplete="off" />
+      <div id="login-error" class="msg msg-err hidden"></div>
+      <button id="login-btn" type="submit" class="btn btn-primary">ورود به پنل ادمین</button>
+    </form>
+  </div>
 
-@router.get("/products", response_model=list[ProductOut])
+  <div id="panel-view" class="wrap hidden">
+    <div class="card">
+      <div class="header">
+        <div>
+          <h1>مدیریت قیمت‌ها</h1>
+          <p class="muted" style="margin:0">به‌روزرسانی خودکار یا دستی بلافاصله روی سایت اعمال می‌شود</p>
+        </div>
+        <div class="actions">
+          <button id="sync-btn" type="button" class="btn btn-sync">به‌روزرسانی قیمت‌ها</button>
+          <button id="logout-btn" type="button" class="btn btn-ghost">خروج</button>
+        </div>
+      </div>
+      <div id="sync-msg" class="msg hidden"></div>
+    </div>
+    <div id="products-list"></div>
+  </div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "subix_admin_key";
+      var adminKey = "";
+      var loginView = document.getElementById("login-view");
+      var panelView = document.getElementById("panel-view");
+      var loginForm = document.getElementById("login-form");
+      var keyInput = document.getElementById("admin-key");
+      var loginBtn = document.getElementById("login-btn");
+      var loginErr = document.getElementById("login-error");
+      var syncBtn = document.getElementById("sync-btn");
+      var logoutBtn = document.getElementById("logout-btn");
+      var syncMsg = document.getElementById("sync-msg");
+      var listEl = document.getElementById("products-list");
+
+      function readSaved() {
+        try { return sessionStorage.getItem(STORAGE_KEY) || ""; } catch (e) { return ""; }
+      }
+      function writeSaved(val) {
+        try {
+          if (val) sessionStorage.setItem(STORAGE_KEY, val);
+          else sessionStorage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+      }
+      function showErr(el, text) {
+        el.textContent = text;
+        el.className = "msg msg-err";
+      }
+      function showOk(el, text) {
+        el.textContent = text;
+        el.className = "msg msg-ok";
+      }
+      function hide(el) { el.className = "msg hidden"; el.textContent = ""; }
+      function formatPrice(value) {
+        try { return Number(value).toLocaleString("fa-IR"); } catch (e) { return String(value); }
+      }
+
+      function apiFetch(path, opts, timeoutMs) {
+        opts = opts || {};
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 20000) : null;
+        var headers = {
+          "Content-Type": "application/json",
+          "X-Admin-Key": adminKey
+        };
+        if (opts.headers) {
+          for (var k in opts.headers) {
+            if (Object.prototype.hasOwnProperty.call(opts.headers, k)) {
+              headers[k] = opts.headers[k];
+            }
+          }
+        }
+        var fetchOpts = {
+          method: opts.method || "GET",
+          headers: headers
+        };
+        if (opts.body !== undefined) fetchOpts.body = opts.body;
+        if (controller) fetchOpts.signal = controller.signal;
+
+        return fetch(path, fetchOpts)
+          .then(function (res) {
+            if (timer) clearTimeout(timer);
+            return res.text().then(function (txt) {
+              var data = null;
+              try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+              if (!res.ok) {
+                var detail = (data && (data.detail || data.message)) || ("HTTP " + res.status);
+                var err = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+                err.status = res.status;
+                throw err;
+              }
+              return data;
+            });
+          })
+          .catch(function (err) {
+            if (timer) clearTimeout(timer);
+            if (err && err.name === "AbortError") throw new Error("زمان پاسخ سرور به پایان رسید");
+            throw err;
+          });
+      }
+
+      function bindSaveRow(p) {
+        var row = document.createElement("div");
+        row.className = "row";
+
+        var info = document.createElement("div");
+        info.className = "row-info";
+        var title = document.createElement("div");
+        title.className = "row-title";
+        title.textContent = p.name;
+        var meta = document.createElement("div");
+        meta.className = "row-meta";
+        meta.textContent = p.category + " — قیمت فعلی: " + formatPrice(p.price) + " تومان";
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        var edit = document.createElement("div");
+        edit.className = "row-edit";
+        var input = document.createElement("input");
+        input.type = "text";
+        input.inputMode = "numeric";
+        input.value = String(p.price);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-save";
+        btn.textContent = "ذخیره";
+        var statusSpan = document.createElement("span");
+        statusSpan.style.fontSize = "12px";
+
+        btn.addEventListener("click", function () {
+          var num = Number(input.value.replace(/[^\\d]/g, ""));
+          if (!num || num <= 0) {
+            statusSpan.style.color = "#fca5a5";
+            statusSpan.textContent = "عدد نامعتبر";
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = "...";
+          statusSpan.textContent = "";
+          apiFetch("/api/v1/admin/products/" + p.id, { method: "PATCH", body: JSON.stringify({ price: num }) }, 20000)
+            .then(function (updated) {
+              meta.textContent = updated.category + " — قیمت فعلی: " + formatPrice(updated.price) + " تومان";
+              input.value = String(updated.price);
+              statusSpan.style.color = "#6ee7b7";
+              statusSpan.textContent = "ذخیره شد";
+            })
+            .catch(function (err) {
+              statusSpan.style.color = "#fca5a5";
+              statusSpan.textContent = (err && err.message) || "خطا";
+            })
+            .finally(function () {
+              btn.disabled = false;
+              btn.textContent = "ذخیره";
+            });
+        });
+
+        edit.appendChild(input);
+        edit.appendChild(btn);
+        edit.appendChild(statusSpan);
+        row.appendChild(info);
+        row.appendChild(edit);
+        return row;
+      }
+
+      function renderProducts(items) {
+        listEl.innerHTML = "";
+        if (!items || !items.length) {
+          listEl.innerHTML = '<div class="card"><p class="muted" style="margin:0;text-align:center">محصولی یافت نشد</p></div>';
+          return;
+        }
+        for (var i = 0; i < items.length; i++) {
+          listEl.appendChild(bindSaveRow(items[i]));
+        }
+      }
+
+      function openPanel(items) {
+        loginView.className = "login-wrap card hidden";
+        panelView.className = "wrap";
+        renderProducts(items);
+      }
+
+      function closePanel() {
+        adminKey = "";
+        writeSaved("");
+        keyInput.value = "";
+        listEl.innerHTML = "";
+        hide(syncMsg);
+        hide(loginErr);
+        panelView.className = "wrap hidden";
+        loginView.className = "login-wrap card";
+      }
+
+      loginForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        hide(loginErr);
+        var val = (keyInput.value || "").replace(/^\\s+|\\s+$/g, "");
+        if (!val) {
+          showErr(loginErr, "کلید ادمین را وارد کنید");
+          return;
+        }
+        adminKey = val;
+        loginBtn.disabled = true;
+        loginBtn.textContent = "در حال بررسی...";
+        apiFetch("/api/v1/admin/products", { method: "GET" }, 20000)
+          .then(function (items) {
+            writeSaved(val);
+            openPanel(items);
+          })
+          .catch(function (err) {
+            adminKey = "";
+            writeSaved("");
+            if (err && err.status === 401) showErr(loginErr, "کلید ادمین نامعتبر است");
+            else if (err && err.status === 503) showErr(loginErr, "پنل ادمین روی سرور غیرفعال است");
+            else showErr(loginErr, (err && err.message) || "خطا در ارتباط با سرور");
+          })
+          .finally(function () {
+            loginBtn.disabled = false;
+            loginBtn.textContent = "ورود به پنل ادمین";
+          });
+      });
+
+      syncBtn.addEventListener("click", function () {
+        syncBtn.disabled = true;
+        syncBtn.textContent = "در حال به‌روزرسانی... (تا ۱ دقیقه صبر کنید)";
+        hide(syncMsg);
+        apiFetch("/api/v1/admin/prices/sync", { method: "POST", body: "{}" }, 120000)
+          .then(function (result) {
+            return apiFetch("/api/v1/admin/products", { method: "GET" }, 20000).then(function (items) {
+              renderProducts(items);
+              showOk(syncMsg, "به‌روزرسانی انجام شد: " + result.matched + " قیمت کاتالوگ و " + result.backend_products_updated + " محصول دیتابیس آپدیت شد.");
+            });
+          })
+          .catch(function (err) {
+            showErr(syncMsg, (err && err.message) || "به‌روزرسانی قیمت‌ها ناموفق بود");
+          })
+          .finally(function () {
+            syncBtn.disabled = false;
+            syncBtn.textContent = "به‌روزرسانی قیمت‌ها";
+          });
+      });
+
+      logoutBtn.addEventListener("click", closePanel);
+
+      var saved = readSaved();
+      if (saved) {
+        adminKey = saved;
+        apiFetch("/api/v1/admin/products", { method: "GET" }, 20000)
+          .then(openPanel)
+          .catch(closePanel);
+      }
+    })();
+  </script>
+</body>
+</html>
+"""
+
+
+@router.get("/panel", response_class=HTMLResponse, include_in_schema=False)
+def admin_panel_page():
+    """Serve a single-request, zero-chunk admin UI for reliable mobile access."""
+    return HTMLResponse(
+        content=_ADMIN_PANEL_HTML,
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
+
+
+@router.get("/products", response_model=list[ProductOut], dependencies=[Depends(verify_admin_key)])
 def list_all_products():
     return ProductService().list_all()
 
 
-@router.patch("/products/{product_id}", response_model=ProductOut)
+@router.patch("/products/{product_id}", response_model=ProductOut, dependencies=[Depends(verify_admin_key)])
 def update_product_price(product_id: int, body: ProductPriceUpdate):
     product = ProductService().update_price(product_id, body.price)
     if not product:
@@ -30,7 +387,7 @@ def update_product_price(product_id: int, body: ProductPriceUpdate):
     return product
 
 
-@router.post("/prices/sync")
+@router.post("/prices/sync", dependencies=[Depends(verify_admin_key)])
 def sync_prices_from_private_source():
     from scripts.sync_prices import sync_catalog_prices
 
