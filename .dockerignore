@@ -1,6 +1,8 @@
-# Frontend (not needed for backend image)
-frontend/
-frontend/node_modules/
+# Frontend (only catalog product list is needed for runtime price sync)
+frontend/*
+!frontend/data
+frontend/data/*
+!frontend/data/products.ts
 
 # Python caches / local env
 **/__pycache__/
@@ -23,4 +25,6 @@ frontend/node_modules/
 # Docs / deploy helpers (not runtime)
 README.md
 backend/deploy/
-backend/scripts/
+backend/private/
+backend/scripts/*
+!backend/scripts/sync_prices.py
