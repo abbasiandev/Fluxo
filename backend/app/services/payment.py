@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 import httpx
 from fastapi import HTTPException, status
@@ -12,6 +13,12 @@ from app.services.coupon import CouponService
 from app.services.inquiry import InquiryService, normalize_phone
 
 logger = logging.getLogger(__name__)
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_ZARINPAL_HEADERS = {
+    "Accept": "application/json",
+    "Content-Type": "application/json",
+}
 
 
 class ZarinpalService:
@@ -59,6 +66,12 @@ class ZarinpalService:
             discount_toman = check.discount_toman
             final_amount = check.final_amount
 
+        if final_amount < 1000:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="حداقل مبلغ قابل پرداخت آنلاین ۱,۰۰۰ تومان است.",
+            )
+
         label = f"{payload.product_name} — {payload.plan_label}" if payload.plan_label else payload.product_name
         inquiry = InquiryService().create(
             InquiryCreate(
@@ -74,15 +87,21 @@ class ZarinpalService:
             )
         )
 
+        # Use IRR (Rials) on both request.json and verify.json to avoid IRT/IRR ambiguity.
+        amount_rial = int(round(final_amount)) * 10
         callback_url = f"{settings.frontend_url.rstrip('/')}/api/v1/payments/callback"
-        metadata: dict[str, str] = {"mobile": clean_phone}
-        if payload.activation_email:
-            metadata["email"] = payload.activation_email.strip()
+        metadata: dict[str, str] = {
+            "mobile": clean_phone,
+            "order_id": inquiry.tracking_code,
+        }
+        cleaned_email = (payload.activation_email or "").strip()
+        if cleaned_email and _EMAIL_RE.fullmatch(cleaned_email):
+            metadata["email"] = cleaned_email
 
         req_body = {
             "merchant_id": settings.zarinpal_merchant_id.strip(),
-            "amount": int(round(final_amount)),
-            "currency": "IRT",
+            "amount": amount_rial,
+            "currency": "IRR",
             "callback_url": callback_url,
             "description": f"سفارش {label} ({inquiry.tracking_code})"[:250],
             "metadata": metadata,
@@ -90,7 +109,11 @@ class ZarinpalService:
 
         try:
             with httpx.Client(timeout=15.0) as client:
-                resp = client.post(f"{self._api_base()}/request.json", json=req_body)
+                resp = client.post(
+                    f"{self._api_base()}/request.json",
+                    json=req_body,
+                    headers=_ZARINPAL_HEADERS,
+                )
                 body = resp.json() if resp.content else {}
         except (httpx.HTTPError, ValueError):
             logger.exception("Payment gateway request failed for %s", inquiry.tracking_code)
@@ -100,8 +123,14 @@ class ZarinpalService:
             )
 
         data = body.get("data") if isinstance(body, dict) else None
+        errors = body.get("errors") if isinstance(body, dict) else None
         if not isinstance(data, dict) or data.get("code") != 100 or not data.get("authority"):
-            logger.error("Payment gateway rejected request: tracking=%s body=%r", inquiry.tracking_code, body)
+            logger.error(
+                "Payment gateway rejected request: tracking=%s errors=%r data=%r",
+                inquiry.tracking_code,
+                errors,
+                data,
+            )
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
                 detail="ایجاد تراکنش بانکی ناموفق بود. لطفاً از طریق تلگرام ادامه دهید.",
@@ -151,20 +180,26 @@ class ZarinpalService:
             execute("UPDATE payments SET status = 'cancelled' WHERE authority = ?", [clean_authority])
             return {"ok": False, "code": str(tracking_code), "reason": "cancelled"}
 
+        # Match exact IRR amount from DB (request.json sent amount_toman * 10 in IRR).
         verify_body = {
             "merchant_id": settings.zarinpal_merchant_id.strip(),
-            "amount": int(round(float(amount_toman))),
+            "amount": int(round(float(amount_toman))) * 10,
             "authority": clean_authority,
         }
         try:
             with httpx.Client(timeout=15.0) as client:
-                resp = client.post(f"{self._api_base()}/verify.json", json=verify_body)
+                resp = client.post(
+                    f"{self._api_base()}/verify.json",
+                    json=verify_body,
+                    headers=_ZARINPAL_HEADERS,
+                )
                 body = resp.json() if resp.content else {}
         except (httpx.HTTPError, ValueError):
             logger.exception("Payment verification HTTP failure for %s", tracking_code)
             return {"ok": False, "code": str(tracking_code), "reason": "verify_error"}
 
         data = body.get("data") if isinstance(body, dict) else None
+        errors = body.get("errors") if isinstance(body, dict) else None
         code = data.get("code") if isinstance(data, dict) else None
         if code in (100, 101):
             ref_id = str(data.get("ref_id") or "")
@@ -188,5 +223,6 @@ class ZarinpalService:
                     logger.exception("Failed to increment coupon usage for %s", coupon_code)
             return {"ok": True, "code": str(tracking_code), "ref_id": ref_id}
 
+        logger.error("Payment verify rejected: tracking=%s errors=%r data=%r", tracking_code, errors, data)
         execute("UPDATE payments SET status = 'failed' WHERE authority = ?", [clean_authority])
         return {"ok": False, "code": str(tracking_code), "reason": "verify_failed"}

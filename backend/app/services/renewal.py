@@ -99,7 +99,7 @@ class RenewalService:
     def _send_renewal_sms(self, phone: str, product_name: str) -> bool:
         headers = {
             "Content-Type": "application/json",
-            "Accept": "text/plain",
+            "Accept": "application/json",
             "x-api-key": settings.sms_ir_api_key,
         }
         payload = {

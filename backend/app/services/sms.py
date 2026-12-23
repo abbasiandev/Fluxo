@@ -152,7 +152,7 @@ class SMSService:
     def _send_provider_request(cls, phone: str, code: str) -> None:
         headers = {
             "Content-Type": "application/json",
-            "Accept": "text/plain",
+            "Accept": "application/json",
             "x-api-key": settings.sms_ir_api_key,
         }
         payload = {
@@ -160,8 +160,8 @@ class SMSService:
             "templateId": int(settings.sms_ir_template_id),
             "parameters": [
                 {
-                    "name": settings.sms_ir_parameter_name,
-                    "value": code,
+                    "name": settings.sms_ir_parameter_name.strip(),
+                    "value": str(code)[:25],
                 }
             ],
         }

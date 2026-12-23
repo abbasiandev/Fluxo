@@ -68,7 +68,7 @@ class Phase3ServiceTests(unittest.TestCase):
             patch(
                 "app.services.payment.httpx.Client.post",
                 return_value=FakeResponse(200, {"data": {"code": 100, "authority": "S0000001"}}),
-            ),
+            ) as mock_req_post,
         ):
             out = ZarinpalService().request_payment(
                 PaymentRequestIn(
@@ -76,12 +76,18 @@ class Phase3ServiceTests(unittest.TestCase):
                     product_name="Claude Pro",
                     amount_toman=6_000_000,
                     customer_phone="09123456789",
+                    activation_email="not-an-email",
                     coupon_code="WELCOME10",
                 )
             )
         self.assertEqual(out.discount_toman, 600_000)
         self.assertEqual(out.final_amount, 5_400_000)
         self.assertIn("sandbox.zarinpal.com/pg/StartPay/S0000001", out.payment_url)
+        req_kwargs = mock_req_post.call_args.kwargs
+        self.assertEqual(req_kwargs["json"]["currency"], "IRR")
+        self.assertEqual(req_kwargs["json"]["amount"], 54_000_000)
+        self.assertEqual(req_kwargs["json"]["metadata"], {"mobile": "09123456789", "order_id": "FLX-PAY123"})
+        self.assertEqual(req_kwargs["headers"]["Accept"], "application/json")
 
         pay_row = Row(values=("FLX-PAY123", 5_400_000.0, "WELCOME10", "initiated", None))
         with (
@@ -91,11 +97,13 @@ class Phase3ServiceTests(unittest.TestCase):
             patch(
                 "app.services.payment.httpx.Client.post",
                 return_value=FakeResponse(200, {"data": {"code": 100, "ref_id": 998877, "card_pan": "6037****1234"}}),
-            ),
+            ) as mock_verify_post,
         ):
             verified = ZarinpalService().verify_callback("S0000001", "OK")
         self.assertTrue(verified["ok"])
         self.assertEqual(verified["ref_id"], "998877")
+        self.assertEqual(mock_verify_post.call_args.kwargs["json"]["amount"], 54_000_000)
+        self.assertEqual(mock_verify_post.call_args.kwargs["headers"]["Accept"], "application/json")
         mock_coupon_inc.assert_called_once()
 
         # Cancelled callback skips remote verify

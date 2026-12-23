@@ -9,16 +9,28 @@ from app.schemas.schemas import (
     TokenOut,
     VerifyOtpIn,
 )
-from app.services.sms import SMSService
+from app.services.sms import SMSService, normalize_iranian_phone
 from app.services.user import UserService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+def _extract_client_ip(request: Request) -> str | None:
+    real_ip = request.headers.get("X-Real-IP")
+    if real_ip and real_ip.strip():
+        return real_ip.strip()
+    forwarded = request.headers.get("X-Forwarded-For")
+    if forwarded and forwarded.strip():
+        first = forwarded.split(",")[0].strip()
+        if first:
+            return first
+    return request.client.host if request.client else None
+
+
 @router.post("/send-otp", response_model=OtpSentOut)
 async def send_otp(body: SendOtpIn, request: Request):
     """Send SMS OTP via SMS.ir to the given Iranian mobile number"""
-    client_ip = request.client.host if request.client else None
+    client_ip = _extract_client_ip(request)
     result = await SMSService.send_otp(body.phone_number, client_ip=client_ip)
     return OtpSentOut(**result)
 
@@ -26,10 +38,11 @@ async def send_otp(body: SendOtpIn, request: Request):
 @router.post("/verify-otp", response_model=TokenOut)
 def verify_otp(body: VerifyOtpIn, response: Response):
     """Verify SMS OTP code and log the user in"""
-    SMSService.verify_otp(body.phone_number, body.code)
+    normalized_phone = normalize_iranian_phone(body.phone_number)
+    SMSService.verify_otp(normalized_phone, body.code)
 
-    # Upsert user in database
-    user = UserService().upsert_from_phone(phone_number=body.phone_number)
+    # Upsert user in database using canonical 09xxxxxxxxx phone format
+    user = UserService().upsert_from_phone(phone_number=normalized_phone)
 
     # Create JWT token (using user.telegram_id as sub identifier)
     token = create_access_token(user.telegram_id)

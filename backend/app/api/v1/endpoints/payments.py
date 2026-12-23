@@ -60,10 +60,13 @@ def request_payment(body: PaymentRequestIn, request: Request):
 
 @router.get("/callback")
 def payment_callback(
+    request: Request,
     Authority: str = Query(default=""),
-    Status: str = Query(default="NOK"),
+    Status: str = Query(default=""),
 ):
-    result = ZarinpalService().verify_callback(Authority, Status)
+    authority = Authority or request.query_params.get("authority", "")
+    gateway_status = Status or request.query_params.get("status", "NOK")
+    result = ZarinpalService().verify_callback(authority, gateway_status)
     base_url = f"{settings.frontend_url.rstrip('/')}/payment-result/"
     if result.get("ok"):
         qs = urlencode(

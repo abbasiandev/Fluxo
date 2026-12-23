@@ -114,6 +114,35 @@ class SmsServiceTests(TestCase):
         self.assertEqual(raised.exception.status_code, 503)
         self.assertNotIn("SMS.ir", raised.exception.detail)
 
+    @patch.object(settings, "sms_ir_parameter_name", "Code")
+    @patch.object(settings, "sms_ir_template_id", 445038)
+    @patch.object(settings, "sms_ir_api_key", "test-key")
+    @patch("app.services.sms.httpx.Client")
+    def test_send_provider_request_matches_sms_ir_v1_docs(self, client):
+        response = Mock(
+            status_code=200,
+            content=b'{"status":1,"message":"ok","data":{"messageId":1,"cost":1}}',
+        )
+        response.json.return_value = {"status": 1, "message": "ok", "data": {"messageId": 1, "cost": 1}}
+        post_mock = client.return_value.__enter__.return_value.post
+        post_mock.return_value = response
+
+        SMSService._send_provider_request("09123456789", "12345")
+
+        post_mock.assert_called_once_with(
+            "https://api.sms.ir/v1/send/verify",
+            json={
+                "mobile": "09123456789",
+                "templateId": 445038,
+                "parameters": [{"name": "Code", "value": "12345"}],
+            },
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "x-api-key": "test-key",
+            },
+        )
+
     @patch.object(settings, "secret_key", "test-secret")
     @patch("app.services.sms.otp_store.consume_if_matches", return_value=True)
     @patch("app.services.sms.otp_store.latest_active")
