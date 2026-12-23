@@ -40,6 +40,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
 
         # 20 * 288900 * 1.05 = 6,066,900 -> matches existing price within min_delta
         with (
+            patch.object(settings, "price_markup_percent", 5.0),
             patch.object(settings, "usd_auto_check_interval_seconds", 900),
             patch.object(settings, "usd_auto_refresh_min_delta_toman", 500),
             patch("scripts.sync_prices.fetch_daily_usd_rate", side_effect=fake_fetch),
@@ -62,6 +63,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
 
     def test_unchanged_usd_rate_skips_sync(self) -> None:
         with (
+            patch.object(settings, "price_markup_percent", 5.0),
             patch.object(settings, "usd_auto_refresh_min_delta_toman", 500),
             patch("scripts.sync_prices.fetch_daily_usd_rate", return_value=(289000, "live")),
             patch("scripts.sync_prices.load_usd_pricing_map", return_value={"chatgpt-plus": 20.0}),
@@ -80,6 +82,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
 
     def test_changed_usd_rate_triggers_sync_and_invalidates_cache(self) -> None:
         with (
+            patch.object(settings, "price_markup_percent", 5.0),
             patch.object(settings, "usd_auto_refresh_min_delta_toman", 500),
             patch("scripts.sync_prices.fetch_daily_usd_rate", return_value=(295000, "live")),
             patch("scripts.sync_prices.load_usd_pricing_map", return_value={"chatgpt-plus": 20.0}),

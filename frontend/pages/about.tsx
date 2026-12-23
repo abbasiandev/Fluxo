@@ -3,9 +3,7 @@ import Link from 'next/link';
 import { NavigationBar, Footer } from '@/components/Layout';
 import {
   BUSINESS_PROFILE,
-  DELIVERY_TIME_LABEL,
   ENAMAD_VERIFY_URL,
-  MAX_DELIVERY_SLA_LABEL,
   SUPPORT_URL,
   SUPPORT_USERNAME,
 } from '@/lib/constants';
@@ -93,7 +91,7 @@ export default function AboutPage() {
             <h2>تعهد ما به شفافیت پیش از خرید</h2>
             <ul>
               <li>تمام قیمت‌ها به تومان، نهایی و بدون هیچ‌گونه هزینه ارسال دیجیتال، مالیات یا کارمزد پنهان هستند.</li>
-              <li>قبل از پرداخت هر سفارش، نوع فعال‌سازی (ایمیل شخصی یا اکانت آماده)، مدت اعتبار، زمان تحویل ({DELIVERY_TIME_LABEL} و در شرایط خاص {MAX_DELIVERY_SLA_LABEL}) و پیش‌نیازهای فنی به‌صراحت نمایش داده می‌شود.</li>
+              <li>قبل از پرداخت هر سفارش، نوع فعال‌سازی (ایمیل شخصی یا اکانت آماده)، مدت اعتبار، نحوه تحویل دیجیتال پس از هماهنگی و پیش‌نیازهای فنی به‌صراحت نمایش داده می‌شود.</li>
               <li>برای هر سفارش کد پیگیری یکتا صادر می‌شود و رویه لغو و بازگشت وجه به‌طور کامل در صفحه قوانین در دسترس است.</li>
             </ul>
           </article>

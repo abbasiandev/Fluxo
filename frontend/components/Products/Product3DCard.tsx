@@ -45,7 +45,7 @@ export function Product3DCard({
         <p>{product.description}</p>
         <div className="catalog-card-meta">
           <span>{deliveryMeta.activationBadge}</span>
-          <span>تحویل {deliveryMeta.deliveryBadge}</span>
+          <span>{deliveryMeta.deliveryBadge}</span>
         </div>
       </div>
       <div className="catalog-card-price">

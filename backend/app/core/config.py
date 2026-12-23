@@ -41,9 +41,12 @@ class Settings(BaseSettings):
     price_source_paths: str = "/"
     price_sync_min_score: float = 0.62
     price_sync_min_matches: int = 1
-    price_markup_percent: float = 5.0
-    usd_to_toman_rate: int = 289000
-    usd_rate_source_url: str = "https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl"
+    price_markup_percent: float = 12.0
+    usd_to_toman_rate: int = 295000
+    usd_rate_source_url: str = (
+        "https://apiv2.nobitex.ir/v3/orderbook/USDTIRT,"
+        "https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl"
+    )
     usd_price_source_url: str = ""
     usd_auto_check_interval_seconds: int = 900
     usd_auto_refresh_min_delta_toman: int = 500

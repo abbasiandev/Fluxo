@@ -33,6 +33,34 @@ class PricingSyncTests(unittest.TestCase):
         tgju_payload = {"data": [["2,895,000", "2,881,000", "2,909,000"]]}
         self.assertEqual(_extract_usd_rate_from_payload(tgju_payload), 289_500)
 
+        nobitex_payload = {"lastTradePrice": "2912000", "asks": [["2912010", "38.84"]]}
+        self.assertEqual(_extract_usd_rate_from_payload(nobitex_payload), 291_201)
+
+        wallex_payload = {"result": {"symbols": {"USDTTMN": {"stats": {"lastPrice": "291081.0000"}}}}}
+        self.assertEqual(_extract_usd_rate_from_payload(wallex_payload), 291_081)
+
+    def test_fetch_daily_usd_rate_multi_source_returns_max_and_survives_partial_failure(self) -> None:
+        class FakeResp:
+            def __init__(self, data):
+                self._data = data
+            def raise_for_status(self): pass
+            def json(self): return self._data
+
+        def fake_get(url):
+            if "nobitex" in url:
+                return FakeResp({"asks": [["2912010", "10.0"]]})
+            if "tgju" in url:
+                return FakeResp({"data": [["2,889,000"]]})
+            raise httpx.ConnectError("down")
+
+        with patch("scripts.sync_prices.httpx.Client.get", side_effect=fake_get):
+            rate, source = fetch_daily_usd_rate(
+                "https://bad.invalid/fx,https://nobitex.invalid/v3,https://tgju.invalid/usd",
+                fallback_rate=295_000,
+            )
+        self.assertEqual(rate, 291_201)
+        self.assertEqual(source, "live")
+
     def test_fetch_daily_usd_rate_falls_back_on_error(self) -> None:
         with patch("scripts.sync_prices.httpx.Client.get", side_effect=httpx.ConnectError("offline")):
             rate, source = fetch_daily_usd_rate("https://example.invalid/usd", fallback_rate=289_000)

@@ -8,7 +8,7 @@ import Catalog from '@/components/Products/Catalog';
 import SmartBundles from '@/components/Products/SmartBundles';
 import { ArticleGrid } from '@/components/Articles/ArticleGrid';
 import { products } from '@/data/products';
-import { DELIVERY_TIME_LABEL, SITE_URL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
+import { SITE_URL, SUPPORT_HOURS_LABEL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
 import { loadLiveCatalog } from '@/lib/live-prices';
 
 const HOME_FAQS = [
@@ -17,8 +17,8 @@ const HOME_FAQS = [
     a: 'بسته به نوع سرویس، بسیاری از اشتراک‌ها مستقیم روی ایمیل شخصی شما فعال می‌شوند و برای برخی سرویس‌ها اکانت آماده تحویل داده می‌شود. نوع فعال‌سازی در صفحه هر محصول و جدول مقایسه مشخص است.',
   },
   {
-    q: 'زمان تحویل و فعال‌سازی چقدر است؟',
-    a: `پس از تایید سفارش در تلگرام، فعال‌سازی اکثر اکانت‌ها در کوتاه‌ترین زمان (معمولاً ${DELIVERY_TIME_LABEL} در ساعات پاسخگویی) انجام می‌شود.`,
+    q: 'نحوه تحویل و فعال‌سازی سفارش چگونه است؟',
+    a: `پس از ثبت و تایید سفارش، تیم پشتیبانی در ساعات پاسخگویی (${SUPPORT_HOURS_LABEL}) با شما هماهنگ کرده و اشتراک را فعال و تحویل می‌دهد.`,
   },
   {
     q: 'آیا اکانت‌ها ضمانت و پشتیبانی دارند؟',
@@ -122,7 +122,7 @@ export default function HomePage() {
             <article className="simple-step-card">
               <span>۰۳</span>
               <h3>فعال‌سازی با ضمانت</h3>
-              <p>اکانت در کوتاه‌ترین زمان ({DELIVERY_TIME_LABEL}) فعال می‌شود و در تمام طول دوره پشتیبانی همراه شماست.</p>
+              <p>پس از تایید سفارش و هماهنگی پشتیبانی، اشتراک شما فعال می‌شود و در طول دوره همراه شما هستیم.</p>
             </article>
           </div>
 

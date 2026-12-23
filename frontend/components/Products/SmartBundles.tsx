@@ -14,9 +14,9 @@ export function SmartBundles({ products }: { products: Product[] }) {
   return (
     <section id="bundles" className="smart-bundles-section site-container" aria-labelledby="bundles-title">
       <div className="catalog-heading-compact">
-        <span className="eyebrow">پک‌های ترکیبی · ۵٪ تخفیف ویژه</span>
+        <span className="eyebrow">پک‌های ترکیبی · ۳٪ تخفیف ویژه</span>
         <h2 id="bundles-title">دو ابزار مکمل، <span className="accent-text">با هزینه کمتر.</span></h2>
-        <p>اگر برای کار روزانه‌تان به بیش از یک اشتراک نیاز دارید، با پک‌های پیشنهادی فلوکسو ۵٪ کمتر پرداخت کنید.</p>
+        <p>اگر برای کار روزانه‌تان به بیش از یک اشتراک نیاز دارید، با پک‌های پیشنهادی فلوکسو ۳٪ کمتر پرداخت کنید.</p>
       </div>
 
       <div className="bundle-grid">

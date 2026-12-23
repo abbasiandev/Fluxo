@@ -28,7 +28,7 @@ const BUNDLE_DEFINITIONS: BundleDefinition[] = [
     title: 'پک برنامه‌نویس حرفه‌ای',
     subtitle: 'کدنویسی سریع‌تر در IDE همراه با عمیق‌ترین تحلیل معماری و دیباگ',
     productSlugs: ['cursor-pro', 'claude-pro'],
-    discountPercent: 5,
+    discountPercent: 3,
     highlightBadge: 'محبوب‌ترین پک فنی',
   },
   {
@@ -36,7 +36,7 @@ const BUNDLE_DEFINITIONS: BundleDefinition[] = [
     title: 'پک تولید محتوا و طراحی',
     subtitle: 'سناریو، متن و ایده با ChatGPT کنار ساخت تصویر تبلیغاتی و حرفه‌ای با Leonardo',
     productSlugs: ['chatgpt-plus', 'leonardo-ai-pro'],
-    discountPercent: 5,
+    discountPercent: 3,
     highlightBadge: 'بهترین برای تیم‌های محتوا',
   },
   {
@@ -44,7 +44,7 @@ const BUNDLE_DEFINITIONS: BundleDefinition[] = [
     title: 'پک تدوین ویدیو و ریلز',
     subtitle: 'تولید ویدیو سینمایی با هوش مصنوعی + تدوین و زیرنویس سریع برای شبکه‌های اجتماعی',
     productSlugs: ['runway-gen3-pro', 'capcut-pro'],
-    discountPercent: 5,
+    discountPercent: 3,
     highlightBadge: 'ویژه تولیدکنندگان ویدیو',
   },
 ];

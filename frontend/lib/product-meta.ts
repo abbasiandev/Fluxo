@@ -1,5 +1,5 @@
 import type { Product } from '@/data/products';
-import { DELIVERY_TIME_LABEL } from '@/lib/constants';
+import { DELIVERY_MODE_LABEL } from '@/lib/constants';
 
 export interface ProductDeliveryMeta {
   activationBadge: 'روی ایمیل شخصی' | 'اکانت آماده';
@@ -46,7 +46,7 @@ export function getProductDeliveryMeta(product: Product): ProductDeliveryMeta {
 
   return {
     activationBadge: isPersonalEmail ? 'روی ایمیل شخصی' : 'اکانت آماده',
-    deliveryBadge: DELIVERY_TIME_LABEL,
+    deliveryBadge: DELIVERY_MODE_LABEL,
     needsVpn,
     vpnNote: needsVpn
       ? 'برای استفاده پایدار از این سرویس بین‌المللی نیاز به آی‌پی غیرایرانی (ثابت و مطمئن) دارید.'

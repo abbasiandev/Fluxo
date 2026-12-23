@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
-import { DELIVERY_TIME_LABEL, ENAMAD_VERIFY_URL } from '@/lib/constants';
+import { ENAMAD_VERIFY_URL } from '@/lib/constants';
 
 type SceneState = { active: boolean; supported: boolean; ready: boolean };
 
@@ -286,7 +286,7 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
               <circle cx="12" cy="12" r="9" />
               <path d="M12 7v5l3 2" />
             </svg>
-            تحویل {DELIVERY_TIME_LABEL}
+            فعال‌سازی پس از هماهنگی
           </span>
           <span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

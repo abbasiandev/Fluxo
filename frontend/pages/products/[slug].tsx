@@ -12,9 +12,8 @@ import { products, Product, getProductBySlug } from '@/data/products';
 import { asset } from '@/lib/assets';
 import {
   BUSINESS_PROFILE,
-  DELIVERY_TIME_LABEL,
+  DELIVERY_MODE_LABEL,
   ENAMAD_VERIFY_URL,
-  MAX_DELIVERY_SLA_LABEL,
   SITE_URL,
   SUPPORT_HOURS_LABEL,
   SUPPORT_URL,
@@ -89,8 +88,8 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
         a: `این اشتراک به‌صورت «${deliveryMeta.activationBadge}» ارائه می‌شود و در صورت نیاز به ایمیل شخصی، قبل از شروع فرآیند با شما هماهنگ می‌گردد.`,
       },
       {
-        q: 'مدت تحویل سفارش چقدر است؟',
-        a: `پس از ثبت و تایید سفارش، فعال‌سازی معمولاً بین ${DELIVERY_TIME_LABEL} در ساعات پاسخگویی (${SUPPORT_HOURS_LABEL}) انجام می‌شود.`,
+        q: 'نحوه تحویل و فعال‌سازی سفارش چگونه است؟',
+        a: `پس از ثبت و تایید سفارش، پشتیبانی فلوکسو در ساعات پاسخگویی (${SUPPORT_HOURS_LABEL}) با شما هماهنگ کرده و اشتراک را فعال و تحویل می‌دهد.`,
       },
       {
         q: 'اگر در طول دوره مشکلی پیش بیاید چه می‌شود؟',
@@ -337,7 +336,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                           <circle cx="12" cy="12" r="9" />
                           <path d="M12 7v5l3 2" />
                         </svg>
-                        <span>تحویل {DELIVERY_TIME_LABEL}</span>
+                        <span>{DELIVERY_MODE_LABEL}</span>
                       </div>
                       <a
                         href={ENAMAD_VERIFY_URL}
@@ -383,9 +382,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
               <p>مبلغ نمایش‌داده‌شده در صفحه محصول، قیمت نهایی قابل پرداخت به تومان است و هیچ هزینه اضافه یا ارسال دیجیتال دریافت نمی‌شود.</p>
             </article>
             <article className="before-buy-card">
-              <span>۰۴ · نحوه و زمان تحویل</span>
-              <h3>تحویل {DELIVERY_TIME_LABEL} ({MAX_DELIVERY_SLA_LABEL})</h3>
-              <p>تحویل به‌صورت کاملاً الکترونیکی در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) و حداکثر ظرف {MAX_DELIVERY_SLA_LABEL} انجام می‌شود.</p>
+              <span>۰۴ · نحوه تحویل دیجیتال</span>
+              <h3>{DELIVERY_MODE_LABEL}</h3>
+              <p>تحویل به‌صورت کاملاً الکترونیکی پس از تایید سفارش و هماهنگی پشتیبانی در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) انجام می‌شود.</p>
             </article>
             <article className="before-buy-card">
               <span>۰۵ · لغو، انصراف و بازگشت وجه</span>
@@ -464,7 +463,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
               <ScrollReveal direction="up" delay={100}>
                 <div className="step-card">
                   <div className="step-number">2</div>
-                  <h3 className="step-title">فعال‌سازی سریع ({DELIVERY_TIME_LABEL})</h3>
+                  <h3 className="step-title">هماهنگی و فعال‌سازی اشتراک</h3>
                   <p className="step-description">
                     پس از تایید سفارش، اشتراک {displayedProduct.nameEn} با هماهنگی کامل فعال می‌شود.
                   </p>

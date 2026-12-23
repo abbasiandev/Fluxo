@@ -10,7 +10,7 @@ import {
   validateCoupon,
 } from '@/lib/api';
 import { asset } from '@/lib/assets';
-import { DELIVERY_TIME_LABEL, MAX_DELIVERY_SLA_LABEL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
+import { DELIVERY_MODE_LABEL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
 
 interface PurchaseModalProps {
@@ -350,8 +350,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                   <span>۰ تومان (رایگان)</span>
                 </div>
                 <div className="summary-row">
-                  <span>زمان تحویل</span>
-                  <span>{DELIVERY_TIME_LABEL} ({MAX_DELIVERY_SLA_LABEL})</span>
+                  <span>نحوه تحویل</span>
+                  <span>{DELIVERY_MODE_LABEL}</span>
                 </div>
                 <div className="summary-row">
                   <span>ضمانت</span>

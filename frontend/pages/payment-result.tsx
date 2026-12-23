@@ -3,7 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { NavigationBar, Footer } from '@/components/Layout';
-import { DELIVERY_TIME_LABEL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
+import { SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
 
 export default function PaymentResultPage() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export default function PaymentResultPage() {
           <h1>{isSuccess ? 'پرداخت با موفقیت انجام شد!' : 'پرداخت تکمیل نشد'}</h1>
           <p>
             {isSuccess
-              ? `سفارش شما ثبت و در صف فعال‌سازی قرار گرفت. زمان معمول تحویل: ${DELIVERY_TIME_LABEL} (${SUPPORT_HOURS_LABEL}).`
+              ? `سفارش شما ثبت و در صف فعال‌سازی قرار گرفت. تیم پشتیبانی در ساعات پاسخگویی (${SUPPORT_HOURS_LABEL}) برای هماهنگی و تحویل با شما ارتباط می‌گیرد.`
               : reason === 'cancelled'
                 ? 'فرآیند پرداخت توسط شما لغو شد و مبلغی از حسابتان کسر نشده است.'
                 : 'اگر مبلغی از حسابتان کسر شده، معمولاً ظرف ۷۲ ساعت توسط بانک برگشت می‌خورد. در صورت نیاز با کد پیگیری زیر به پشتیبانی پیام دهید.'}

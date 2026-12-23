@@ -36,9 +36,9 @@ export function getPlanVariants(product: Product): PlanVariant[] {
 
   const base = product.price;
   const threeMonthBase = base * 3;
-  const threeMonthPrice = roundToThousand(threeMonthBase * 0.97);
+  const threeMonthPrice = roundToThousand(threeMonthBase * 0.98);
   const sixMonthBase = base * 6;
-  const sixMonthPrice = roundToThousand(sixMonthBase * 0.95);
+  const sixMonthPrice = roundToThousand(sixMonthBase * 0.97);
 
   return [
     {
@@ -57,22 +57,22 @@ export function getPlanVariants(product: Product): PlanVariant[] {
       label: '۳ ماهه (ثبات نرخ دلار)',
       durationLabel: '۳ ماه (تضمین قیمت)',
       months: 3,
-      discountPercent: 3,
+      discountPercent: 2,
       price: threeMonthPrice,
       monthlyPrice: roundToThousand(threeMonthPrice / 3),
       savings: Math.max(0, threeMonthBase - threeMonthPrice),
-      badge: '۳٪ صرفه‌جویی',
+      badge: '۲٪ صرفه‌جویی',
     },
     {
       id: '6m',
       label: '۶ ماهه (حرفه‌ای)',
       durationLabel: '۶ ماه (تضمین قیمت)',
       months: 6,
-      discountPercent: 5,
+      discountPercent: 3,
       price: sixMonthPrice,
       monthlyPrice: roundToThousand(sixMonthPrice / 6),
       savings: Math.max(0, sixMonthBase - sixMonthPrice),
-      badge: '۵٪ صرفه‌جویی',
+      badge: '۳٪ صرفه‌جویی',
     },
   ];
 }

@@ -394,8 +394,8 @@ def _resolve_usd_pricing() -> Path:
 
 
 USD_PRICING_FILE = _resolve_usd_pricing()
-DEFAULT_USD_TO_TOMAN_RATE = 289000
-DEFAULT_MARKUP_PERCENT = 5.0
+DEFAULT_USD_TO_TOMAN_RATE = 295000
+DEFAULT_MARKUP_PERCENT = 12.0
 
 
 def round_toman(value: float) -> int:
@@ -477,10 +477,29 @@ def fetch_usd_pricing_map(
 
 
 def _extract_usd_rate_from_payload(payload: Any) -> int:
-    """Extract a numeric USD rate from common public JSON formats (e.g. TGJU)."""
+    """Extract a numeric USD/USDT rate in Toman from common public JSON formats."""
 
     raw_candidates: list[Any] = []
     if isinstance(payload, dict):
+        # Nobitex v3 orderbook: prefer top ask (real USDT buy cost in Rials).
+        asks = payload.get("asks")
+        if isinstance(asks, list) and asks and isinstance(asks[0], list) and asks[0]:
+            raw_candidates.append(asks[0][0])
+        if "lastTradePrice" in payload:
+            raw_candidates.append(payload["lastTradePrice"])
+
+        # Wallex markets: result.symbols.USDTTMN.stats.lastPrice (already Toman).
+        result_obj = payload.get("result")
+        if isinstance(result_obj, dict):
+            symbols = result_obj.get("symbols")
+            if isinstance(symbols, dict):
+                usdt_market = symbols.get("USDTTMN")
+                if isinstance(usdt_market, dict):
+                    stats = usdt_market.get("stats")
+                    if isinstance(stats, dict) and "lastPrice" in stats:
+                        raw_candidates.append(stats["lastPrice"])
+
+        # TGJU summary table format.
         if isinstance(payload.get("data"), list) and payload["data"]:
             first = payload["data"][0]
             if isinstance(first, list) and first:
@@ -496,10 +515,16 @@ def _extract_usd_rate_from_payload(payload: Any) -> int:
         raw_candidates.append(payload[0])
 
     for candidate in raw_candidates:
-        number = clean_price(candidate)
+        if isinstance(candidate, str) and "." in candidate:
+            try:
+                number = int(round(float(candidate.replace(",", "").strip())))
+            except ValueError:
+                number = clean_price(candidate)
+        else:
+            number = clean_price(candidate)
         if number <= 0:
             continue
-        # TGJU and Iranian market APIs commonly quote in Rials (10x Toman).
+        # TGJU/Nobitex quote in Rials (10x Toman).
         if number > 1_000_000:
             number = int(round(number / 10.0))
         if 50_000 <= number <= 2_000_000:
@@ -511,9 +536,10 @@ def fetch_daily_usd_rate(
     source_url: str = "",
     fallback_rate: int = DEFAULT_USD_TO_TOMAN_RATE,
 ) -> tuple[int, str]:
-    """Fetch the daily Tehran USD rate in Toman, falling back cleanly."""
+    """Fetch live USD/USDT Toman rates (comma-separated URLs) and return max to avoid loss."""
 
-    if source_url:
+    urls = [part.strip() for part in (source_url or "").split(",") if part.strip()]
+    if urls:
         headers = {
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -522,15 +548,19 @@ def fetch_daily_usd_rate(
             ),
             "Accept": "application/json,text/plain,*/*",
         }
-        try:
-            with httpx.Client(headers=headers, follow_redirects=True, timeout=8.0) as client:
-                response = client.get(source_url)
-                response.raise_for_status()
-                rate = _extract_usd_rate_from_payload(response.json())
-                if rate > 0:
-                    return rate, "live"
-        except (httpx.HTTPError, ValueError, OSError):
-            pass
+        live_rates: list[int] = []
+        with httpx.Client(headers=headers, follow_redirects=True, timeout=6.0) as client:
+            for url in urls:
+                try:
+                    response = client.get(url)
+                    response.raise_for_status()
+                    rate = _extract_usd_rate_from_payload(response.json())
+                    if rate > 0:
+                        live_rates.append(rate)
+                except (httpx.HTTPError, ValueError, OSError):
+                    continue
+        if live_rates:
+            return max(live_rates), "live"
     return fallback_rate, "configured"
 
 
