@@ -106,7 +106,7 @@ class CouponService:
             raw_discount = coupon.discount_value
 
         discount = _round_thousand(max(0.0, raw_discount))
-        final_amount = max(1000.0, base_amount - discount)
+        final_amount = max(2000.0, base_amount - discount) if base_amount >= 2000.0 else base_amount
         actual_discount = max(0.0, base_amount - final_amount)
 
         return CouponValidateOut(

@@ -66,10 +66,10 @@ class ZarinpalService:
             discount_toman = check.discount_toman
             final_amount = check.final_amount
 
-        if final_amount < 1000:
+        if final_amount < 1500:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="حداقل مبلغ قابل پرداخت آنلاین ۱,۰۰۰ تومان است.",
+                detail="حداقل مبلغ قابل پرداخت آنلاین ۱,۵۰۰ تومان است.",
             )
 
         label = f"{payload.product_name} — {payload.plan_label}" if payload.plan_label else payload.product_name
