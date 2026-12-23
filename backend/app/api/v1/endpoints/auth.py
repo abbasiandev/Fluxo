@@ -36,7 +36,7 @@ def verify_otp(body: VerifyOtpIn, response: Response):
 
     # Set session cookie
     response.set_cookie(
-        key="subix_session",
+        key="fluxo_session",
         value=token,
         max_age=30 * 24 * 60 * 60,  # 30 days
         httponly=True,
@@ -92,7 +92,7 @@ def telegram_widget_login(body: TelegramWidgetAuthIn, response: Response):
     
     # Set session cookie (HttpOnly, Secure for HTTPS, SameSite=None for cross-site)
     response.set_cookie(
-        key="subix_session",
+        key="fluxo_session",
         value=token,
         max_age=7 * 24 * 60 * 60,  # 7 days
         httponly=True,
@@ -106,5 +106,5 @@ def telegram_widget_login(body: TelegramWidgetAuthIn, response: Response):
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(response: Response):
     """Logout and clear session cookie"""
-    response.delete_cookie(key="subix_session")
+    response.delete_cookie(key="fluxo_session")
     return None

@@ -1,11 +1,11 @@
 version: '3.8'
 
 services:
-  subix-backend:
+  fluxo-backend:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: subix-backend
+    container_name: fluxo-backend
     restart: unless-stopped
     env_file: backend/.env
     ports:

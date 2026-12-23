@@ -130,7 +130,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
 
   <script>
     (function () {
-      var STORAGE_KEY = "subix_admin_key";
+      var STORAGE_KEY = "fluxo_admin_key";
       var adminKey = "";
       var loginView = document.getElementById("login-view");
       var panelView = document.getElementById("panel-view");
@@ -339,7 +339,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
               renderProducts(items);
               showOk(
                 syncMsg,
-                "به‌روزرسانی انجام شد: " + (result.total_published || result.matched) + " قیمت کاتالوگ و " + result.backend_products_updated + " محصول دیتابیس آپدیت شد (نرخ دلار: " + formatPrice(result.usd_rate || 0) + " تومان، حاشیه سود: " + (result.markup_percent || 0) + "٪)."
+                "به‌روزرسانی انجام شد: " + (result.total_published || result.matched) + " قیمت کاتالوگ و " + result.backend_products_updated + " محصول دیتابیس آپدیت شد (نرخ دلار: " + formatPrice(result.usd_rate || 0) + " تومان، منبع نرخ: " + (result.usd_rate_source || "نامشخص") + "، حاشیه سود: " + (result.markup_percent || 0) + "٪)."
               );
             });
           })
@@ -403,6 +403,8 @@ def sync_prices_from_private_source():
             markup_percent=settings.price_markup_percent,
             usd_rate_source_url=settings.usd_rate_source_url,
             fallback_usd_rate=settings.usd_to_toman_rate,
+            mode=settings.price_sync_mode,
+            usd_price_source_url=settings.usd_price_source_url,
         )
     except ValueError:
         logger.exception("Catalog price synchronization configuration error")

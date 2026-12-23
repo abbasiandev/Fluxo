@@ -9,6 +9,7 @@ from scripts.sync_prices import (
     apply_markup,
     build_usd_fallback_matches,
     fetch_daily_usd_rate,
+    fetch_usd_pricing_map,
     load_catalog,
     load_usd_pricing_map,
     sync_catalog_prices,
@@ -38,6 +39,22 @@ class PricingSyncTests(unittest.TestCase):
         self.assertEqual(rate, 289_000)
         self.assertEqual(source, "configured")
 
+    def test_fetch_usd_pricing_map_merges_remote_and_falls_back(self) -> None:
+        class FakeResp:
+            def raise_for_status(self): pass
+            def json(self): return {"prices": {"chatgpt-plus": 21.0, "bad": -5}}
+
+        with patch("scripts.sync_prices.httpx.Client.get", return_value=FakeResp()):
+            merged, src = fetch_usd_pricing_map("https://example.invalid/usd-prices.json")
+        self.assertEqual(src, "remote")
+        self.assertEqual(merged["chatgpt-plus"], 21.0)
+        self.assertIn("claude-pro", merged)
+
+        with patch("scripts.sync_prices.httpx.Client.get", side_effect=httpx.ConnectError("offline")):
+            fallback_map, src = fetch_usd_pricing_map("https://example.invalid/usd-prices.json")
+        self.assertEqual(src, "local")
+        self.assertEqual(fallback_map["chatgpt-plus"], 20.0)
+
     def test_build_usd_fallback_matches_fills_unmatched(self) -> None:
         catalog = load_catalog()
         fallback = build_usd_fallback_matches(
@@ -49,7 +66,42 @@ class PricingSyncTests(unittest.TestCase):
         self.assertEqual(len(fallback), len(catalog) - 1)
         self.assertNotIn("chatgpt-plus", {m.catalog.slug for m in fallback})
 
-    def test_sync_catalog_prices_applies_markup_and_publishes_full_catalog(self) -> None:
+    def test_sync_catalog_prices_usd_mode_prices_all_catalog_and_db(self) -> None:
+        catalog = load_catalog()
+        fake_db = [
+            (19, PriceRecord(name="خرید اشتراک و اکانت ChatGpt5 و ChatGpt Plus ارزان (آنی)", price=5_399_000)),
+            (44, PriceRecord(name="خرید اکانت Claude Ai کلاد پرو روی ایمیل شما", price=4_599_000)),
+        ]
+        written_overrides = []
+        updated_db = []
+
+        with patch("scripts.sync_prices.fetch_daily_usd_rate", return_value=(288_900, "live")), \
+             patch("scripts.sync_prices.write_database_overrides", side_effect=lambda m: written_overrides.extend(m)), \
+             patch("scripts.sync_prices.load_database_records", return_value=fake_db), \
+             patch("scripts.sync_prices.apply_database_matches", side_effect=lambda m: updated_db.extend(m) or len(m)):
+            res = sync_catalog_prices(
+                mode="usd",
+                markup_percent=5.0,
+                usd_rate_source_url="https://example.invalid/usd",
+                fallback_usd_rate=289_000,
+            )
+
+        self.assertEqual(res["mode"], "usd")
+        self.assertEqual(res["usd_price_source"], "local")
+        self.assertEqual(res["total_published"], len(catalog))
+        self.assertEqual(res["usd_rate"], 288_900)
+        self.assertEqual(res["usd_rate_source"], "live")
+        self.assertEqual(res["markup_percent"], 5.0)
+        self.assertGreaterEqual(res["backend_products_updated"], 2)
+
+        override_map = {m.catalog.slug: m.source.price for m in written_overrides}
+        # 20 * 288,900 * 1.05 = 6,066,900 -> 6,067,000
+        self.assertEqual(override_map["chatgpt-plus"], 6_067_000)
+        self.assertEqual(override_map["claude-pro"], 6_067_000)
+        # 10 * 288,900 * 1.05 = 3,033,450 -> 3,033,000
+        self.assertEqual(override_map["suno-ai-pro"], 3_033_000)
+
+    def test_sync_catalog_prices_reference_mode_applies_markup_and_fallback(self) -> None:
         catalog = load_catalog()
         fake_source = [
             PriceRecord(name="خرید اکانت ChatGPT Plus", price=5_000_000, name_en="ChatGPT Plus", slug="chatgpt-plus"),
@@ -71,8 +123,10 @@ class PricingSyncTests(unittest.TestCase):
                 markup_percent=5.0,
                 usd_rate_source_url="https://example.invalid/usd",
                 fallback_usd_rate=289_000,
+                mode="reference",
             )
 
+        self.assertEqual(res["mode"], "reference")
         self.assertEqual(res["matched"], 1)
         self.assertEqual(res["usd_priced"], len(catalog) - 1)
         self.assertEqual(res["total_published"], len(catalog))

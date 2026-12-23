@@ -50,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const readSavedToken = () => {
     if (typeof window === "undefined") return null;
     try {
-      return window.localStorage.getItem("subix_token");
+      return window.localStorage.getItem("fluxo_token");
     } catch {
       return null;
     }
@@ -60,8 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(token);
     if (typeof window === "undefined") return;
     try {
-      if (token) window.localStorage.setItem("subix_token", token);
-      else window.localStorage.removeItem("subix_token");
+      if (token) window.localStorage.setItem("fluxo_token", token);
+      else window.localStorage.removeItem("fluxo_token");
     } catch {
       // Storage can be unavailable in privacy-restricted browser contexts.
     }

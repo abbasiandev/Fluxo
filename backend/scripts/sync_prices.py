@@ -433,6 +433,49 @@ def load_usd_pricing_map(path: Path | None = None) -> dict[str, float]:
     return result
 
 
+def fetch_usd_pricing_map(
+    source_url: str = "",
+    path: Path | None = None,
+) -> tuple[dict[str, float], str]:
+    """Fetch remote USD base prices merged over local usd_pricing.json."""
+
+    base_map = load_usd_pricing_map(path)
+    if not source_url:
+        return base_map, "local"
+
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/131.0.0.0 Safari/537.36"
+        ),
+        "Accept": "application/json,text/plain,*/*",
+    }
+    try:
+        with httpx.Client(headers=headers, follow_redirects=True, timeout=10.0) as client:
+            response = client.get(source_url)
+            response.raise_for_status()
+            payload = response.json()
+    except (httpx.HTTPError, ValueError, OSError):
+        return base_map, "local"
+
+    raw_prices = payload.get("prices", payload) if isinstance(payload, dict) else None
+    if not isinstance(raw_prices, dict):
+        return base_map, "local"
+
+    merged = dict(base_map)
+    remote_applied = 0
+    for slug, value in raw_prices.items():
+        try:
+            usd_value = float(value)
+        except (TypeError, ValueError):
+            continue
+        if usd_value > 0:
+            merged[str(slug)] = usd_value
+            remote_applied += 1
+    return (merged, "remote") if remote_applied > 0 else (base_map, "local")
+
+
 def _extract_usd_rate_from_payload(payload: Any) -> int:
     """Extract a numeric USD rate from common public JSON formats (e.g. TGJU)."""
 
@@ -542,30 +585,111 @@ def write_database_overrides(matches: Sequence[ProductMatch]) -> None:
         )
 
 
+def _extract_latin_identifier(text: str) -> str:
+    tokens = [
+        tok
+        for tok in re.findall(r"[a-zA-Z0-9]+", text or "")
+        if len(tok) > 1 and tok.lower() not in GENERIC_WORDS and not tok.isdigit()
+    ]
+    return " ".join(tokens)
+
+
+def _match_and_update_database_from_catalog(
+    matches: Sequence[ProductMatch],
+    minimum_score: float,
+) -> int:
+    catalog_records = [
+        PriceRecord(
+            name=match.catalog.name,
+            price=match.source.price,
+            name_en=match.catalog.name_en,
+            slug=match.catalog.slug,
+        )
+        for match in matches
+    ]
+    db_matches = match_products(
+        [
+            PriceRecord(
+                name=record.name,
+                price=record.price,
+                name_en=_extract_latin_identifier(record.name) or record.name,
+                slug=str(product_id),
+            )
+            for product_id, record in load_database_records()
+        ],
+        catalog_records,
+        minimum_score=min(minimum_score, 0.50),
+    )
+    return apply_database_matches(db_matches)
+
+
 def sync_catalog_prices(
-    source_url: str,
-    paths: Sequence[str],
+    source_url: str = "",
+    paths: Sequence[str] = ("/",),
     minimum_score: float = 0.62,
     minimum_matches: int = 1,
     markup_percent: float = DEFAULT_MARKUP_PERCENT,
     usd_rate_source_url: str = "",
     fallback_usd_rate: int = DEFAULT_USD_TO_TOMAN_RATE,
+    mode: str = "usd",
+    usd_price_source_url: str = "",
 ) -> dict[str, Any]:
-    """Fetch, match, apply daily USD + markup, and persist prices.
+    """Fetch dollar prices -> live USD/Toman rate -> apply markup and persist.
 
-    The source URL is read only at runtime. Only slug/price pairs and a server
-    timestamp are persisted; source HTML, URLs and names are discarded.
+    In ``mode="usd"`` (default), prices are computed directly from the dollar
+    price source (``usd_price_source_url`` merged over ``usd_pricing.json``)
+    multiplied by the daily USD-to-Toman rate and ``(1 + markup_percent / 100)``.
+    In ``mode="reference"``, matched HTML reference prices receive the markup
+    and any remaining catalog items fall back to USD-based pricing.
     """
 
-    if not source_url:
-        raise ValueError("Private price source is not configured on the server")
-    normalized_paths = [path for path in paths if path] or ["/"]
+    normalized_mode = (mode or "usd").strip().lower()
     with SYNC_LOCK:
         catalog = load_catalog()
+        usd_map, usd_price_source = fetch_usd_pricing_map(usd_price_source_url)
         usd_rate, usd_rate_source = fetch_daily_usd_rate(
             source_url=usd_rate_source_url,
             fallback_rate=fallback_usd_rate,
         )
+
+        if normalized_mode == "usd":
+            all_matches = sorted(
+                build_usd_fallback_matches(
+                    catalog=catalog,
+                    existing_slugs=set(),
+                    usd_rate=usd_rate,
+                    markup_percent=markup_percent,
+                    usd_map=usd_map,
+                ),
+                key=lambda item: item.catalog.slug or item.catalog.name,
+            )
+            if len(all_matches) < minimum_matches:
+                raise RuntimeError(
+                    f"Only {len(all_matches)} USD catalog prices generated; refusing to publish"
+                )
+            write_database_overrides(all_matches)
+            updated_backend = _match_and_update_database_from_catalog(
+                all_matches,
+                minimum_score=minimum_score,
+            )
+            return {
+                "mode": "usd",
+                "matched": len(all_matches),
+                "usd_priced": len(all_matches),
+                "total_published": len(all_matches),
+                "catalog_products": len(catalog),
+                "source_products": len(usd_map),
+                "backend_products_updated": updated_backend,
+                "usd_price_source": usd_price_source,
+                "usd_rate": usd_rate,
+                "usd_rate_source": usd_rate_source,
+                "markup_percent": markup_percent,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+
+        if not source_url:
+            raise ValueError("Private price source is not configured on the server")
+        normalized_paths = [path for path in paths if path] or ["/"]
         source = fetch_source_records(source_url, normalized_paths)
         raw_matches = match_products(catalog, source, minimum_score=minimum_score)
         if len(raw_matches) < minimum_matches:
@@ -592,6 +716,7 @@ def sync_catalog_prices(
             existing_slugs=matched_slugs,
             usd_rate=usd_rate,
             markup_percent=markup_percent,
+            usd_map=usd_map,
         )
         all_matches = sorted(
             [*marked_matches, *usd_fallback_matches],
@@ -630,12 +755,14 @@ def sync_catalog_prices(
         updated_backend = apply_database_matches(marked_db_matches)
 
     return {
+        "mode": normalized_mode,
         "matched": len(marked_matches),
         "usd_priced": len(usd_fallback_matches),
         "total_published": len(all_matches),
         "catalog_products": len(catalog),
         "source_products": len(source),
         "backend_products_updated": updated_backend,
+        "usd_price_source": usd_price_source,
         "usd_rate": usd_rate,
         "usd_rate_source": usd_rate_source,
         "markup_percent": markup_percent,
@@ -819,6 +946,11 @@ def main() -> int:
                     for match in raw_db_matches
                 ]
                 updated = apply_database_matches(marked_db_matches)
+            else:
+                updated = _match_and_update_database_from_catalog(
+                    matches,
+                    minimum_score=args.min_score,
+                )
             print(f"Updated {len(matches)} catalog overrides and {updated} backend product prices")
         return 0
     except (OSError, ValueError, RuntimeError, httpx.HTTPError) as error:

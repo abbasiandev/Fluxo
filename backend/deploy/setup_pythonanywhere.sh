@@ -1,13 +1,13 @@
 #!/bin/bash
 # Run once in PythonAnywhere Bash console:
-#   cd /home/subix/mybot/backend && bash deploy/setup_pythonanywhere.sh
+#   cd /home/fluxo/mybot/backend && bash deploy/setup_pythonanywhere.sh
 set -e
 
 echo "→ Creating virtualenv..."
-python3.10 -m venv ~/.virtualenvs/subix
+python3.10 -m venv ~/.virtualenvs/fluxo
 
 echo "→ Activating..."
-source ~/.virtualenvs/subix/bin/activate
+source ~/.virtualenvs/fluxo/bin/activate
 
 echo "→ Installing dependencies..."
 pip install --upgrade pip
@@ -21,7 +21,7 @@ fi
 
 echo ""
 echo "✅ Done. Next:"
-echo "   1. Edit /home/subix/mybot/backend/.env"
+echo "   1. Edit /home/fluxo/mybot/backend/.env"
 echo "   2. Web tab → WSGI file → paste deploy/pythonanywhere_wsgi.py"
-echo "   3. Virtualenv: /home/subix/.virtualenvs/subix"
+echo "   3. Virtualenv: /home/fluxo/.virtualenvs/fluxo"
 echo "   4. Reload web app"

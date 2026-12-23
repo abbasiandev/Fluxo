@@ -2,7 +2,7 @@ import os
 import sys
 from pathlib import Path
 
-PROJECT = Path("/home/subix/mybot/backend")
+PROJECT = Path("/home/fluxo/mybot/backend")
 sys.path.insert(0, str(PROJECT))
 os.chdir(PROJECT)
 

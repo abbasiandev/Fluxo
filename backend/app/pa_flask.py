@@ -82,7 +82,7 @@ def verify_otp():
 
         response = make_response(jsonify({"access_token": token, "user": user.model_dump()}))
         response.set_cookie(
-            key="subix_session",
+            key="fluxo_session",
             value=token,
             max_age=30 * 24 * 60 * 60,  # 30 days
             httponly=True,
@@ -147,7 +147,7 @@ def telegram_widget_login():
     # Create response with session cookie
     response = make_response(jsonify({"access_token": token, "user": user.model_dump()}))
     response.set_cookie(
-        key="subix_session",
+        key="fluxo_session",
         value=token,
         max_age=7 * 24 * 60 * 60,  # 7 days
         httponly=True,
@@ -166,7 +166,7 @@ def logout():
     
     response = make_response("", 204)
     response.set_cookie(
-        key="subix_session",
+        key="fluxo_session",
         value="",
         max_age=0,
         httponly=True,
@@ -344,6 +344,8 @@ def admin_sync_prices():
             markup_percent=settings.price_markup_percent,
             usd_rate_source_url=settings.usd_rate_source_url,
             fallback_usd_rate=settings.usd_to_toman_rate,
+            mode=settings.price_sync_mode,
+            usd_price_source_url=settings.usd_price_source_url,
         )
         return jsonify(result)
     except Exception:

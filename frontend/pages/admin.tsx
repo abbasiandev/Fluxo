@@ -9,7 +9,7 @@ import {
 } from "@/lib/api";
 import GlassContainer from "@/components/GlassContainer";
 
-const ADMIN_KEY_STORAGE = "subix_admin_key";
+const ADMIN_KEY_STORAGE = "fluxo_admin_key";
 
 function formatPrice(n: number) {
   return n.toLocaleString("fa-IR") + " تومان";

@@ -1,7 +1,7 @@
 [
   {
     "id": 1,
-    "slug": "subix-one-brief-two-assistants",
+    "slug": "fluxo-one-brief-two-assistants",
     "title": "یک مسئله واقعی، دو دستیار؛ چطور انتخابمان را آزمایش کنیم؟",
     "excerpt": "به‌جای مقایسه نام مدل‌ها، یک کار ثابت را به دو ابزار بدهید و زمان اصلاح، کیفیت استناد و قابل‌استفاده‌بودن خروجی را ثبت کنید.",
     "category": "comparison",
@@ -23,7 +23,7 @@
   },
   {
     "id": 2,
-    "slug": "subix-short-video-production-test",
+    "slug": "fluxo-short-video-production-test",
     "title": "قبل از انتخاب تدوینگر، یک ویدیوی سی‌ثانیه‌ای بسازید",
     "excerpt": "یک آزمون ساده برای مقایسه ابزارهای تدوین: برش، زیرنویس فارسی، اصلاح صدا و خروجی نهایی را روی همان کلیپ امتحان کنید.",
     "category": "tutorial",
@@ -46,7 +46,7 @@
   },
   {
     "id": 3,
-    "slug": "subix-prompt-as-work-order",
+    "slug": "fluxo-prompt-as-work-order",
     "title": "درخواست از هوش مصنوعی را مثل سفارش کار بنویسید",
     "excerpt": "یک روش عملی برای روشن‌کردن هدف، ورودی و معیار پذیرش؛ همراه با نمونه‌ای که می‌توانید برای کار خودتان تغییر دهید.",
     "category": "tutorial",
@@ -67,7 +67,7 @@
   },
   {
     "id": 4,
-    "slug": "subix-language-practice-plan",
+    "slug": "fluxo-language-practice-plan",
     "title": "اشتراک زبان را از روی برنامه هفتگی انتخاب کنید",
     "excerpt": "هدف یادگیری را به یک فعالیت قابل تکرار تبدیل کنید؛ سپس ببینید کدام ابزار دقیقاً به همان فعالیت کمک می‌کند.",
     "category": "guide",
@@ -89,7 +89,7 @@
   },
   {
     "id": 5,
-    "slug": "subix-repeatable-brand-design",
+    "slug": "fluxo-repeatable-brand-design",
     "title": "یک طرح خوب کافی نیست؛ مسیر طراحی تکرارپذیر بسازید",
     "excerpt": "برای انتخاب ابزار گرافیکی، ساخت سه خروجی هم‌خانواده را امتحان کنید: پست، استوری و کاور. هماهنگی و زمان اصلاح معیار تصمیم‌اند.",
     "category": "guide",
@@ -111,7 +111,7 @@
   },
   {
     "id": 6,
-    "slug": "subix-code-assistant-checklist",
+    "slug": "fluxo-code-assistant-checklist",
     "title": "دستیار کدنویسی را با یک تغییر کوچک در پروژه بسنجید",
     "excerpt": "یک خطای مشخص، یک تغییر محدود و یک تست واقعی؛ روشی برای سنجش دستیار توسعه بدون اتکا به نمایش‌های تبلیغاتی.",
     "category": "guide",

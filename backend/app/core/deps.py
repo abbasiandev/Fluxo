@@ -12,7 +12,7 @@ bearer = HTTPBearer(auto_error=False)
 
 def get_current_user_id(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-    session_token: str | None = Cookie(default=None, alias="subix_session"),
+    session_token: str | None = Cookie(default=None, alias="fluxo_session"),
 ) -> int:
     token = credentials.credentials if credentials else session_token
     telegram_id = decode_access_token(token) if token else None

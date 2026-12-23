@@ -35,7 +35,8 @@ class Settings(BaseSettings):
     debug: bool = False
     admin_secret: str = ""
 
-    # Private catalog synchronization. Keep the source URL on the server only.
+    # Private catalog synchronization. Keep source URLs on the server only.
+    price_sync_mode: str = "usd"
     price_source_url: str = ""
     price_source_paths: str = "/"
     price_sync_min_score: float = 0.62
@@ -43,6 +44,7 @@ class Settings(BaseSettings):
     price_markup_percent: float = 5.0
     usd_to_toman_rate: int = 289000
     usd_rate_source_url: str = "https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl"
+    usd_price_source_url: str = ""
 
     # SMS.ir
     sms_ir_api_key: str = ""

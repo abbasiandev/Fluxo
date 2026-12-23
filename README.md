@@ -8,21 +8,21 @@ Use **PythonAnywhere** for the backend and expose it through `https://fluxo.ir`.
 
 ```bash
 # On PythonAnywhere Bash:
-cd /home/subix/mybot
+cd /home/fluxo/mybot
 git pull origin main
-source ~/.virtualenvs/subix/bin/activate
-/home/subix/.virtualenvs/subix/bin/pip install -r backend/requirements.txt
+source ~/.virtualenvs/fluxo/bin/activate
+/home/fluxo/.virtualenvs/fluxo/bin/pip install -r backend/requirements.txt
 ```
 
 **Web tab** settings:
 
 | Setting | Value |
 |---------|--------|
-| Source / Working dir | `/home/subix/mybot/backend` |
+| Source / Working dir | `/home/fluxo/mybot/backend` |
 | Python | **3.10** |
-| Virtualenv | `/home/subix/.virtualenvs/subix` |
+| Virtualenv | `/home/fluxo/.virtualenvs/fluxo` |
 
-**`.env`** at `/home/subix/mybot/backend/.env`:
+**`.env`** at `/home/fluxo/mybot/backend/.env`:
 
 ```env
 BOT_TOKEN=...
@@ -47,7 +47,7 @@ Define each `SMS_IR_*` variable only once in the backend `.env`. If a variable
 is repeated, the last value wins; a later `SMS_IR_TEMPLATE_ID=0` disables OTP
 delivery and produces the generic “ارسال پیامک موقتاً در دسترس نیست” error.
 
-**WSGI** file `/var/www/subix_pythonanywhere_com_wsgi.py` — copy from `backend/deploy/pythonanywhere_wsgi.py`
+**WSGI** file `/var/www/fluxo_pythonanywhere_com_wsgi.py` — copy from `backend/deploy/pythonanywhere_wsgi.py`
 
 Click **Reload** → test: `https://fluxo.ir/health`
 
@@ -67,7 +67,7 @@ Seed products once from your PC: `cd backend && python -m scripts.seed`
 
 **`/start` message and inline buttons** come from the backend (`backend/app/telegram/handlers.py`). They only work if the webhook is enabled.
 
-On PythonAnywhere, in `/home/subix/mybot/backend/.env`:
+On PythonAnywhere, in `/home/fluxo/mybot/backend/.env`:
 
 ```env
 ENABLE_WEBHOOK=true
@@ -77,8 +77,8 @@ WEBHOOK_URL=https://fluxo.ir/webhook
 Reload the web app, then register the webhook once:
 
 ```bash
-cd /home/subix/mybot/backend
-source ~/.virtualenvs/subix/bin/activate
+cd /home/fluxo/mybot/backend
+source ~/.virtualenvs/fluxo/bin/activate
 python -m scripts.setup_webhook
 ```
 
@@ -175,7 +175,7 @@ NEXT_PUBLIC_DISABLE_WEBGL=1 npm run build
 
 ## Folder Structure
 ```
-subix/
+fluxo/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py              ← FastAPI app entry
