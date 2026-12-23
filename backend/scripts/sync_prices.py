@@ -600,10 +600,10 @@ def build_usd_fallback_matches(
 def write_database_overrides(matches: Sequence[ProductMatch]) -> None:
     """Persist the public catalog price map without persisting source metadata."""
 
-    from app.db.client import execute
+    from app.db.client import execute_batch
 
-    for match in matches:
-        execute(
+    statements = [
+        (
             """
             INSERT INTO catalog_price_overrides (slug, price, updated_at)
             VALUES (?, ?, datetime('now'))
@@ -613,6 +613,9 @@ def write_database_overrides(matches: Sequence[ProductMatch]) -> None:
             """,
             [match.catalog.slug, match.source.price],
         )
+        for match in matches
+    ]
+    execute_batch(statements)
     try:
         from app.services.product import invalidate_catalog_price_cache
 
@@ -832,16 +835,19 @@ def load_database_records() -> list[tuple[int, PriceRecord]]:
 
 
 def apply_database_matches(matches: Sequence[ProductMatch]) -> int:
-    from app.db.client import execute
+    from app.db.client import execute_batch
 
-    updated = 0
-    for match in matches:
-        product_id = int(match.catalog.slug)
-        result = execute("UPDATE products SET price=? WHERE id=?", [match.source.price, product_id])
-        # Turso does not expose a portable rowcount through both API versions;
-        # the successful statement is the useful signal here.
-        if result is not None:
-            updated += 1
+    statements = [
+        ("UPDATE products SET price=? WHERE id=?", [match.source.price, int(match.catalog.slug)])
+        for match in matches
+    ]
+    updated = execute_batch(statements)
+    try:
+        from app.services.product import invalidate_catalog_price_cache
+
+        invalidate_catalog_price_cache()
+    except Exception:
+        pass
     return updated
 
 

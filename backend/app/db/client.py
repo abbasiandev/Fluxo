@@ -1,5 +1,6 @@
 from dataclasses import dataclass
-from typing import Any, Optional, List, Union
+import threading
+from typing import Any, List, Optional, Sequence, Union
 
 import httpx
 
@@ -8,6 +9,9 @@ from app.http_pa import make_client
 
 _http: Optional[httpx.Client] = None
 _migrated = False
+_CLIENT_LOCK = threading.Lock()
+_MIGRATE_LOCK = threading.Lock()
+_PIPELINE_BATCH_SIZE = 50
 
 
 @dataclass
@@ -30,13 +34,20 @@ def _db_base() -> str:
 def _client() -> httpx.Client:
     global _http
     if _http is None:
-        _http = make_client(
-            timeout=30.0,
-            headers={
-                "Authorization": f"Bearer {settings.turso_auth_token}",
-                "Content-Type": "application/json",
-            },
-        )
+        with _CLIENT_LOCK:
+            if _http is None:
+                _http = make_client(
+                    timeout=30.0,
+                    limits=httpx.Limits(
+                        max_connections=20,
+                        max_keepalive_connections=10,
+                        keepalive_expiry=60.0,
+                    ),
+                    headers={
+                        "Authorization": f"Bearer {settings.turso_auth_token}",
+                        "Content-Type": "application/json",
+                    },
+                )
     return _http
 
 
@@ -316,18 +327,69 @@ MIGRATIONS = [
 ]
 
 
+def _execute_pipeline_batch(statements: Sequence[tuple[str, Optional[Sequence[Any]]]]) -> int:
+    """Execute statements in pipelined chunks over Turso v2 (up to 50 per HTTP round-trip)."""
+    items = list(statements)
+    if not items:
+        return 0
+
+    client = _client()
+    executed = 0
+    for start in range(0, len(items), _PIPELINE_BATCH_SIZE):
+        chunk = items[start : start + _PIPELINE_BATCH_SIZE]
+        requests_payload: list[dict[str, Any]] = []
+        for sql, args in chunk:
+            stmt: dict[str, Any] = {"sql": sql}
+            if args:
+                stmt["args"] = [_to_arg(a) for a in args]
+            requests_payload.append({"type": "execute", "stmt": stmt})
+        requests_payload.append({"type": "close"})
+
+        try:
+            resp = client.post(
+                f"{_db_base()}/v2/pipeline",
+                json={"requests": requests_payload},
+            )
+            resp.raise_for_status()
+            body = resp.json()
+            results = body.get("results") if isinstance(body, dict) else None
+            if not isinstance(results, list) or len(results) < len(chunk):
+                raise RuntimeError(f"Unexpected Turso pipeline batch response: {body!r}")
+            for item in results[: len(chunk)]:
+                if isinstance(item, dict) and item.get("type") == "error":
+                    raise RuntimeError(f"Turso batch statement error: {item.get('error')!r}")
+                resp_obj = item.get("response") if isinstance(item, dict) else None
+                res_obj = resp_obj.get("result") if isinstance(resp_obj, dict) else None
+                if isinstance(res_obj, dict) and res_obj.get("error"):
+                    raise RuntimeError(f"Turso batch statement error: {res_obj['error']!r}")
+            executed += len(chunk)
+        except Exception:
+            # Safe fallback to sequential execution if pipelined batch fails.
+            for sql, args in chunk:
+                _query(sql, list(args) if args is not None else None)
+                executed += 1
+    return executed
+
+
 def ensure_migrated() -> None:
     global _migrated
     if _migrated:
         return
-    for stmt in MIGRATIONS:
-        _query(stmt)
-    _migrated = True
+    with _MIGRATE_LOCK:
+        if _migrated:
+            return
+        _execute_pipeline_batch([(stmt, None) for stmt in MIGRATIONS])
+        _migrated = True
 
 
 def execute(sql: str, args: Optional[List] = None) -> ResultSet:
     ensure_migrated()
     return _query(sql, args)
+
+
+def execute_batch(statements: Sequence[tuple[str, Optional[Sequence[Any]]]]) -> int:
+    ensure_migrated()
+    return _execute_pipeline_batch(statements)
 
 
 def execute_once(sql: str, args: Optional[List] = None) -> ResultSet:

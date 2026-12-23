@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from app.core.deps import get_current_user_id
 from app.schemas.schemas import InquiryCreate, InquiryOut
 from app.services.inquiry import InquiryService
-from app.services.user import UserService
 
 router = APIRouter(prefix="/inquiries", tags=["inquiries"])
 
@@ -56,7 +55,4 @@ def track_inquiry(
 
 @router.get("/mine", response_model=list[InquiryOut])
 def list_my_inquiries(telegram_id: int = Depends(get_current_user_id)):
-    user = UserService().get_by_telegram_id(telegram_id)
-    if not user or not user.phone_number:
-        return []
-    return InquiryService().list_for_phone(user.phone_number)
+    return InquiryService().list_for_telegram_id(telegram_id)

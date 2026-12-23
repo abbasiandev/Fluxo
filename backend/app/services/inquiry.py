@@ -137,6 +137,21 @@ class InquiryService:
         )
         return [_row_to_public(row) for row in rs.rows]
 
+    def list_for_telegram_id(self, telegram_id: int) -> list[InquiryOut]:
+        rs = execute(
+            """
+            SELECT p.id, p.tracking_code, p.kind, p.product_slug, p.product_name,
+                   p.quoted_price, p.customer_phone, p.activation_email, p.note, p.status, p.created_at
+            FROM preorders p
+            JOIN users u ON u.phone_number = p.customer_phone
+            WHERE u.telegram_id = ? AND u.phone_number IS NOT NULL
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT 50
+            """,
+            [telegram_id],
+        )
+        return [_row_to_public(row) for row in rs.rows]
+
     def list_recent(self, limit: int = 50) -> list[AdminInquiryOut]:
         safe_limit = max(1, min(int(limit), 200))
         rs = execute(

@@ -50,12 +50,16 @@ def _run_check_and_refresh(reason: str) -> None:
             sync_catalog_prices,
         )
 
-        # Warm the in-memory price cache immediately on startup so the first visitor hits RAM (<5ms).
+        # Run pipelined migrations and warm dynamic caches immediately on startup so the first visitor hits RAM.
         if reason == "startup":
             try:
+                from app.db.client import run_migrations
+
+                run_migrations()
                 ProductService().list_catalog_price_overrides()
+                ProductService().list_active()
             except Exception:
-                logger.debug("Initial catalog price cache warm skipped", exc_info=True)
+                logger.debug("Initial startup DB warmup skipped", exc_info=True)
 
         rate_url = (settings.usd_rate_source_url or "").strip()
         fallback_rate = int(settings.usd_to_toman_rate)

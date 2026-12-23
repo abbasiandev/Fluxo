@@ -73,6 +73,8 @@ class UsdAutoRefreshTests(unittest.TestCase):
                 "list_catalog_price_overrides",
                 return_value=({"chatgpt-plus": 6067000.0}, "2026-12-23"),
             ),
+            patch.object(product_mod.ProductService, "list_active", return_value=[]),
+            patch("app.db.client.run_migrations"),
         ):
             self.assertTrue(refresh_mod.maybe_trigger_usd_refresh("startup", force=True))
             _wait_until_idle()
