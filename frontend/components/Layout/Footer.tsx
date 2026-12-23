@@ -32,12 +32,12 @@ export function Footer() {
         <div className="footer-about">
           <Link href="/" className="site-wordmark"><span className="wordmark-symbol" aria-hidden="true">F<span>.</span></span><span>فلوکسو</span></Link>
           <h2 className="footer-heading">درباره فلوکسو</h2>
-          <p><span dir="ltr">Fluxo</span> یعنی جریان. ما این نام را برای مسیری انتخاب کرده‌ایم که از نیاز شما شروع می‌شود و با مقایسه قابلیت، مدت و قیمت به انتخاب اکانت هوش مصنوعی می‌رسد.</p>
+          <p><span dir="ltr">Fluxo</span> انتخاب هوشمند اکانت <span dir="ltr">AI</span> را ساده، شفاف و مطمئن می‌کند؛ نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و با ضمانت فعال‌سازی انتخاب کنید.</p>
           <div className="footer-social"><a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">پشتیبانی در تلگرام <span aria-hidden="true">↗</span></a></div>
         </div>
         <div><h2 className="footer-heading">دسترسی سریع</h2><ul className="footer-list">
-          <li><Link href="/products">کاتالوگ اکانت‌ها</Link></li><li><Link href="/blog">راهنمای انتخاب</Link></li><li><Link href="/account">حساب کاربری</Link></li><li><Link href="/contact">پشتیبانی تلگرام</Link></li>
-          <li><span className="footer-unavailable">حریم خصوصی <small>به‌زودی</small></span></li><li><span className="footer-unavailable">شرایط استفاده <small>به‌زودی</small></span></li>
+          <li><Link href="/products">کاتالوگ اکانت‌ها</Link></li><li><Link href="/blog">راهنمای انتخاب</Link></li><li><Link href="/#faq">سوالات پرتکرار</Link></li><li><Link href="/account">حساب کاربری</Link></li><li><Link href="/contact">پشتیبانی تلگرام</Link></li>
+          <li><Link href="/policy#warranty">شرایط ضمانت و بازگشت وجه</Link></li><li><Link href="/policy#privacy">حریم خصوصی</Link></li>
         </ul></div>
         <div className="footer-support-column"><h2 className="footer-heading">پشتیبانی</h2><ul className="footer-list"><li><a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">گفت‌وگو در تلگرام <span aria-hidden="true">↗</span></a></li><li>پیش از انتخاب، مشخصات و مدت هر اکانت را بررسی کنید.</li></ul>
           <div className="footer-enamad">

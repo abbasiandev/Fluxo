@@ -383,6 +383,147 @@ def write_overrides(matches: Sequence[ProductMatch], path: Path = PRICE_OVERRIDE
     )
 
 
+def _resolve_usd_pricing() -> Path:
+    for candidate in (
+        Path(__file__).resolve().with_name("usd_pricing.json"),
+        BACKEND_DIR / "scripts/usd_pricing.json",
+    ):
+        if candidate.exists():
+            return candidate
+    return BACKEND_DIR / "scripts/usd_pricing.json"
+
+
+USD_PRICING_FILE = _resolve_usd_pricing()
+DEFAULT_USD_TO_TOMAN_RATE = 289000
+DEFAULT_MARKUP_PERCENT = 5.0
+
+
+def round_toman(value: float) -> int:
+    """Round a Toman amount cleanly to the nearest 1,000 Toman."""
+
+    rounded = int(round(value / 1000.0) * 1000)
+    return max(1000, rounded)
+
+
+def apply_markup(price: int, markup_percent: float = DEFAULT_MARKUP_PERCENT) -> int:
+    """Apply a percentage markup and round to the nearest 1,000 Toman."""
+
+    if price <= 0:
+        return 0
+    return round_toman(price * (1.0 + markup_percent / 100.0))
+
+
+def load_usd_pricing_map(path: Path | None = None) -> dict[str, float]:
+    """Load slug -> USD base price map."""
+
+    target = path or _resolve_usd_pricing()
+    if not target.exists():
+        return {}
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"USD pricing map must be an object: {target}")
+    result: dict[str, float] = {}
+    for slug, value in payload.items():
+        try:
+            usd_value = float(value)
+        except (TypeError, ValueError):
+            continue
+        if usd_value > 0:
+            result[str(slug)] = usd_value
+    return result
+
+
+def _extract_usd_rate_from_payload(payload: Any) -> int:
+    """Extract a numeric USD rate from common public JSON formats (e.g. TGJU)."""
+
+    raw_candidates: list[Any] = []
+    if isinstance(payload, dict):
+        if isinstance(payload.get("data"), list) and payload["data"]:
+            first = payload["data"][0]
+            if isinstance(first, list) and first:
+                raw_candidates.append(first[0])
+            elif isinstance(first, dict):
+                raw_candidates.extend(
+                    first.get(key) for key in ("p", "price", "value", "rate", "sell", "usd")
+                )
+        for key in ("price", "p", "rate", "usd", "value", "sell"):
+            if key in payload:
+                raw_candidates.append(payload[key])
+    elif isinstance(payload, list) and payload:
+        raw_candidates.append(payload[0])
+
+    for candidate in raw_candidates:
+        number = clean_price(candidate)
+        if number <= 0:
+            continue
+        # TGJU and Iranian market APIs commonly quote in Rials (10x Toman).
+        if number > 1_000_000:
+            number = int(round(number / 10.0))
+        if 50_000 <= number <= 2_000_000:
+            return number
+    return 0
+
+
+def fetch_daily_usd_rate(
+    source_url: str = "",
+    fallback_rate: int = DEFAULT_USD_TO_TOMAN_RATE,
+) -> tuple[int, str]:
+    """Fetch the daily Tehran USD rate in Toman, falling back cleanly."""
+
+    if source_url:
+        headers = {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/131.0.0.0 Safari/537.36"
+            ),
+            "Accept": "application/json,text/plain,*/*",
+        }
+        try:
+            with httpx.Client(headers=headers, follow_redirects=True, timeout=8.0) as client:
+                response = client.get(source_url)
+                response.raise_for_status()
+                rate = _extract_usd_rate_from_payload(response.json())
+                if rate > 0:
+                    return rate, "live"
+        except (httpx.HTTPError, ValueError, OSError):
+            pass
+    return fallback_rate, "configured"
+
+
+def build_usd_fallback_matches(
+    catalog: Sequence[PriceRecord],
+    existing_slugs: set[str],
+    usd_rate: int,
+    markup_percent: float = DEFAULT_MARKUP_PERCENT,
+    usd_map: dict[str, float] | None = None,
+) -> list[ProductMatch]:
+    """Generate USD-based marked-up matches for catalog slugs not yet matched."""
+
+    pricing_map = usd_map if usd_map is not None else load_usd_pricing_map()
+    generated: list[ProductMatch] = []
+    for item in catalog:
+        if item.slug in existing_slugs:
+            continue
+        usd_base = pricing_map.get(item.slug)
+        if not usd_base or usd_base <= 0:
+            continue
+        computed = round_toman(usd_base * usd_rate * (1.0 + markup_percent / 100.0))
+        generated.append(
+            ProductMatch(
+                catalog=item,
+                source=PriceRecord(
+                    name=item.name,
+                    price=computed,
+                    name_en=item.name_en,
+                    slug=item.slug,
+                ),
+                score=1.0,
+            )
+        )
+    return generated
+
+
 def write_database_overrides(matches: Sequence[ProductMatch]) -> None:
     """Persist the public catalog price map without persisting source metadata."""
 
@@ -406,8 +547,11 @@ def sync_catalog_prices(
     paths: Sequence[str],
     minimum_score: float = 0.62,
     minimum_matches: int = 1,
+    markup_percent: float = DEFAULT_MARKUP_PERCENT,
+    usd_rate_source_url: str = "",
+    fallback_usd_rate: int = DEFAULT_USD_TO_TOMAN_RATE,
 ) -> dict[str, Any]:
-    """Fetch, match and persist prices for the one-click admin action.
+    """Fetch, match, apply daily USD + markup, and persist prices.
 
     The source URL is read only at runtime. Only slug/price pairs and a server
     timestamp are persisted; source HTML, URLs and names are discarded.
@@ -418,18 +562,46 @@ def sync_catalog_prices(
     normalized_paths = [path for path in paths if path] or ["/"]
     with SYNC_LOCK:
         catalog = load_catalog()
+        usd_rate, usd_rate_source = fetch_daily_usd_rate(
+            source_url=usd_rate_source_url,
+            fallback_rate=fallback_usd_rate,
+        )
         source = fetch_source_records(source_url, normalized_paths)
-        matches = match_products(catalog, source, minimum_score=minimum_score)
-        if len(matches) < minimum_matches:
+        raw_matches = match_products(catalog, source, minimum_score=minimum_score)
+        if len(raw_matches) < minimum_matches:
             raise RuntimeError(
-                f"Only {len(matches)} catalog prices matched; refusing to publish the result"
+                f"Only {len(raw_matches)} catalog prices matched; refusing to publish the result"
             )
-        write_database_overrides(matches)
+
+        marked_matches = [
+            ProductMatch(
+                catalog=match.catalog,
+                source=PriceRecord(
+                    name=match.source.name,
+                    price=apply_markup(match.source.price, markup_percent),
+                    name_en=match.source.name_en,
+                    slug=match.source.slug,
+                ),
+                score=match.score,
+            )
+            for match in raw_matches
+        ]
+        matched_slugs = {match.catalog.slug for match in marked_matches}
+        usd_fallback_matches = build_usd_fallback_matches(
+            catalog=catalog,
+            existing_slugs=matched_slugs,
+            usd_rate=usd_rate,
+            markup_percent=markup_percent,
+        )
+        all_matches = sorted(
+            [*marked_matches, *usd_fallback_matches],
+            key=lambda item: item.catalog.slug or item.catalog.name,
+        )
+        write_database_overrides(all_matches)
 
         # Keep the transactional backend catalog in sync when a matching
-        # product exists there. The public static catalog may contain more
-        # products than the purchase database, so unmatched rows are expected.
-        database_matches = match_products(
+        # product exists there. Apply the same markup percentage.
+        raw_db_matches = match_products(
             [
                 PriceRecord(
                     name=record.name,
@@ -442,13 +614,31 @@ def sync_catalog_prices(
             source,
             minimum_score=minimum_score,
         )
-        updated_backend = apply_database_matches(database_matches)
+        marked_db_matches = [
+            ProductMatch(
+                catalog=match.catalog,
+                source=PriceRecord(
+                    name=match.source.name,
+                    price=apply_markup(match.source.price, markup_percent),
+                    name_en=match.source.name_en,
+                    slug=match.source.slug,
+                ),
+                score=match.score,
+            )
+            for match in raw_db_matches
+        ]
+        updated_backend = apply_database_matches(marked_db_matches)
 
     return {
-        "matched": len(matches),
+        "matched": len(marked_matches),
+        "usd_priced": len(usd_fallback_matches),
+        "total_published": len(all_matches),
         "catalog_products": len(catalog),
         "source_products": len(source),
         "backend_products_updated": updated_backend,
+        "usd_rate": usd_rate,
+        "usd_rate_source": usd_rate_source,
+        "markup_percent": markup_percent,
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -497,6 +687,11 @@ def parse_args() -> argparse.Namespace:
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--source-url", help="Private reference page base URL")
     source.add_argument("--input", type=Path, help="Previously exported JSON payload")
+    source.add_argument(
+        "--usd-only",
+        action="store_true",
+        help="Calculate all catalog prices purely from usd_pricing.json * daily USD rate * markup",
+    )
     parser.add_argument(
         "--paths",
         default="/",
@@ -507,6 +702,13 @@ def parse_args() -> argparse.Namespace:
         choices=("frontend", "backend", "both"),
         default="frontend",
         help="Artifact to update when --apply is provided",
+    )
+    parser.add_argument("--usd-rate", type=int, default=0, help="Override USD-to-Toman rate")
+    parser.add_argument(
+        "--markup-percent",
+        type=float,
+        default=DEFAULT_MARKUP_PERCENT,
+        help="Markup percentage to apply on top of base/USD prices (default: 5.0)",
     )
     parser.add_argument("--min-score", type=float, default=0.62, help="Minimum automatic match score")
     parser.add_argument("--min-matches", type=int, default=1, help="Abort if fewer matches are found")
@@ -521,16 +723,59 @@ def main() -> int:
 
     try:
         catalog = load_catalog()
-        if args.input:
-            source = load_json_records(args.input)
+        fallback_rate = int(os.getenv("USD_TO_TOMAN_RATE", str(DEFAULT_USD_TO_TOMAN_RATE)))
+        rate_url = os.getenv("USD_RATE_SOURCE_URL", "")
+        if args.usd_rate > 0:
+            usd_rate, usd_rate_source = args.usd_rate, "cli"
         else:
-            source_url = args.source_url or os.getenv("PRICE_SOURCE_URL", "")
-            configured_paths = os.getenv("PRICE_SOURCE_PATHS", "")
-            paths_value = configured_paths if args.paths == "/" and configured_paths else args.paths
-            source = fetch_source_records(source_url, [p.strip() for p in paths_value.split(",") if p.strip()])
+            usd_rate, usd_rate_source = fetch_daily_usd_rate(
+                source_url=rate_url if not args.usd_only else "",
+                fallback_rate=fallback_rate,
+            )
 
-        matches = match_products(catalog, source, minimum_score=args.min_score)
-        print_report(matches, len(catalog), len(source))
+        if args.usd_only:
+            source = []
+            matches = build_usd_fallback_matches(
+                catalog=catalog,
+                existing_slugs=set(),
+                usd_rate=usd_rate,
+                markup_percent=args.markup_percent,
+            )
+            print(f"USD rate: {usd_rate:,} Toman ({usd_rate_source}), markup: {args.markup_percent:.1f}%")
+            print_report(matches, len(catalog), len(matches))
+        else:
+            if args.input:
+                source = load_json_records(args.input)
+            else:
+                source_url = args.source_url or os.getenv("PRICE_SOURCE_URL", "")
+                configured_paths = os.getenv("PRICE_SOURCE_PATHS", "")
+                paths_value = configured_paths if args.paths == "/" and configured_paths else args.paths
+                source = fetch_source_records(source_url, [p.strip() for p in paths_value.split(",") if p.strip()])
+
+            raw_matches = match_products(catalog, source, minimum_score=args.min_score)
+            marked_matches = [
+                ProductMatch(
+                    catalog=match.catalog,
+                    source=PriceRecord(
+                        name=match.source.name,
+                        price=apply_markup(match.source.price, args.markup_percent),
+                        name_en=match.source.name_en,
+                        slug=match.source.slug,
+                    ),
+                    score=match.score,
+                )
+                for match in raw_matches
+            ]
+            usd_matches = build_usd_fallback_matches(
+                catalog=catalog,
+                existing_slugs={m.catalog.slug for m in marked_matches},
+                usd_rate=usd_rate,
+                markup_percent=args.markup_percent,
+            )
+            matches = sorted([*marked_matches, *usd_matches], key=lambda item: item.catalog.slug or item.catalog.name)
+            print(f"USD rate: {usd_rate:,} Toman ({usd_rate_source}), markup: {args.markup_percent:.1f}%")
+            print_report(matches, len(catalog), len(source))
+
         if len(matches) < args.min_matches:
             raise RuntimeError(f"Only {len(matches)} matches found; refusing to continue")
 
@@ -544,21 +789,36 @@ def main() -> int:
 
         if args.target in ("backend", "both"):
             write_database_overrides(matches)
-            database = load_database_records()
-            database_matches = match_products(
-                [
-                    PriceRecord(
-                        name=record.name,
-                        price=record.price,
-                        name_en=record.name,
-                        slug=str(product_id),
+            updated = 0
+            if source:
+                database = load_database_records()
+                raw_db_matches = match_products(
+                    [
+                        PriceRecord(
+                            name=record.name,
+                            price=record.price,
+                            name_en=record.name,
+                            slug=str(product_id),
+                        )
+                        for product_id, record in database
+                    ],
+                    source,
+                    minimum_score=args.min_score,
+                )
+                marked_db_matches = [
+                    ProductMatch(
+                        catalog=match.catalog,
+                        source=PriceRecord(
+                            name=match.source.name,
+                            price=apply_markup(match.source.price, args.markup_percent),
+                            name_en=match.source.name_en,
+                            slug=match.source.slug,
+                        ),
+                        score=match.score,
                     )
-                    for product_id, record in database
-                ],
-                source,
-                minimum_score=args.min_score,
-            )
-            updated = apply_database_matches(database_matches)
+                    for match in raw_db_matches
+                ]
+                updated = apply_database_matches(marked_db_matches)
             print(f"Updated {len(matches)} catalog overrides and {updated} backend product prices")
         return 0
     except (OSError, ValueError, RuntimeError, httpx.HTTPError) as error:

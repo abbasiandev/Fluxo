@@ -1,45 +1,116 @@
 import Head from 'next/head';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { NavigationBar, Footer } from '@/components/Layout';
 import WebGLHero from '@/components/WebGLHero';
+import NeedFinder from '@/components/NeedFinder';
 import Catalog from '@/components/Products/Catalog';
 import { ArticleGrid } from '@/components/Articles/ArticleGrid';
 import { products } from '@/data/products';
-import ScrollStory from '@/components/ScrollStory';
 import { loadLiveCatalog } from '@/lib/live-prices';
+
+const HOME_FAQS = [
+  {
+    q: 'اکانت‌ها روی ایمیل شخصی فعال می‌شوند یا اکانت آماده هستند؟',
+    a: 'بسته به نوع سرویس، بسیاری از اشتراک‌ها مستقیم روی ایمیل شخصی شما فعال می‌شوند و برای برخی سرویس‌ها اکانت آماده تحویل داده می‌شود. نوع فعال‌سازی در صفحه هر محصول و جدول مقایسه مشخص است.',
+  },
+  {
+    q: 'زمان تحویل و فعال‌سازی چقدر است؟',
+    a: 'پس از تایید سفارش در تلگرام، فعال‌سازی اکثر اکانت‌ها در کوتاه‌ترین زمان (معمولاً بین ۱۵ تا ۶۰ دقیقه در ساعات پاسخگویی) انجام می‌شود.',
+  },
+  {
+    q: 'آیا اکانت‌ها ضمانت و پشتیبانی دارند؟',
+    a: 'بله؛ تمامی سفارش‌ها با ضمانت فعال‌سازی و پشتیبانی در طول مدت اشتراک ارائه می‌شوند. جزئیات کامل در صفحه قوانین و ضمانت قرار دارد.',
+  },
+  {
+    q: 'قیمت‌ها بر چه اساسی محاسبه می‌شوند؟',
+    a: 'قیمت‌ها به‌صورت شفاف بر پایه نرخ روز دلار و با کارمزد ثابت محاسبه و به‌روزرسانی می‌شوند تا همیشه منصفانه و رقابتی باشند.',
+  },
+  {
+    q: 'اگر ندانم کدام ابزار برای کارم مناسب‌تر است چه کار کنم؟',
+    a: 'کافی است در بخش «انتخاب سریع» بالای صفحه هدفتان را بزنید یا از دکمه مشاوره رایگان در تلگرام استفاده کنید تا دقیق‌ترین گزینه را معرفی کنیم.',
+  },
+];
 
 export default function HomePage() {
   const [liveProducts, setLiveProducts] = useState(products);
 
   useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
-    }), { threshold: 0.12 });
-    // Only opt in to hidden/reveal states after JavaScript is ready.
-    document.querySelectorAll('.story-reveal').forEach((element) => { element.classList.add('reveal-pending'); observer.observe(element); });
-    return () => { observer.disconnect(); document.querySelectorAll('.reveal-pending').forEach((element) => element.classList.remove('reveal-pending')); };
-  }, []);
-
-  useEffect(() => {
     loadLiveCatalog(products).then(setLiveProducts).catch(() => undefined);
   }, []);
 
-  return <div className="rive-home">
-       <Head><title>فلوکسو — جریان انتخاب اکانت هوش مصنوعی</title><meta name="description" content="فلوکسو مسیر انتخاب اکانت هوش مصنوعی را از شناخت نیاز تا مقایسه قابلیت‌ها، مدت و قیمت ساده و روان می‌کند." /></Head>
-    <NavigationBar />
-    <main id="main-content" tabIndex={-1}>
-      <WebGLHero />
-       <section className="editorial-intro site-container story-reveal" aria-labelledby="intro-title">
-         <span className="eyebrow">چرا <span dir="ltr">Fluxo</span>؟</span>
-         <h2 id="intro-title">انتخاب،<br/><span className="accent-text">روان‌تر می‌شود.</span></h2>
-         <p><span dir="ltr">Fluxo</span> یعنی جریان؛ جریانی که شما را از یک نیاز واقعی به یک انتخاب مناسب می‌رساند.<br/>هر بخش از فلوکسو برای کوتاه‌تر شدن همین مسیر ساخته شده است.</p>
-         <div className="intro-categories"><span>۰۱ نیازتان را مشخص کنید</span><span>۰۲ گزینه‌ها را مقایسه کنید</span><span>۰۳ انتخاب کنید</span></div>
-       </section>
-       <ScrollStory />
-        <section id="products" className="catalog-section" aria-labelledby="catalog-title"><div className="site-container"><h2 id="catalog-title" className="sr-only">اکانت‌های هوش مصنوعی و سایر سرویس‌های دیجیتال</h2><Catalog products={liveProducts}/></div></section>
-        <section id="articles" className="guides-section site-container" aria-labelledby="guides-title"><div className="editorial-heading story-reveal"><span className="eyebrow">۰۳ · راهنمای انتخاب</span><h2 id="guides-title">کمتر جست‌وجو کنید.<br/><span className="accent-text">بهتر انتخاب کنید.</span></h2><p>راهنماها و مقایسه‌هایی برای فهمیدن تفاوت ابزارها قبل از خرید.</p></div><ArticleGrid showFilters /></section>
-    </main>
-     <Footer />
-   </div>;
+  return (
+    <div className="rive-home">
+      <Head>
+        <title>فلوکسو — انتخاب هوشمند اکانت AI، ساده، شفاف و مطمئن</title>
+        <meta
+          name="description"
+          content="نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی هوش مصنوعی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید."
+        />
+      </Head>
+      <NavigationBar />
+      <main id="main-content" tabIndex={-1}>
+        <WebGLHero />
+
+        <NeedFinder products={liveProducts} />
+
+        <section id="products" className="catalog-section" aria-labelledby="catalog-title">
+          <div className="site-container">
+            <h2 id="catalog-title" className="sr-only">اکانت‌های هوش مصنوعی و سایر سرویس‌های دیجیتال</h2>
+            <Catalog products={liveProducts} />
+          </div>
+        </section>
+
+        <section id="faq" className="home-process-faq site-container" aria-labelledby="process-title">
+          <div className="process-header">
+            <span className="eyebrow">۰۳ · مسیر ساده خرید و پاسخ به سوالات</span>
+            <h2 id="process-title">در ۳ قدم ساده، <span className="accent-text">فعال و آماده استفاده.</span></h2>
+          </div>
+
+          <div className="simple-steps-grid">
+            <article className="simple-step-card">
+              <span>۰۱</span>
+              <h3>نیازتان را پیدا کنید</h3>
+              <p>با انتخاب سریع یا مقایسه کنار هم در کاتالوگ، بهترین ابزار را متناسب با بودجه و کاربردتان انتخاب کنید.</p>
+            </article>
+            <article className="simple-step-card">
+              <span>۰۲</span>
+              <h3>سفارش را در تلگرام ثبت کنید</h3>
+              <p>در صفحه محصول روی «انتخاب و ثبت سفارش» بزنید تا پیام آماده سفارش مستقیم به پشتیبانی فلوکسو باز شود.</p>
+            </article>
+            <article className="simple-step-card">
+              <span>۰۳</span>
+              <h3>فعال‌سازی با ضمانت</h3>
+              <p>اکانت در کوتاه‌ترین زمان فعال می‌شود و در تمام طول دوره اشتراک پشتیبانی همراه شماست.</p>
+            </article>
+          </div>
+
+          <div className="faq-list" aria-label="سوالات پرتکرار">
+            {HOME_FAQS.map((item) => (
+              <details key={item.q} className="faq-item">
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+
+          <div className="faq-policy-link">
+            <Link href="/policy" className="text-link">
+              مشاهده شرایط ضمانت، بازگشت وجه و حریم خصوصی <span aria-hidden="true">←</span>
+            </Link>
+          </div>
+        </section>
+
+        <section id="articles" className="guides-section site-container" aria-labelledby="guides-title">
+          <div className="editorial-heading">
+            <span className="eyebrow">۰۴ · راهنمای انتخاب</span>
+            <h2 id="guides-title">کمتر جست‌وجو کنید.<br /><span className="accent-text">بهتر انتخاب کنید.</span></h2>
+            <p>راهنماها و مقایسه‌هایی برای فهمیدن تفاوت ابزارها قبل از خرید.</p>
+          </div>
+          <ArticleGrid showFilters />
+        </section>
+      </main>
+      <Footer />
+    </div>
+  );
 }

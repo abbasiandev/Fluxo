@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     price_source_paths: str = "/"
     price_sync_min_score: float = 0.62
     price_sync_min_matches: int = 1
+    price_markup_percent: float = 5.0
+    usd_to_toman_rate: int = 289000
+    usd_rate_source_url: str = "https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl"
 
     # SMS.ir
     sms_ir_api_key: str = ""

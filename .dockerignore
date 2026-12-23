@@ -28,3 +28,4 @@ backend/deploy/
 backend/private/
 backend/scripts/*
 !backend/scripts/sync_prices.py
+!backend/scripts/usd_pricing.json

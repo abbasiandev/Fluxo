@@ -341,6 +341,9 @@ def admin_sync_prices():
             paths=[part.strip() for part in settings.price_source_paths.split(",") if part.strip()],
             minimum_score=settings.price_sync_min_score,
             minimum_matches=settings.price_sync_min_matches,
+            markup_percent=settings.price_markup_percent,
+            usd_rate_source_url=settings.usd_rate_source_url,
+            fallback_usd_rate=settings.usd_to_toman_rate,
         )
         return jsonify(result)
     except Exception:

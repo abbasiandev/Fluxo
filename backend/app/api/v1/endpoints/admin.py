@@ -337,7 +337,10 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           .then(function (result) {
             return apiFetch("/api/v1/admin/products", { method: "GET" }, 20000).then(function (items) {
               renderProducts(items);
-              showOk(syncMsg, "به‌روزرسانی انجام شد: " + result.matched + " قیمت کاتالوگ و " + result.backend_products_updated + " محصول دیتابیس آپدیت شد.");
+              showOk(
+                syncMsg,
+                "به‌روزرسانی انجام شد: " + (result.total_published || result.matched) + " قیمت کاتالوگ و " + result.backend_products_updated + " محصول دیتابیس آپدیت شد (نرخ دلار: " + formatPrice(result.usd_rate || 0) + " تومان، حاشیه سود: " + (result.markup_percent || 0) + "٪)."
+              );
             });
           })
           .catch(function (err) {
@@ -397,6 +400,9 @@ def sync_prices_from_private_source():
             paths=[part.strip() for part in settings.price_source_paths.split(",") if part.strip()],
             minimum_score=settings.price_sync_min_score,
             minimum_matches=settings.price_sync_min_matches,
+            markup_percent=settings.price_markup_percent,
+            usd_rate_source_url=settings.usd_rate_source_url,
+            fallback_usd_rate=settings.usd_to_toman_rate,
         )
     except ValueError:
         logger.exception("Catalog price synchronization configuration error")

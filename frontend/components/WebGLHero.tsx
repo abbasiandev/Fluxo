@@ -258,11 +258,17 @@ export default function WebGLHero() {
       <div className="flash-fallback" aria-hidden="true" />
       <OrbitalScene onStateChange={handleStateChange} />
       <div className="flash-hero-content">
-         <div className="flash-kicker"><span dir="ltr">FLUXO</span> / جریان انتخاب</div>
-         <h1 id="hero-title">از نیاز تا انتخاب،<br/><span>در یک جریان.</span></h1>
-         <p>فلوکسو انتخاب اکانت هوش مصنوعی را به یک مسیر ساده تبدیل می‌کند: نیازتان را بشناسید، گزینه‌ها را مقایسه کنید و با اطمینان انتخاب کنید.</p>
-         <div className="flash-actions">
-           <a href="#selection-flow" className="flash-button primary">شروع مسیر انتخاب <span aria-hidden="true">↙</span></a>
+         <div className="flash-kicker"><span dir="ltr">FLUXO</span> / انتخاب هوشمند اکانت <span dir="ltr">AI</span></div>
+         <h1 id="hero-title">انتخاب هوشمند اکانت <span dir="ltr">AI</span>،<br/><span>ساده، شفاف و مطمئن.</span></h1>
+         <p>نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید.</p>
+         <div className="flash-actions hero-cta-group">
+           <a href="#need-finder" className="flash-button primary">شروع انتخاب سریع (۳۰ ثانیه) <span aria-hidden="true">↙</span></a>
+           <a href="#products" className="flash-button secondary">مشاهده همه اکانت‌ها</a>
+        </div>
+        <div className="hero-trust-strip" aria-label="مزیت‌های خرید از فلوکسو">
+          <span>قیمت‌گذاری شفاف بر پایه نرخ روز دلار</span>
+          <span>تحویل سریع روی ایمیل شخصی یا اکانت آماده</span>
+          <span>ضمانت فعال‌سازی و پشتیبانی تلگرام</span>
         </div>
       </div>
        <div className="flash-corner top">FLUXO / ۰۱</div>

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
+import Link from 'next/link';
 import { GetStaticProps, GetStaticPaths } from 'next';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
@@ -8,6 +9,7 @@ import { PurchaseModal } from '@/components/Purchase/PurchaseModal';
 import { ScrollReveal } from '@/components/Animations/ScrollReveal';
 import { products, Product, getProductBySlug } from '@/data/products';
 import { asset } from '@/lib/assets';
+import { SUPPORT_URL } from '@/lib/constants';
 import { designSystem } from '@/styles/apple-design-system';
 import { loadLiveCatalog } from '@/lib/live-prices';
 
@@ -23,14 +25,32 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
   const router = useRouter();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [liveProduct, setLiveProduct] = useState(product);
+  const [liveAlternatives, setLiveAlternatives] = useState<Product[]>(() =>
+    products
+      .filter((item) => item.category === product.category && item.id !== product.id)
+      .slice(0, 3),
+  );
 
   useEffect(() => {
-    loadLiveCatalog([product]).then(([updated]) => {
-      if (updated) setLiveProduct(updated);
-    }).catch(() => undefined);
+    const baseAlternatives = products
+      .filter((item) => item.category === product.category && item.id !== product.id)
+      .slice(0, 3);
+    loadLiveCatalog([product, ...baseAlternatives])
+      .then(([updated, ...updatedAlternatives]) => {
+        if (updated) setLiveProduct(updated);
+        if (updatedAlternatives.length) setLiveAlternatives(updatedAlternatives);
+      })
+      .catch(() => undefined);
   }, [product]);
 
   const displayedProduct = liveProduct;
+  const quickConsultUrl = useMemo(
+    () =>
+      `${SUPPORT_URL}?text=${encodeURIComponent(
+        `سلام، قبل از خرید اشتراک «${displayedProduct.name}» (${displayedProduct.nameEn}) یک سوال دارم.`,
+      )}`,
+    [displayedProduct.name, displayedProduct.nameEn],
+  );
 
   if (router.isFallback) {
     return <div>در حال بارگذاری...</div>;
@@ -123,22 +143,24 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                       </div>
                     </div>
 
-                    {/* Purchase Button */}
-                    <button
-                      onClick={() => setIsPurchaseModalOpen(true)}
-                      className="purchase-button"
-                    >
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                        <path
-                          d="M3 3H5L5.4 5M7 13H17L21 5H5.4M7 13L5.4 5M7 13L4.707 15.293C4.077 15.923 4.523 17 5.414 17H17M17 17C15.895 17 15 17.895 15 19C15 20.105 15.895 21 17 21C18.105 21 19 20.105 19 19C19 17.895 18.105 17 17 17ZM9 19C9 20.105 8.105 21 7 21C5.895 21 5 20.105 5 19C5 17.895 5.895 17 7 17C8.105 17 9 17.895 9 19Z"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                       بررسی مسیر دریافت
-                    </button>
+                    {/* Purchase Actions */}
+                    <div className="product-cta-row">
+                      <button
+                        type="button"
+                        onClick={() => setIsPurchaseModalOpen(true)}
+                        className="purchase-button"
+                      >
+                        انتخاب و ثبت سفارش <span aria-hidden="true">↙</span>
+                      </button>
+                      <a
+                        href={quickConsultUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="consult-button"
+                      >
+                        مشاوره سریع در تلگرام <span aria-hidden="true">↗</span>
+                      </a>
+                    </div>
 
                     {/* Trust Indicators */}
                     <div className="trust-indicators">
@@ -212,6 +234,19 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
           </div>
         </section>
 
+        {/* Specifications Grid */}
+        <section className="product-specs-section site-container" aria-labelledby="specs-title">
+          <h2 id="specs-title" className="specs-section-title">مشخصات اشتراک و تحویل</h2>
+          <div className="specs-grid">
+            {displayedProduct.specifications.map((spec) => (
+              <div key={spec.label} className="spec-card">
+                <span className="spec-label">{spec.label}</span>
+                <strong className="spec-value">{spec.value}</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* How It Works */}
         <section className="how-it-works">
           <div className="how-container">
@@ -223,9 +258,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
               <ScrollReveal direction="up" delay={0}>
                 <div className="step-card">
                   <div className="step-number">1</div>
-                  <h3 className="step-title">انتخاب محصول</h3>
+                  <h3 className="step-title">بررسی مشخصات</h3>
                   <p className="step-description">
-                     قابلیت‌ها و مدت اکانت را بررسی کنید
+                    قابلیت‌ها، مدت و نوع فعال‌سازی {displayedProduct.nameEn} را بررسی کنید
                   </p>
                 </div>
               </ScrollReveal>
@@ -233,9 +268,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
               <ScrollReveal direction="up" delay={100}>
                 <div className="step-card">
                   <div className="step-number">2</div>
-                  <h3 className="step-title">ورود شماره موبایل</h3>
+                  <h3 className="step-title">ثبت سفارش در تلگرام</h3>
                   <p className="step-description">
-                     اطلاعات لازم برای ادامه را تکمیل کنید
+                    پیام آماده سفارش شامل نام اکانت و قیمت شفاف را ارسال کنید
                   </p>
                 </div>
               </ScrollReveal>
@@ -243,9 +278,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
               <ScrollReveal direction="up" delay={200}>
                 <div className="step-card">
                   <div className="step-number">3</div>
-                   <h3 className="step-title">ادامه در مسیر دریافت</h3>
+                  <h3 className="step-title">فعال‌سازی سریع</h3>
                   <p className="step-description">
-                      جزئیات ادامه مسیر در همین صفحه و گفت‌وگوی پشتیبانی روشن می‌شود
+                    سفارش معمولاً بین ۱۵ تا ۶۰ دقیقه در ساعات پاسخگویی فعال می‌شود
                   </p>
                 </div>
               </ScrollReveal>
@@ -253,15 +288,58 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
               <ScrollReveal direction="up" delay={300}>
                 <div className="step-card">
                   <div className="step-number">4</div>
-                   <h3 className="step-title">دریافت پس از تأیید</h3>
+                  <h3 className="step-title">ضمانت و پشتیبانی</h3>
                   <p className="step-description">
-                     وضعیت اکانت را از حساب کاربری پیگیری کنید
+                    در تمام طول دوره اشتراک پشتیبانی فلوکسو همراه شماست
                   </p>
                 </div>
               </ScrollReveal>
             </div>
           </div>
         </section>
+
+        {/* Product FAQ */}
+        <section className="product-faq-section site-container" aria-labelledby="product-faq-title">
+          <h2 id="product-faq-title" className="specs-section-title">سوالات متداول درباره {displayedProduct.nameEn}</h2>
+          <div className="faq-list">
+            <details className="faq-item">
+              <summary>فعال‌سازی این اشتراک چطور انجام می‌شود؟</summary>
+              <p>نوع فعال‌سازی مطابق مشخصات بالا انجام می‌شود و در صورت نیاز به ایمیل شخصی، قبل از شروع فرآیند با شما هماهنگ می‌گردد.</p>
+            </details>
+            <details className="faq-item">
+              <summary>مدت تحویل سفارش چقدر است؟</summary>
+              <p>پس از تایید سفارش در تلگرام، فعال‌سازی در سریع‌ترین زمان (معمولاً ۱۵ تا ۶۰ دقیقه در ساعات پاسخگویی) انجام می‌شود.</p>
+            </details>
+            <details className="faq-item">
+              <summary>اگر در طول دوره مشکلی پیش بیاید چه می‌شود؟</summary>
+              <p>تمامی اشتراک‌ها دارای ضمانت فعال‌سازی و پشتیبانی در طول دوره هستند. جزئیات کامل در صفحه قوانین و ضمانت قرار دارد.</p>
+            </details>
+          </div>
+        </section>
+
+        {/* Similar Alternatives */}
+        {liveAlternatives.length > 0 && (
+          <section className="similar-products-section site-container" aria-labelledby="similar-title">
+            <h2 id="similar-title" className="specs-section-title">گزینه‌های مشابه برای مقایسه</h2>
+            <div className="similar-grid">
+              {liveAlternatives.map((item) => (
+                <Link key={item.id} href={`/products/${item.slug}`} className="similar-card">
+                  <div className="similar-card-top">
+                    <div className="catalog-logo">
+                      <img src={asset(item.brandLogoPath)} width="38" height="38" alt="" loading="lazy" />
+                    </div>
+                    <span dir="ltr" className="catalog-english">{item.nameEn}</span>
+                  </div>
+                  <h3>{item.name}</h3>
+                  <div className="similar-price">
+                    <strong>{item.price.toLocaleString('fa-IR')} تومان</strong>
+                    <span>مقایسه و مشاهده ←</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       <Footer />
