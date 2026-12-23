@@ -17,7 +17,7 @@ const popularFooterItems = FOOTER_POPULAR_SLUGS.map((slug) =>
 
 // Official verbatim Enamad trustseal snippet preserving both `id` and `code`
 // attributes and `referrerpolicy="origin"` directly in SSR static HTML.
-const ENAMAD_OFFICIAL_HTML = `<a referrerpolicy="origin" target="_blank" rel="noopener" href="${ENAMAD_VERIFY_URL.replaceAll('&', '&amp;')}" aria-label="نماد اعتماد الکترونیکی فلوکسو"><img referrerpolicy="origin" src="${ENAMAD_LOGO_URL.replaceAll('&', '&amp;')}" alt="نماد اعتماد الکترونیکی" style="cursor:pointer" id="${ENAMAD_CODE}" code="${ENAMAD_CODE}" width="125" height="136"></a>`;
+const ENAMAD_OFFICIAL_HTML = `<a referrerpolicy="origin" target="_blank" rel="noopener" href="${ENAMAD_VERIFY_URL.replaceAll('&', '&amp;')}" aria-label="نماد اعتماد الکترونیکی فلوکسو"><img referrerpolicy="origin" src="${ENAMAD_LOGO_URL.replaceAll('&', '&amp;')}" alt="نماد اعتماد الکترونیکی" style="cursor:pointer" id="${ENAMAD_CODE}" code="${ENAMAD_CODE}" width="125" height="136" decoding="async" fetchpriority="low"></a>`;
 
 export function Footer() {
   const enamadRef = useRef<HTMLDivElement>(null);

@@ -1,3 +1,4 @@
+import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -6,7 +7,7 @@ import WebGLHero from '@/components/WebGLHero';
 import NeedFinder from '@/components/NeedFinder';
 import Catalog from '@/components/Products/Catalog';
 import SmartBundles from '@/components/Products/SmartBundles';
-import { ArticleGrid } from '@/components/Articles/ArticleGrid';
+import { ArticleCard, type ArticlePreview } from '@/components/Articles/ArticleCard';
 import { products } from '@/data/products';
 import { SITE_URL, SUPPORT_HOURS_LABEL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
 import { loadLiveCatalog } from '@/lib/live-prices';
@@ -55,7 +56,22 @@ const HOME_FAQ_LD = {
   })),
 };
 
-export default function HomePage() {
+export const getStaticProps: GetStaticProps<{ featuredArticles: ArticlePreview[] }> = async () => {
+  const { articles } = await import('@/data/articles');
+  const featuredArticles: ArticlePreview[] = articles.slice(0, 3).map((article) => ({
+    id: article.id,
+    slug: article.slug,
+    title: article.title,
+    excerpt: article.excerpt,
+    category: article.category,
+    imagePath: article.imagePath,
+    readTime: article.readTime,
+    publishDate: article.publishDate,
+  }));
+  return { props: { featuredArticles } };
+};
+
+export default function HomePage({ featuredArticles }: { featuredArticles: ArticlePreview[] }) {
   const [liveProducts, setLiveProducts] = useState(products);
 
   useEffect(() => {
@@ -148,7 +164,11 @@ export default function HomePage() {
             <h2 id="guides-title">کمتر جست‌وجو کنید.<br /><span className="accent-text">بهتر انتخاب کنید.</span></h2>
             <p>راهنماها و مقایسه‌هایی برای فهمیدن تفاوت ابزارها قبل از خرید.</p>
           </div>
-          <ArticleGrid showFilters={false} limit={3} />
+          <div className="home-article-grid" id="article-grid">
+            {featuredArticles.map((article) => (
+              <ArticleCard key={article.id} article={article} />
+            ))}
+          </div>
           <div className="guides-more-link">
             <Link href="/blog" className="site-button">
               مشاهده همه راهنماها و مقایسه‌ها <span aria-hidden="true">←</span>

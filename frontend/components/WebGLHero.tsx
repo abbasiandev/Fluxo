@@ -65,7 +65,7 @@ function supportsWebGL() {
 function isLowPowerDevice() {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return Boolean(
-    window.innerWidth < 768 ||
+    window.innerWidth < 1024 ||
       connection?.saveData ||
       (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4),
   );
@@ -237,18 +237,34 @@ function OrbitalScene({ onStateChange }: { onStateChange: (state: SceneState) =>
       }
     };
 
-    let idle: number;
+    let idle: number | undefined;
     let usedIdleCallback = false;
-    if (typeof window.requestIdleCallback === 'function') {
-      usedIdleCallback = true;
-      idle = window.requestIdleCallback(start, { timeout: 1000 });
+    let waitingForLoad = false;
+
+    const scheduleStart = () => {
+      if (cancelled) return;
+      if (typeof window.requestIdleCallback === 'function') {
+        usedIdleCallback = true;
+        idle = window.requestIdleCallback(start, { timeout: 1200 });
+      } else {
+        idle = window.setTimeout(start, 1000);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleStart();
     } else {
-      idle = window.setTimeout(start, 1000);
+      waitingForLoad = true;
+      window.addEventListener('load', scheduleStart, { once: true });
     }
+
     return () => {
       cancelled = true;
-      if (usedIdleCallback && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
-      else window.clearTimeout(idle as number);
+      if (waitingForLoad) window.removeEventListener('load', scheduleStart);
+      if (idle !== undefined) {
+        if (usedIdleCallback && typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idle);
+        else window.clearTimeout(idle);
+      }
       disposeScene?.();
     };
   }, [onStateChange]);

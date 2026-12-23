@@ -1,6 +1,6 @@
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.schemas.schemas import ProductOut
 from app.services.product import ProductService
@@ -10,9 +10,10 @@ router = APIRouter(prefix="/products", tags=["products"])
 
 
 @router.get("/catalog-prices")
-def catalog_prices():
+def catalog_prices(response: Response):
     prices, updated_at = ProductService().list_catalog_price_overrides()
     maybe_trigger_usd_refresh(reason="visit")
+    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
     return {"prices": prices, "updated_at": updated_at}
 
 

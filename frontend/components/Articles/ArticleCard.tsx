@@ -4,8 +4,13 @@ import Image from 'next/image';
 import { Article } from '@/data/articles';
 import { asset } from '@/lib/assets';
 
+export type ArticlePreview = Pick<
+  Article,
+  'id' | 'slug' | 'title' | 'excerpt' | 'category' | 'imagePath' | 'readTime' | 'publishDate'
+>;
+
 interface ArticleCardProps {
-  article: Article;
+  article: ArticlePreview;
 }
 
 /**
@@ -22,12 +27,13 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
           {/* Article Image */}
           <div className="article-image-container">
             {imageSource.startsWith('data:') ? (
-              <img src={imageSource} alt={article.title} className="article-image" />
+              <img src={imageSource} alt={article.title} className="article-image" loading="lazy" decoding="async" />
             ) : (
               <Image
                 src={imageSource}
                 alt={article.title}
                 fill
+                loading="lazy"
                 className="article-image"
                 sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
               />
