@@ -3,9 +3,11 @@ import Link from 'next/link';
 import { NavigationBar, Footer } from '@/components/Layout';
 import {
   BUSINESS_PROFILE,
+  COMPLAINT_SLA_LABEL,
   DELIVERY_TIME_LABEL,
   ENAMAD_VERIFY_URL,
   MAX_DELIVERY_SLA_LABEL,
+  REFUND_WINDOW_LABEL,
   SUPPORT_EMAIL,
   SUPPORT_HOURS_LABEL,
   SUPPORT_URL,
@@ -39,10 +41,9 @@ export default function PolicyPage() {
               <li>نام فروشگاه اینترنتی: <strong>{BUSINESS_PROFILE.brandNameFa} ({BUSINESS_PROFILE.brandNameEn})</strong> — دامنه رسمی: <strong dir="ltr">{BUSINESS_PROFILE.domain}</strong></li>
               <li>حوزه فعالیت: {BUSINESS_PROFILE.activityScope}</li>
               <li>شناسه نماد اعتماد الکترونیکی: <a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" rel="noopener" className="order-policy-link" dir="ltr">{BUSINESS_PROFILE.enamadId} (استعلام رسمی ↗)</a></li>
-              {BUSINESS_PROFILE.ownerName && <li>نام صاحب امتیاز / مسئول: <strong>{BUSINESS_PROFILE.ownerName}</strong></li>}
-              {BUSINESS_PROFILE.phone && <li>تلفن پشتیبانی: <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link" dir="ltr">{BUSINESS_PROFILE.phone}</a></li>}
-              {BUSINESS_PROFILE.address && <li>نشانی محل فعالیت: <strong>{BUSINESS_PROFILE.address}</strong></li>}
-              <li>ایمیل رسمی پشتیبانی: <a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link" dir="ltr">{SUPPORT_EMAIL}</a> · ساعات پاسخگویی: <strong>{SUPPORT_HOURS_LABEL}</strong></li>
+              <li>تاریخ اعطا و اعتبار نماد: <strong>{BUSINESS_PROFILE.enamadIssuedAt} تا {BUSINESS_PROFILE.enamadValidUntil}</strong></li>
+              <li>تلفن پشتیبانی: <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link" dir="ltr">{BUSINESS_PROFILE.phone}</a></li>
+              <li>پست الکترونیکی رسمی: <a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link" dir="ltr">{SUPPORT_EMAIL}</a> · ساعات پاسخگویی: <strong>{SUPPORT_HOURS_LABEL}</strong></li>
             </ul>
           </article>
 
@@ -53,7 +54,8 @@ export default function PolicyPage() {
               <li>پیش از ثبت سفارش و پرداخت، نام سرویس، مدت اعتبار، نوع فعال‌سازی (ایمیل شخصی یا اکانت آماده)، پیش‌نیاز فنی (مانند نیاز به آی‌پی غیرایرانی) و قیمت نهایی در صفحه محصول و پنجره ثبت سفارش نمایش داده می‌شود.</li>
               <li><strong>قیمت‌های نمایش‌داده‌شده به تومان، قیمت نهایی هستند.</strong> هزینه ارسال دیجیتال، مالیات یا کارمزد پنهان دریافت نمی‌شود (۰ تومان).</li>
               <li>قیمت‌ها بر پایه نرخ روز ارز محاسبه و به‌روزرسانی می‌شوند؛ مبلغ معتبر برای هر معامله، دقیقاً مبلغی است که هنگام ثبت و پرداخت سفارش نمایش داده و در رسید ثبت می‌شود.</li>
-              <li>مسئولیت واردکردن دقیق شماره موبایل، ایمیل فعال‌سازی و رعایت قوانین استفاده سرویس‌دهنده اصلی بر عهده خریدار است.</li>
+              <li>مسئولیت واردکردن دقیق شماره موبایل، ایمیل فعال‌سازی و رعایت قوانین استفاده سرویس‌دهنده اصلی بر عهده خریدار است و ثبت سفارش به منزله مطالعه و پذیرش مشخصات محصول و این قوانین محسوب می‌شود.</li>
+              <li>در سفارش‌های حساس یا پرداخت‌های مشکوک، فلوکسو ممکن است به‌منظور پیشگیری از تقلب و فیشینگ، تطابق مالکیت شماره موبایل ثبت‌شده با کارت بانکی پرداخت‌کننده را پیش از فعال‌سازی بررسی کند.</li>
             </ul>
           </article>
 
@@ -72,9 +74,10 @@ export default function PolicyPage() {
             <span>۰۴</span>
             <h2>شرایط لغو سفارش، انصراف و بازگشت وجه</h2>
             <ul>
-              <li><strong>پیش از شروع فعال‌سازی:</strong> خریدار حق لغو سفارش را دارد و در صورت انصراف پیش از تحویل یا عدم امکان فعال‌سازی از سمت فلوکسو، <strong>۱۰۰٪ مبلغ پرداختی ظرف ۴۸ تا ۷۲ ساعت کاری</strong> به همان حساب مبدا بازگردانده می‌شود.</li>
-              <li><strong>عدم تحویل، مغایرت یا اختلال فنی:</strong> در صورت تحویل سرویس مغایر با مشخصات صفحه محصول، عدم تحویل در حداکثر زمان مقرر ({MAX_DELIVERY_SLA_LABEL}) یا بروز اختلال خارج از استفاده نادرست کاربر، فلوکسو متعهد به تعویض سالم یا عودت کامل / تناسبی وجه است.</li>
+              <li><strong>پیش از شروع فعال‌سازی:</strong> خریدار حق لغو سفارش را دارد و در صورت انصراف پیش از تحویل یا عدم امکان فعال‌سازی از سمت فلوکسو، <strong>۱۰۰٪ مبلغ پرداختی ظرف {REFUND_WINDOW_LABEL}</strong> به همان حساب بانکی مبدا بازگردانده می‌شود (یا در صورت درخواست کاربر به‌عنوان اعتبار خرید ثبت می‌گردد).</li>
+              <li><strong>عدم تحویل، مغایرت یا پرداخت تکراری:</strong> در صورت تحویل سرویس مغایر با مشخصات صفحه محصول، عدم تحویل در حداکثر زمان مقرر ({MAX_DELIVERY_SLA_LABEL})، بروز اختلال فنی خارج از استفاده نادرست کاربر یا پرداخت ناموفق و تکراری، فلوکسو متعهد به تعویض سالم یا عودت کامل / تناسبی وجه است.</li>
               <li><strong>پس از فعال‌سازی و تحویل سالم دیجیتال:</strong> مطابق ماهیت مصرفی خدمات دیجیتال، پس از فعال‌سازی موفق روی ایمیل کاربر یا تحویل مشخصات اکانت سالم، امکان انصراف سلیقه‌ای، خرید تکراری یا تغییر نظر وجود ندارد.</li>
+              <li><strong>موارد خارج از شمول ضمانت:</strong> تغییر غیرمجاز رمز عبور یا اطلاعات امنیتی در اکانت‌های اشتراکی/آماده برخلاف راهنما، استفاده از سرویس‌های تحریم‌شده بدون آی‌پی مناسب، نقض قوانین سرویس‌دهنده اصلی یا تغییرات سیاست سراسری از سمت شرکت ارائه‌دهنده اصلی مشمول ضمانت نیست.</li>
             </ul>
           </article>
 
@@ -82,8 +85,8 @@ export default function PolicyPage() {
             <span>۰۵</span>
             <h2>ثبت و پیگیری شکایات و حل اختلاف</h2>
             <ul>
-              <li>در صورت وجود هرگونه ایراد، تاخیر، مغایرت یا شکایت، کد پیگیری سفارش و شرح موضوع را به ایمیل رسمی <a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link" dir="ltr">{SUPPORT_EMAIL}</a> یا پشتیبانی رسمی تلگرام ارسال نمایید.</li>
-              <li>تمامی شکایات ثبت‌شده در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) و حداکثر ظرف <strong>۲۴ ساعت کاری</strong> بررسی و نتیجه به‌صورت مکتوب اعلام می‌شود.</li>
+              <li>در صورت وجود هرگونه ایراد، تاخیر، مغایرت یا شکایت، کد پیگیری سفارش و شرح موضوع را از طریق تلفن پشتیبانی (<a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link" dir="ltr">{BUSINESS_PROFILE.phone}</a>)، ایمیل رسمی (<a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link" dir="ltr">{SUPPORT_EMAIL}</a>) یا پشتیبانی رسمی تلگرام ارسال نمایید.</li>
+              <li>تمامی شکایات ثبت‌شده در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) و ظرف <strong>{COMPLAINT_SLA_LABEL}</strong> بررسی و نتیجه به‌صورت مکتوب اعلام می‌شود.</li>
               <li>کاربران همچنین می‌توانند از طریق لینک رسمی نماد اعتماد الکترونیکی (<a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" rel="noopener" className="order-policy-link" dir="ltr">شناسه {BUSINESS_PROFILE.enamadId}</a>) نسبت به استعلام و پیگیری اقدام کنند.</li>
             </ul>
           </article>

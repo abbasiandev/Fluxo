@@ -55,30 +55,20 @@ export default function AboutPage() {
                 </a>
               </strong>
             </div>
-            {BUSINESS_PROFILE.ownerName && (
-              <div className="about-identity-item">
-                <small>نام صاحب امتیاز / مسئول</small>
-                <strong>{BUSINESS_PROFILE.ownerName}</strong>
-              </div>
-            )}
-            {BUSINESS_PROFILE.phone && (
-              <div className="about-identity-item">
-                <small>شماره تماس پشتیبانی</small>
-                <strong dir="ltr">
-                  <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link">
-                    {BUSINESS_PROFILE.phone}
-                  </a>
-                </strong>
-              </div>
-            )}
-            {BUSINESS_PROFILE.address && (
-              <div className="about-identity-item">
-                <small>نشانی محل فعالیت</small>
-                <strong>{BUSINESS_PROFILE.address}</strong>
-              </div>
-            )}
             <div className="about-identity-item">
-              <small>ایمیل رسمی پشتیبانی</small>
+              <small>اعتبار نماد اعتماد</small>
+              <strong>{BUSINESS_PROFILE.enamadIssuedAt} تا {BUSINESS_PROFILE.enamadValidUntil}</strong>
+            </div>
+            <div className="about-identity-item">
+              <small>تلفن پشتیبانی</small>
+              <strong dir="ltr">
+                <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link">
+                  {BUSINESS_PROFILE.phone}
+                </a>
+              </strong>
+            </div>
+            <div className="about-identity-item">
+              <small>پست الکترونیکی رسمی</small>
               <strong dir="ltr">
                 <a href={`mailto:${BUSINESS_PROFILE.email}`} className="order-policy-link">
                   {BUSINESS_PROFILE.email}

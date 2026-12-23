@@ -98,35 +98,25 @@ export default function ContactPage() {
               <small>نماد اعتماد الکترونیکی</small>
               <strong>
                 <a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" rel="noopener" className="order-policy-link">
-                  شناسه {BUSINESS_PROFILE.enamadId} (استعلام رسمی ↗)
+                  شناسه {BUSINESS_PROFILE.enamadId} · معتبر تا {BUSINESS_PROFILE.enamadValidUntil} ↗
                 </a>
               </strong>
             </div>
-            {BUSINESS_PROFILE.ownerName && (
-              <div className="about-identity-item">
-                <small>صاحب امتیاز</small>
-                <strong>{BUSINESS_PROFILE.ownerName}</strong>
-              </div>
-            )}
-            {BUSINESS_PROFILE.phone && (
-              <div className="about-identity-item">
-                <small>تلفن پشتیبانی</small>
-                <strong dir="ltr">
-                  <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link">{BUSINESS_PROFILE.phone}</a>
-                </strong>
-              </div>
-            )}
-            {BUSINESS_PROFILE.address && (
-              <div className="about-identity-item">
-                <small>نشانی</small>
-                <strong>{BUSINESS_PROFILE.address}</strong>
-              </div>
-            )}
             <div className="about-identity-item">
-              <small>ایمیل رسمی و ساعات پاسخگویی</small>
-              <strong>
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link" dir="ltr">{SUPPORT_EMAIL}</a> · {SUPPORT_HOURS_LABEL}
+              <small>تلفن پشتیبانی</small>
+              <strong dir="ltr">
+                <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link">{BUSINESS_PROFILE.phone}</a>
               </strong>
+            </div>
+            <div className="about-identity-item">
+              <small>پست الکترونیکی رسمی</small>
+              <strong dir="ltr">
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link">{SUPPORT_EMAIL}</a>
+              </strong>
+            </div>
+            <div className="about-identity-item">
+              <small>ساعات پاسخگویی</small>
+              <strong>{SUPPORT_HOURS_LABEL}</strong>
             </div>
           </div>
         </section>

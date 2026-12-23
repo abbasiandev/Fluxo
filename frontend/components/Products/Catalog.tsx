@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { isAiProduct, Product } from '@/data/products';
 import { createInquiry } from '@/lib/api';
 import { asset } from '@/lib/assets';
-import { SUPPORT_URL } from '@/lib/constants';
+import { SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
 import Product3DCard, { categoryLabels } from './Product3DCard';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
@@ -206,7 +206,7 @@ export default function Catalog({ products }: { products: Product[] }) {
           <div className="catalog-request-success" role="status">
             <strong>درخواست شما ثبت شد ✓</strong>
             <span>کد پیگیری: <b dir="ltr">{requestDoneCode}</b></span>
-            <p>در ساعات پاسخگویی (همه‌روزه ۹ تا ۲۳) با شما تماس می‌گیریم.</p>
+            <p>در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) با شما تماس می‌گیریم.</p>
             <button type="button" className="compare-clear-btn" onClick={() => setRequestDoneCode(null)}>ثبت درخواست دیگر</button>
           </div>
         ) : (

@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { asset } from "@/lib/assets";
 import { AuthProvider } from "@/context/AuthContext";
 import { FloatingSupport } from "@/components/Layout/FloatingSupport";
-import { SITE_URL, SUPPORT_EMAIL, SUPPORT_URL } from "@/lib/constants";
+import { SITE_URL, SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_URL } from "@/lib/constants";
 import "@/styles/globals.css";
 import "@/styles/rive-redesign.css";
 
@@ -20,6 +20,7 @@ const ORGANIZATION_LD = {
     {
       "@type": "ContactPoint",
       contactType: "customer support",
+      telephone: `+98${SUPPORT_PHONE.replace(/^0/, "")}`,
       email: SUPPORT_EMAIL,
       url: `${SITE_URL}/contact/`,
       availableLanguage: ["fa", "en"],

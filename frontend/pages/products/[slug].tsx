@@ -476,7 +476,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                   <div className="step-number">3</div>
                   <h3 className="step-title">ضمانت و پشتیبانی در طول دوره</h3>
                   <p className="step-description">
-                    همه‌روزه ۹ تا ۲۳ پشتیبانی فلوکسو برای پاسخگویی و تمدید همراه شماست.
+                    در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) پشتیبانی فلوکسو برای پاسخگویی و تمدید همراه شماست.
                   </p>
                 </div>
               </ScrollReveal>

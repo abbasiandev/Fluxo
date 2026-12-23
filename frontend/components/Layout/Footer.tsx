@@ -32,17 +32,9 @@ export function Footer() {
             <span dir="ltr">Fluxo</span> انتخاب هوشمند اکانت <span dir="ltr">AI</span> را ساده، شفاف و مطمئن می‌کند؛ نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و با ضمانت فعال‌سازی انتخاب کنید.
           </p>
           <ul className="footer-meta-list">
-            {BUSINESS_PROFILE.ownerName && (
-              <li>صاحب امتیاز: <strong>{BUSINESS_PROFILE.ownerName}</strong></li>
-            )}
-            {BUSINESS_PROFILE.phone && (
-              <li>تلفن پشتیبانی: <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} dir="ltr">{BUSINESS_PROFILE.phone}</a></li>
-            )}
-            {BUSINESS_PROFILE.address && (
-              <li>نشانی: <span>{BUSINESS_PROFILE.address}</span></li>
-            )}
+            <li>تلفن: <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} dir="ltr">{BUSINESS_PROFILE.phone}</a></li>
+            <li>ایمیل: <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">{SUPPORT_EMAIL}</a></li>
             <li>پاسخگویی: <strong>{SUPPORT_HOURS_LABEL}</strong></li>
-            <li>ایمیل رسمی: <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">{SUPPORT_EMAIL}</a></li>
           </ul>
           <div className="footer-social">
             <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">
@@ -66,14 +58,10 @@ export function Footer() {
           <h2 className="footer-heading">راهنما و قوانین</h2>
           <ul className="footer-list">
             <li><Link href="/products">کاتالوگ اکانت‌ها</Link></li>
-            <li><Link href="/blog">راهنمای انتخاب</Link></li>
             <li><Link href="/account#track">پیگیری سفارش</Link></li>
-            <li><Link href="/about">درباره ما و هویت کسب‌وکار</Link></li>
-            <li><Link href="/contact">پشتیبانی و تماس با ما</Link></li>
-            <li><Link href="/policy#terms">قوانین خرید و شفافیت قیمت</Link></li>
-            <li><Link href="/policy#delivery">روش و زمان تحویل</Link></li>
-            <li><Link href="/policy#warranty">شرایط لغو و بازگشت وجه</Link></li>
-            <li><Link href="/policy#complaints">ثبت شکایات و حل اختلاف</Link></li>
+            <li><Link href="/about">درباره ما</Link></li>
+            <li><Link href="/contact">تماس با ما</Link></li>
+            <li><Link href="/policy">قوانین خرید و بازگشت وجه</Link></li>
             <li><Link href="/policy#privacy">حریم خصوصی</Link></li>
           </ul>
         </div>
@@ -85,7 +73,7 @@ export function Footer() {
             dangerouslySetInnerHTML={{ __html: ENAMAD_OFFICIAL_HTML }}
           />
           <p className="footer-trust-caption">
-            شناسه اینماد: <strong dir="ltr">{BUSINESS_PROFILE.enamadId}</strong> — برای مشاهده شناسنامه رسمی روی نماد کلیک کنید.
+            شناسه اینماد: <strong dir="ltr">{BUSINESS_PROFILE.enamadId}</strong>
           </p>
         </div>
       </div>
