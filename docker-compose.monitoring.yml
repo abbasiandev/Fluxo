@@ -1,0 +1,77 @@
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: fluxo-prometheus
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=14d"
+      - "--storage.tsdb.retention.size=512MB"
+      - "--web.enable-lifecycle"
+    mem_limit: 256m
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - fluxo_prometheus_data:/prometheus
+    networks:
+      - fluxo_net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: fluxo-node-exporter
+    restart: unless-stopped
+    command:
+      - "--path.rootfs=/host"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)"
+    mem_limit: 64m
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - fluxo_net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  grafana:
+    image: grafana/grafana-oss:11.3.1
+    container_name: fluxo-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    mem_limit: 300m
+    ports:
+      - "${GRAFANA_BIND_ADDR:-127.0.0.1:3001}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-change-me-now}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/fluxo-overview.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - fluxo_grafana_data:/var/lib/grafana
+    networks:
+      - fluxo_net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+networks:
+  fluxo_net:
+    external: true
+
+volumes:
+  fluxo_prometheus_data:
+  fluxo_grafana_data:

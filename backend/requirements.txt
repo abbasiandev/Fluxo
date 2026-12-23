@@ -7,3 +7,5 @@ python-dotenv==1.0.1
 flask==3.0.3
 a2wsgi==1.10.4
 beautifulsoup4==4.12.3
+prometheus-client==0.21.1
+sentry-sdk[fastapi]==2.19.2

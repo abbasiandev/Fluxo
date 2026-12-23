@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     zarinpal_merchant_id: str = ""
     zarinpal_sandbox: bool = False
 
+    # Observability (Prometheus metrics + optional Sentry Cloud DSN)
+    metrics_enabled: bool = True
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 0.1
+
     @property
     def cors_origins(self) -> list[str]:
         """Browser Origin has no path — include scheme+host from frontend_url."""

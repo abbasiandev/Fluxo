@@ -11,6 +11,7 @@ import httpx
 from fastapi import HTTPException, status
 
 from app.core.config import settings
+from app.core.metrics import record_otp_event
 from app.services import otp_store
 
 
@@ -231,6 +232,7 @@ class SMSService:
         if not activated:
             raise _storage_unavailable()
 
+        record_otp_event("sent")
         return {
             "message": f"کد تایید به شماره {phone} ارسال شد.",
             "phone_number": phone,
@@ -275,6 +277,7 @@ class SMSService:
                 del exc
                 raise _storage_unavailable()
             if consumed:
+                record_otp_event("verified")
                 return True
         else:
             try:
@@ -283,6 +286,7 @@ class SMSService:
                 del exc
                 raise _storage_unavailable()
 
+        record_otp_event("failed")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="کد تایید وارد شده نادرست است.",

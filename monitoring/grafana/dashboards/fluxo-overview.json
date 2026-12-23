@@ -1,0 +1,163 @@
+{
+  "uid": "fluxo-overview",
+  "title": "Fluxo Overview",
+  "timezone": "Asia/Tehran",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Backend Status",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "up{job=\"fluxo-backend\"}", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "UP", "color": "green" } } }
+          ],
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "red", "value": null }, { "color": "green", "value": 1 }] }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Requests / sec (5m)",
+      "gridPos": { "h": 4, "w": 5, "x": 4, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "sum(rate(fluxo_http_requests_total[5m])) or vector(0)", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "reqps", "decimals": 2 } }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "5xx Error Rate (5m)",
+      "gridPos": { "h": 4, "w": 5, "x": 9, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "sum(rate(fluxo_http_requests_total{status_class=\"5xx\"}[5m])) or vector(0)", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "decimals": 3,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 0.01 }] }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Unhandled Exceptions (1h)",
+      "gridPos": { "h": 4, "w": 5, "x": 14, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "sum(increase(fluxo_unhandled_exceptions_total[1h])) or vector(0)", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 1 }] }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "USD / USDT Rate (Toman)",
+      "gridPos": { "h": 4, "w": 5, "x": 19, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "fluxo_usd_live_rate_toman", "refId": "A" }],
+      "fieldConfig": { "defaults": { "decimals": 0, "color": { "mode": "fixed", "fixedColor": "yellow" } } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "API Latency (p50 / p95)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(fluxo_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p50", "refId": "A" },
+        { "expr": "histogram_quantile(0.95, sum(rate(fluxo_http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "p95", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s" } }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "HTTP Traffic by Status Class",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [
+        { "expr": "sum by (status_class) (rate(fluxo_http_requests_total[5m]))", "legendFormat": "{{status_class}}", "refId": "A" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 8,
+      "type": "bargauge",
+      "title": "Payments (24h)",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "sum by (stage) (increase(fluxo_payments_total[24h]))", "legendFormat": "{{stage}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "decimals": 0 } }
+    },
+    {
+      "id": 9,
+      "type": "bargauge",
+      "title": "OTP Events (24h)",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "sum by (outcome) (increase(fluxo_otp_events_total[24h]))", "legendFormat": "{{outcome}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "decimals": 0 } }
+    },
+    {
+      "id": 10,
+      "type": "gauge",
+      "title": "Server CPU %",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 18 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "100 - (avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100)", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 70 }, { "color": "red", "value": 90 }] }
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "gauge",
+      "title": "Server RAM Usage %",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 18 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 75 }, { "color": "red", "value": 90 }] }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "gauge",
+      "title": "Root Disk / Usage %",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 18 },
+      "datasource": { "type": "prometheus", "uid": "fluxo-prom" },
+      "targets": [{ "expr": "(1 - (node_filesystem_avail_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"} / node_filesystem_size_bytes{mountpoint=\"/\",fstype!~\"tmpfs|overlay\"})) * 100", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 80 }, { "color": "red", "value": 90 }] }
+        }
+      }
+    }
+  ]
+}

@@ -1,12 +1,36 @@
 from contextlib import asynccontextmanager
+import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.metrics import metrics_middleware, render_metrics
 from app.services.usd_auto_refresh import get_usd_refresh_status, maybe_trigger_usd_refresh
 from app.telegram.handlers import handle_update
+
+logger = logging.getLogger(__name__)
+
+
+def _init_optional_sentry() -> None:
+    dsn = (settings.sentry_dsn or "").strip()
+    if not dsn:
+        return
+    try:
+        import sentry_sdk
+
+        sentry_sdk.init(
+            dsn=dsn,
+            traces_sample_rate=max(0.0, min(1.0, float(settings.sentry_traces_sample_rate))),
+            send_default_pii=False,
+        )
+        logger.info("Sentry error tracking initialized")
+    except Exception:
+        logger.exception("Failed to initialize Sentry; continuing without it")
+
+
+_init_optional_sentry()
 
 
 @asynccontextmanager
@@ -31,6 +55,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+if settings.metrics_enabled:
+    app.middleware("http")(metrics_middleware)
+
 app.include_router(api_router)
 
 
@@ -50,3 +77,11 @@ def root():
 @app.get("/health")
 def health():
     return {"status": "ok", "app": settings.app_name, "usd_check": get_usd_refresh_status()}
+
+
+if settings.metrics_enabled:
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics():
+        payload, content_type = render_metrics()
+        return Response(content=payload, media_type=content_type)

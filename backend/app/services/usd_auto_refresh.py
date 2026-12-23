@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from app.core.config import settings
+from app.core.metrics import record_usd_check
 from app.services.product import ProductService, invalidate_catalog_price_cache
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,8 @@ def _run_check_and_refresh(reason: str) -> None:
         with _LOCK:
             _last_checked_at = now_iso
             _last_live_rate = live_rate
+        if rate_source == "live":
+            record_usd_check(live_rate)
 
         if rate_source != "live":
             with _LOCK:

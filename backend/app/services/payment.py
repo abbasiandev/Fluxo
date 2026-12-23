@@ -7,6 +7,7 @@ import httpx
 from fastapi import HTTPException, status
 
 from app.core.config import settings
+from app.core.metrics import record_payment_event
 from app.db.client import execute
 from app.schemas.schemas import InquiryCreate, PaymentRequestIn, PaymentRequestOut
 from app.services.coupon import CouponService
@@ -146,6 +147,7 @@ class ZarinpalService:
             """,
             [inquiry.tracking_code, authority, final_amount, applied_coupon, discount_toman],
         )
+        record_payment_event("requested")
 
         return PaymentRequestOut(
             tracking_code=inquiry.tracking_code,
@@ -181,6 +183,7 @@ class ZarinpalService:
                 "UPDATE payments SET status = 'cancelled' WHERE authority = ? AND status = 'initiated'",
                 [clean_authority],
             )
+            record_payment_event("cancelled")
             return {"ok": False, "code": str(tracking_code), "reason": "cancelled"}
 
         if current_status == "verifying":
@@ -254,6 +257,8 @@ class ZarinpalService:
                     CouponService().increment_usage(str(coupon_code))
                 except Exception:
                     logger.exception("Failed to increment coupon usage for %s", coupon_code)
+            if finalized.rows:
+                record_payment_event("paid")
             return {"ok": True, "code": str(tracking_code), "ref_id": ref_id}
 
         logger.error("Payment verify rejected: tracking=%s errors=%r data=%r", tracking_code, errors, data)
@@ -261,4 +266,5 @@ class ZarinpalService:
             "UPDATE payments SET status = 'failed' WHERE authority = ? AND status IN ('initiated', 'verifying')",
             [clean_authority],
         )
+        record_payment_event("failed")
         return {"ok": False, "code": str(tracking_code), "reason": "verify_failed"}

@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "fluxo-backend"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["fluxo-backend:8000"]
+
+  - job_name: "vps-node"
+    static_configs:
+      - targets: ["fluxo-node-exporter:9100"]
