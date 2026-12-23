@@ -61,7 +61,7 @@ export function Product3DCard({
 
   return (
     <article className={`catalog-card ${isCompared ? 'is-compared' : ''}`}>
-      <Link className="catalog-card-link" href={`/products/${product.slug}`}>{content}</Link>
+      <Link className="catalog-card-link" href={`/products/${product.slug}`} prefetch={false}>{content}</Link>
       {(onToggleCompare || onPurchase) && (
         <div className="catalog-card-controls">
           {onToggleCompare && (

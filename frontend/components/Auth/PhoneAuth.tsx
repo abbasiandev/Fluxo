@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { designSystem } from '@/styles/apple-design-system';
 import { ApiError, sendOtp } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { normalizeIranianPhone, normalizeOtp } from '@/lib/phone';
@@ -327,64 +326,64 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         .otp-form {
           display: flex;
           flex-direction: column;
-          gap: ${designSystem.spacing.scale['6']};
+          gap: 1.5rem;
         }
 
         .back-link {
           display: inline-flex;
           align-items: center;
-          gap: ${designSystem.spacing.scale['2']};
+          gap: 0.5rem;
           padding: 8px 16px;
           background: transparent;
           border: none;
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.text.secondary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          color: #86868b;
           cursor: pointer;
-          border-radius: ${designSystem.borderRadius.lg};
-          transition: all ${designSystem.animation.duration.fast} ${designSystem.animation.easing.default};
+          border-radius: 0.75rem;
+          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
           width: fit-content;
         }
 
         .back-link:hover {
-          background: ${designSystem.colors.neutral[100]};
-          color: ${designSystem.colors.primary.DEFAULT};
+          background: #f5f5f7;
+          color: #0071e3;
         }
 
         .auth-title {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.xl};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          color: ${designSystem.colors.text.primary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1.25rem;
+          font-weight: 700;
+          color: #1d1d1f;
           margin: 0;
           text-align: center;
         }
 
         .auth-description {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.text.secondary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          color: #86868b;
           text-align: center;
-          line-height: ${designSystem.typography.lineHeight.relaxed};
+          line-height: 1.6;
           margin: 0;
         }
 
         .auth-description strong {
-          color: ${designSystem.colors.primary.DEFAULT};
-          font-weight: ${designSystem.typography.fontWeight.semibold};
+          color: #0071e3;
+          font-weight: 600;
         }
 
         .input-group {
           display: flex;
           flex-direction: column;
-          gap: ${designSystem.spacing.scale['2']};
+          gap: 0.5rem;
         }
 
         .input-label {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          font-weight: ${designSystem.typography.fontWeight.medium};
-          color: ${designSystem.colors.text.primary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          font-weight: 500;
+          color: #1d1d1f;
         }
 
         .phone-input-wrapper {
@@ -397,20 +396,20 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
           flex: 1;
           padding: 14px 16px;
           padding-left: 60px;
-          font-family: ${designSystem.typography.fontFamily.text};
-          font-size: ${designSystem.typography.fontSize.lg};
-          color: ${designSystem.colors.text.primary};
-          background: ${designSystem.colors.neutral[50]};
-          border: 2px solid ${designSystem.colors.neutral[200]};
-          border-radius: ${designSystem.borderRadius.xl};
-          transition: all ${designSystem.animation.duration.fast} ${designSystem.animation.easing.default};
+          font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-size: 1.125rem;
+          color: #1d1d1f;
+          background: #fafafa;
+          border: 2px solid #e8e8ed;
+          border-radius: 1rem;
+          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
           direction: ltr;
           text-align: left;
         }
 
         .phone-input:focus {
           outline: none;
-          border-color: ${designSystem.colors.primary.DEFAULT};
+          border-color: #0071e3;
           background: white;
         }
 
@@ -426,15 +425,15 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         .phone-prefix {
           position: absolute;
           left: 16px;
-          font-family: ${designSystem.typography.fontFamily.text};
-          font-size: ${designSystem.typography.fontSize.base};
-          color: ${designSystem.colors.text.tertiary};
+          font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-size: 1rem;
+          color: #b0b0b5;
           pointer-events: none;
         }
 
         .error-message {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.xs};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.75rem;
           color: #ef4444;
         }
 
@@ -446,24 +445,24 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: ${designSystem.spacing.scale['2']};
+          gap: 0.5rem;
           padding: 16px;
-          background: ${designSystem.colors.primary.DEFAULT};
+          background: #0071e3;
           color: white;
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.base};
-          font-weight: ${designSystem.typography.fontWeight.semibold};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1rem;
+          font-weight: 600;
           border: none;
-          border-radius: ${designSystem.borderRadius.xl};
+          border-radius: 1rem;
           cursor: pointer;
-          transition: all ${designSystem.animation.duration.fast} ${designSystem.animation.easing.default};
-          min-height: ${designSystem.accessibility.touchTarget.mobile}pt;
+          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+          min-height: 44pt;
         }
 
         .submit-button:hover:not(:disabled) {
-          background: ${designSystem.colors.primary.active};
+          background: #006edb;
           transform: translateY(-2px);
-          box-shadow: ${designSystem.shadows.lg};
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         }
 
         .submit-button:disabled {
@@ -472,16 +471,16 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         }
 
         .privacy-note {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.xs};
-          color: ${designSystem.colors.text.tertiary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.75rem;
+          color: #b0b0b5;
           text-align: center;
-          line-height: ${designSystem.typography.lineHeight.relaxed};
+          line-height: 1.6;
           margin: 0;
         }
 
         .privacy-note a {
-          color: ${designSystem.colors.primary.DEFAULT};
+          color: #0071e3;
           text-decoration: none;
         }
 
@@ -492,7 +491,7 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         /* OTP Inputs */
         .otp-inputs {
           display: flex;
-          gap: ${designSystem.spacing.scale['3']};
+          gap: 0.75rem;
           justify-content: center;
           direction: ltr;
         }
@@ -500,20 +499,20 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         .otp-input {
           width: 48px;
           height: 56px;
-          font-family: ${designSystem.typography.fontFamily.text};
-          font-size: ${designSystem.typography.fontSize['2xl']};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          color: ${designSystem.colors.text.primary};
+          font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-size: 1.5rem;
+          font-weight: 700;
+          color: #1d1d1f;
           text-align: center;
-          background: ${designSystem.colors.neutral[50]};
-          border: 2px solid ${designSystem.colors.neutral[200]};
-          border-radius: ${designSystem.borderRadius.xl};
-          transition: all ${designSystem.animation.duration.fast} ${designSystem.animation.easing.default};
+          background: #fafafa;
+          border: 2px solid #e8e8ed;
+          border-radius: 1rem;
+          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .otp-input:focus {
           outline: none;
-          border-color: ${designSystem.colors.primary.DEFAULT};
+          border-color: #0071e3;
           background: white;
           transform: scale(1.05);
         }
@@ -524,9 +523,9 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         }
 
         .resend-timer {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.text.secondary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          color: #86868b;
           text-align: center;
           margin: 0;
         }
@@ -534,19 +533,19 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         .resend-button {
           padding: 12px 24px;
           background: transparent;
-          border: 1px solid ${designSystem.colors.neutral[300]};
-          border-radius: ${designSystem.borderRadius.lg};
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.primary.DEFAULT};
+          border: 1px solid #d2d2d7;
+          border-radius: 0.75rem;
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          color: #0071e3;
           cursor: pointer;
-          transition: all ${designSystem.animation.duration.fast} ${designSystem.animation.easing.default};
+          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
           align-self: center;
         }
 
         .resend-button:hover:not(:disabled) {
-          background: ${designSystem.colors.primary.DEFAULT}10;
-          border-color: ${designSystem.colors.primary.DEFAULT};
+          background: #0071e310;
+          border-color: #0071e3;
         }
 
         .resend-button:disabled {
@@ -558,10 +557,10 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: ${designSystem.spacing.scale['2']};
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.text.secondary};
+          gap: 0.5rem;
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          color: #86868b;
         }
 
         .loading-spinner {
@@ -577,8 +576,8 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         .loading-spinner.small {
           width: 16px;
           height: 16px;
-          border-color: ${designSystem.colors.neutral[300]};
-          border-top-color: ${designSystem.colors.primary.DEFAULT};
+          border-color: #d2d2d7;
+          border-top-color: #0071e3;
         }
 
         @keyframes spin {
@@ -592,11 +591,11 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
           .otp-input {
             width: 40px;
             height: 48px;
-            font-size: ${designSystem.typography.fontSize.xl};
+            font-size: 1.25rem;
           }
 
           .otp-inputs {
-            gap: ${designSystem.spacing.scale['2']};
+            gap: 0.5rem;
           }
         }
       `}</style>

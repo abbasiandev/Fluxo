@@ -1,9 +1,25 @@
 from __future__ import annotations
 
+import threading
+import time
 from typing import Optional
 
 from app.db.client import execute
 from app.schemas.schemas import AdminReviewOut, ProductReviewsOut, ReviewCreate, ReviewPublicOut
+
+_REVIEW_CACHE_TTL_SECONDS = 60.0
+_REVIEW_CACHE_LOCK = threading.Lock()
+_REVIEW_CACHE: dict[tuple[str, int], tuple[ProductReviewsOut, float]] = {}
+
+
+def invalidate_review_cache(product_slug: Optional[str] = None) -> None:
+    with _REVIEW_CACHE_LOCK:
+        if product_slug is None:
+            _REVIEW_CACHE.clear()
+            return
+        clean = product_slug.strip().lower()
+        for key in [k for k in _REVIEW_CACHE if k[0] == clean]:
+            _REVIEW_CACHE.pop(key, None)
 
 _REVIEW_COLS = [
     "id",
@@ -71,11 +87,19 @@ class ReviewService:
                 1 if verified else 0,
             ],
         )
+        invalidate_review_cache(payload.product_slug)
         return _row_to_public(rs.rows[0])
 
     def list_approved(self, product_slug: str, limit: int = 30) -> ProductReviewsOut:
         clean_slug = (product_slug or "").strip().lower()
         safe_limit = max(1, min(int(limit), 100))
+        cache_key = (clean_slug, safe_limit)
+        now = time.monotonic()
+        with _REVIEW_CACHE_LOCK:
+            cached = _REVIEW_CACHE.get(cache_key)
+            if cached and now < cached[1]:
+                return cached[0]
+
         rs = execute(
             """
             SELECT id, product_slug, author_name, rating, comment,
@@ -90,12 +114,15 @@ class ReviewService:
         reviews = [_row_to_public(row) for row in rs.rows]
         count = len(reviews)
         avg = round(sum(r.rating for r in reviews) / count, 1) if count else 0.0
-        return ProductReviewsOut(
+        result = ProductReviewsOut(
             product_slug=clean_slug,
             count=count,
             average_rating=avg,
             reviews=reviews,
         )
+        with _REVIEW_CACHE_LOCK:
+            _REVIEW_CACHE[cache_key] = (result, time.monotonic() + _REVIEW_CACHE_TTL_SECONDS)
+        return result
 
     def list_all_admin(self, limit: int = 100) -> list[AdminReviewOut]:
         safe_limit = max(1, min(int(limit), 200))
@@ -136,6 +163,7 @@ class ReviewService:
         )
         if not rs.rows:
             return None
+        invalidate_review_cache()
         return _row_to_admin(rs.rows[0])
 
     def delete(self, review_id: int) -> bool:
@@ -143,4 +171,7 @@ class ReviewService:
             "DELETE FROM product_reviews WHERE id = ? RETURNING id",
             [review_id],
         )
-        return bool(rs.rows)
+        if rs.rows:
+            invalidate_review_cache()
+            return True
+        return False

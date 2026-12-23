@@ -1,9 +1,14 @@
 import { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import { resolveBundles, ResolvedBundle } from '@/lib/bundles';
-import { PurchaseModal } from '@/components/Purchase/PurchaseModal';
+
+const PurchaseModal = dynamic(
+  () => import('@/components/Purchase/PurchaseModal').then((mod) => mod.PurchaseModal),
+  { ssr: false },
+);
 
 export function SmartBundles({ products }: { products: Product[] }) {
   const bundles = useMemo(() => resolveBundles(products), [products]);

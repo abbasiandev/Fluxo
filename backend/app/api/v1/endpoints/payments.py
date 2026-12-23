@@ -3,7 +3,7 @@ import time
 from collections import defaultdict, deque
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, HTTPException, Query, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from app.core.config import settings
@@ -41,7 +41,8 @@ def _check_rate_limit(client_ip: str) -> None:
 
 
 @router.get("/config", response_model=PaymentConfigOut)
-def payment_config():
+def payment_config(response: Response):
+    response.headers["Cache-Control"] = "public, max-age=300"
     return PaymentConfigOut(
         online_payment_enabled=ZarinpalService().is_enabled(),
         provider="zarinpal",

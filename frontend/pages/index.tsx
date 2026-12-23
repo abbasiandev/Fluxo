@@ -112,7 +112,7 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
         <section id="products" className="catalog-section" aria-labelledby="catalog-title">
           <div className="site-container">
             <h2 id="catalog-title" className="sr-only">اکانت‌های هوش مصنوعی و سایر سرویس‌های دیجیتال</h2>
-            <Catalog products={liveProducts} />
+            <Catalog products={liveProducts} initialLimit={12} />
           </div>
         </section>
 

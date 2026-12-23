@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { GetStaticProps, GetStaticPaths } from 'next';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
+import dynamic from 'next/dynamic';
 import { NavigationBar, Footer } from '@/components/Layout';
-import { PurchaseModal } from '@/components/Purchase/PurchaseModal';
 import { ProductReviews } from '@/components/Products/ProductReviews';
 import { ScrollReveal } from '@/components/Animations/ScrollReveal';
 import { products, Product, getProductBySlug } from '@/data/products';
@@ -20,8 +20,12 @@ import {
 } from '@/lib/constants';
 import { getPlanVariants } from '@/lib/plan-variants';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
-import { designSystem } from '@/styles/apple-design-system';
 import { loadLiveCatalog } from '@/lib/live-prices';
+
+const PurchaseModal = dynamic(
+  () => import('@/components/Purchase/PurchaseModal').then((mod) => mod.PurchaseModal),
+  { ssr: false },
+);
 
 interface ProductDetailPageProps {
   product: Product;
@@ -570,46 +574,42 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
 
         /* Hero Section */
         .product-hero {
-          padding: ${designSystem.spacing.scale['16']} 0;
-          background: linear-gradient(
-            180deg,
-            ${designSystem.colors.neutral[50]} 0%,
-            transparent 100%
-          );
+          padding: 4rem 0;
+          background: linear-gradient(180deg, #fafafa 0%, transparent 100%);
         }
 
         .hero-container {
           max-width: 1200px;
           margin: 0 auto;
-          padding: 0 ${designSystem.spacing.scale['6']};
+          padding: 0 1.5rem;
         }
 
         .back-button {
           display: inline-flex;
           align-items: center;
-          gap: ${designSystem.spacing.scale['2']};
+          gap: 0.5rem;
           padding: 10px 20px;
-          background: ${designSystem.colors.surface.light};
-          border: 1px solid ${designSystem.colors.neutral[200]};
-          border-radius: ${designSystem.borderRadius.full};
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.text.secondary};
+          background: #ffffff;
+          border: 1px solid #e8e8ed;
+          border-radius: 9999px;
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          color: #86868b;
           cursor: pointer;
-          transition: all ${designSystem.animation.duration.fast} ${designSystem.animation.easing.default};
-          margin-bottom: ${designSystem.spacing.scale['8']};
+          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+          margin-bottom: 2rem;
         }
 
         .back-button:hover {
           background: white;
-          color: ${designSystem.colors.primary.DEFAULT};
-          border-color: ${designSystem.colors.primary.DEFAULT};
+          color: #0071e3;
+          border-color: #0071e3;
         }
 
         .hero-grid {
           display: grid;
           grid-template-columns: 1fr 1fr;
-          gap: ${designSystem.spacing.scale['12']};
+          gap: 3rem;
           align-items: center;
         }
 
@@ -627,9 +627,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
           align-items: center;
           justify-content: center;
           background: white;
-          border-radius: ${designSystem.borderRadius['3xl']};
-          box-shadow: ${designSystem.shadows.xl};
-          padding: ${designSystem.spacing.scale['12']};
+          border-radius: 1.5rem;
+          box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+          padding: 3rem;
         }
 
         .brand-icon {
@@ -645,180 +645,180 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
           width: 80px;
           height: 80px;
           background: linear-gradient(135deg, #ef4444, #f97316);
-          border-radius: ${designSystem.borderRadius.full};
+          border-radius: 9999px;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
           color: white;
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          box-shadow: ${designSystem.shadows.lg};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-weight: 700;
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
           animation: pulse 2s ease-in-out infinite;
         }
 
         .discount-badge-large span:first-child {
-          font-size: ${designSystem.typography.fontSize['2xl']};
+          font-size: 1.5rem;
         }
 
         .discount-badge-large span:last-child {
-          font-size: ${designSystem.typography.fontSize.xs};
+          font-size: 0.75rem;
         }
 
         .product-info {
           display: flex;
           flex-direction: column;
-          gap: ${designSystem.spacing.scale['6']};
+          gap: 1.5rem;
         }
 
         .category-badge {
           display: inline-block;
           padding: 6px 16px;
-          background: ${designSystem.colors.primary.DEFAULT}20;
-          color: ${designSystem.colors.primary.DEFAULT};
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          font-weight: ${designSystem.typography.fontWeight.semibold};
-          border-radius: ${designSystem.borderRadius.full};
+          background: #0071e320;
+          color: #0071e3;
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          font-weight: 600;
+          border-radius: 9999px;
           width: fit-content;
         }
 
         .product-title {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize['4xl']};
-          font-weight: ${designSystem.typography.fontWeight.heavy};
-          color: ${designSystem.colors.text.primary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 2.25rem;
+          font-weight: 800;
+          color: #1d1d1f;
           margin: 0;
-          line-height: ${designSystem.typography.lineHeight.tight};
+          line-height: 1.1;
         }
 
         .product-description {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.lg};
-          color: ${designSystem.colors.text.secondary};
-          line-height: ${designSystem.typography.lineHeight.relaxed};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1.125rem;
+          color: #86868b;
+          line-height: 1.6;
           margin: 0;
         }
 
         .pricing-section {
           display: flex;
           flex-direction: column;
-          gap: ${designSystem.spacing.scale['2']};
-          padding: ${designSystem.spacing.scale['6']};
-          background: ${designSystem.colors.neutral[50]};
-          border-radius: ${designSystem.borderRadius.xl};
+          gap: 0.5rem;
+          padding: 1.5rem;
+          background: #fafafa;
+          border-radius: 1rem;
         }
 
         .original-price {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.lg};
-          color: ${designSystem.colors.text.tertiary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1.125rem;
+          color: #b0b0b5;
           text-decoration: line-through;
         }
 
         .current-price {
           display: flex;
           align-items: baseline;
-          gap: ${designSystem.spacing.scale['2']};
-          font-family: ${designSystem.typography.fontFamily.persian};
+          gap: 0.5rem;
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
         }
 
         .price-amount {
-          font-size: ${designSystem.typography.fontSize['4xl']};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          color: ${designSystem.colors.primary.DEFAULT};
+          font-size: 2.25rem;
+          font-weight: 700;
+          color: #0071e3;
         }
 
         .price-currency,
         .price-period {
-          font-size: ${designSystem.typography.fontSize.base};
-          color: ${designSystem.colors.text.secondary};
+          font-size: 1rem;
+          color: #86868b;
         }
 
         .purchase-button {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: ${designSystem.spacing.scale['3']};
+          gap: 0.75rem;
           width: 100%;
           padding: 18px 32px;
-          background: ${designSystem.colors.primary.DEFAULT};
+          background: #0071e3;
           color: white;
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.lg};
-          font-weight: ${designSystem.typography.fontWeight.bold};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1.125rem;
+          font-weight: 700;
           border: none;
-          border-radius: ${designSystem.borderRadius.xl};
+          border-radius: 1rem;
           cursor: pointer;
-          transition: all ${designSystem.animation.duration.normal} ${designSystem.animation.easing.default};
-          box-shadow: ${designSystem.shadows.lg};
-          min-height: ${designSystem.accessibility.touchTarget.mobile};
+          transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+          min-height: 44px;
         }
 
         .purchase-button:hover {
-          background: ${designSystem.colors.primary.active};
+          background: #006edb;
           transform: translateY(-4px);
-          box-shadow: ${designSystem.shadows.xl};
+          box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
         }
 
         .trust-indicators {
           display: flex;
-          gap: ${designSystem.spacing.scale['4']};
+          gap: 1rem;
           flex-wrap: wrap;
         }
 
         .trust-item {
           display: flex;
           align-items: center;
-          gap: ${designSystem.spacing.scale['2']};
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.text.secondary};
+          gap: 0.5rem;
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          color: #86868b;
         }
 
         .trust-item svg {
-          color: ${designSystem.colors.primary.DEFAULT};
+          color: #0071e3;
         }
 
         /* Features Section */
         .product-features {
-          padding: ${designSystem.spacing.scale['16']} 0;
+          padding: 4rem 0;
           background: white;
         }
 
         .features-container {
           max-width: 1200px;
           margin: 0 auto;
-          padding: 0 ${designSystem.spacing.scale['6']};
+          padding: 0 1.5rem;
         }
 
         .features-title {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize['3xl']};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          color: ${designSystem.colors.text.primary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1.875rem;
+          font-weight: 700;
+          color: #1d1d1f;
           text-align: center;
-          margin: 0 0 ${designSystem.spacing.scale['10']};
+          margin: 0 0 2.5rem;
         }
 
         .features-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: ${designSystem.spacing.scale['4']};
+          gap: 1rem;
         }
 
         .feature-item {
           display: flex;
           align-items: center;
-          gap: ${designSystem.spacing.scale['3']};
-          padding: ${designSystem.spacing.scale['4']};
-          background: ${designSystem.colors.neutral[50]};
-          border-radius: ${designSystem.borderRadius.xl};
-          transition: all ${designSystem.animation.duration.fast} ${designSystem.animation.easing.default};
+          gap: 0.75rem;
+          padding: 1rem;
+          background: #fafafa;
+          border-radius: 1rem;
+          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .feature-item:hover {
-          background: ${designSystem.colors.primary.DEFAULT}10;
+          background: #0071e310;
         }
 
         .feature-icon {
@@ -828,86 +828,86 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: ${designSystem.colors.primary.DEFAULT};
+          background: #0071e3;
           color: white;
-          border-radius: ${designSystem.borderRadius.full};
+          border-radius: 9999px;
         }
 
         .feature-text {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.base};
-          color: ${designSystem.colors.text.primary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1rem;
+          color: #1d1d1f;
         }
 
         /* How It Works */
         .how-it-works {
-          padding: ${designSystem.spacing.scale['16']} 0;
-          background: ${designSystem.colors.neutral[50]};
+          padding: 4rem 0;
+          background: #fafafa;
         }
 
         .how-container {
           max-width: 1200px;
           margin: 0 auto;
-          padding: 0 ${designSystem.spacing.scale['6']};
+          padding: 0 1.5rem;
         }
 
         .how-title {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize['3xl']};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          color: ${designSystem.colors.text.primary};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1.875rem;
+          font-weight: 700;
+          color: #1d1d1f;
           text-align: center;
-          margin: 0 0 ${designSystem.spacing.scale['10']};
+          margin: 0 0 2.5rem;
         }
 
         .steps-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: ${designSystem.spacing.scale['6']};
+          gap: 1.5rem;
         }
 
         .step-card {
           background: white;
-          padding: ${designSystem.spacing.scale['8']};
-          border-radius: ${designSystem.borderRadius['2xl']};
+          padding: 2rem;
+          border-radius: 1.25rem;
           text-align: center;
-          box-shadow: ${designSystem.shadows.md};
-          transition: all ${designSystem.animation.duration.normal} ${designSystem.animation.easing.default};
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+          transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
         }
 
         .step-card:hover {
           transform: translateY(-8px);
-          box-shadow: ${designSystem.shadows.xl};
+          box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
         }
 
         .step-number {
           width: 60px;
           height: 60px;
-          margin: 0 auto ${designSystem.spacing.scale['4']};
+          margin: 0 auto 1rem;
           display: flex;
           align-items: center;
           justify-content: center;
-          background: linear-gradient(135deg, ${designSystem.colors.primary.DEFAULT}, ${designSystem.colors.primary.active});
+          background: linear-gradient(135deg, #0071e3, #006edb);
           color: white;
-          font-family: ${designSystem.typography.fontFamily.text};
-          font-size: ${designSystem.typography.fontSize['2xl']};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          border-radius: ${designSystem.borderRadius.full};
+          font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-size: 1.5rem;
+          font-weight: 700;
+          border-radius: 9999px;
         }
 
         .step-title {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.lg};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          color: ${designSystem.colors.text.primary};
-          margin: 0 0 ${designSystem.spacing.scale['2']};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 1.125rem;
+          font-weight: 700;
+          color: #1d1d1f;
+          margin: 0 0 0.5rem;
         }
 
         .step-description {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.text.secondary};
-          line-height: ${designSystem.typography.lineHeight.relaxed};
+          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          font-size: 0.875rem;
+          color: #86868b;
+          line-height: 1.6;
           margin: 0;
         }
 
@@ -915,7 +915,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
         @media (max-width: 768px) {
           .hero-grid {
             grid-template-columns: 1fr;
-            gap: ${designSystem.spacing.scale['8']};
+            gap: 2rem;
           }
 
           .product-icon-large {
@@ -924,11 +924,11 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
           }
 
           .product-title {
-            font-size: ${designSystem.typography.fontSize['2xl']};
+            font-size: 1.5rem;
           }
 
           .price-amount {
-            font-size: ${designSystem.typography.fontSize['3xl']};
+            font-size: 1.875rem;
           }
 
           .features-grid,

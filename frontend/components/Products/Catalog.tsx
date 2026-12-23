@@ -14,11 +14,12 @@ function getSpecValue(product: Product, label: string, fallback: string): string
   return product.specifications.find((spec) => spec.label === label)?.value ?? fallback;
 }
 
-export default function Catalog({ products }: { products: Product[] }) {
+export default function Catalog({ products, initialLimit }: { products: Product[]; initialLimit?: number }) {
   const [category, setCategory] = useState<string>('all');
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<'ai' | 'other'>('ai');
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
+  const [expanded, setExpanded] = useState(false);
   const [compareIds, setCompareIds] = useState<number[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [requestToolName, setRequestToolName] = useState('');
@@ -173,7 +174,10 @@ export default function Catalog({ products }: { products: Product[] }) {
       </div>
 
       <div className="catalog-grid">
-        {matches.map((product) => (
+        {(initialLimit && !expanded && category === 'all' && !query.trim()
+          ? matches.slice(0, initialLimit)
+          : matches
+        ).map((product) => (
           <Product3DCard
             key={product.id}
             product={product}
@@ -183,6 +187,18 @@ export default function Catalog({ products }: { products: Product[] }) {
           />
         ))}
       </div>
+
+      {initialLimit && !expanded && category === 'all' && !query.trim() && matches.length > initialLimit && (
+        <div className="guides-more-link" style={{ marginTop: 28 }}>
+          <button
+            type="button"
+            className="site-button"
+            onClick={() => setExpanded(true)}
+          >
+            مشاهده همه {matches.length.toLocaleString('fa-IR')} ابزار ({(matches.length - initialLimit).toLocaleString('fa-IR')} مورد دیگر)
+          </button>
+        </div>
+      )}
 
       {matches.length === 0 && (
         <div className="catalog-empty">

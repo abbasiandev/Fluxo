@@ -50,6 +50,13 @@ def _run_check_and_refresh(reason: str) -> None:
             sync_catalog_prices,
         )
 
+        # Warm the in-memory price cache immediately on startup so the first visitor hits RAM (<5ms).
+        if reason == "startup":
+            try:
+                ProductService().list_catalog_price_overrides()
+            except Exception:
+                logger.debug("Initial catalog price cache warm skipped", exc_info=True)
+
         rate_url = (settings.usd_rate_source_url or "").strip()
         fallback_rate = int(settings.usd_to_toman_rate)
         live_rate, rate_source = fetch_daily_usd_rate(

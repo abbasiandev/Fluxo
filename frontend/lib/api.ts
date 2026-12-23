@@ -297,8 +297,54 @@ export async function submitProductReview(payload: ReviewCreatePayload) {
     );
 }
 
-export async function getPaymentConfig() {
-    return request<PaymentConfig>("/api/v1/payments/config", {}, 4000);
+const PAYMENT_CFG_CACHE_KEY = "fluxo_pay_cfg_v1";
+const PAYMENT_CFG_TTL_MS = 5 * 60 * 1000;
+let _paymentCfgMem: { value: PaymentConfig; ts: number } | null = null;
+let _paymentCfgPromise: Promise<PaymentConfig> | null = null;
+
+export function getCachedPaymentConfig(): PaymentConfig | null {
+    const now = Date.now();
+    if (_paymentCfgMem && now - _paymentCfgMem.ts <= PAYMENT_CFG_TTL_MS) {
+        return _paymentCfgMem.value;
+    }
+    if (typeof window === "undefined") return null;
+    try {
+        const raw = window.sessionStorage.getItem(PAYMENT_CFG_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as { value?: PaymentConfig; ts?: number };
+        if (!parsed?.value || typeof parsed.ts !== "number") return null;
+        if (now - parsed.ts > PAYMENT_CFG_TTL_MS) return null;
+        _paymentCfgMem = { value: parsed.value, ts: parsed.ts };
+        return parsed.value;
+    } catch {
+        return null;
+    }
+}
+
+export async function getPaymentConfig(): Promise<PaymentConfig> {
+    const cached = getCachedPaymentConfig();
+    if (cached) return cached;
+    if (!_paymentCfgPromise) {
+        _paymentCfgPromise = request<PaymentConfig>("/api/v1/payments/config", {}, 4000)
+            .then((cfg) => {
+                _paymentCfgMem = { value: cfg, ts: Date.now() };
+                if (typeof window !== "undefined") {
+                    try {
+                        window.sessionStorage.setItem(
+                            PAYMENT_CFG_CACHE_KEY,
+                            JSON.stringify(_paymentCfgMem),
+                        );
+                    } catch {
+                        /* Storage can be unavailable. */
+                    }
+                }
+                return cfg;
+            })
+            .finally(() => {
+                _paymentCfgPromise = null;
+            });
+    }
+    return _paymentCfgPromise;
 }
 
 export async function validateCoupon(code: string, amount_toman: number) {

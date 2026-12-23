@@ -5,10 +5,12 @@ from pydantic import ValidationError
 
 from app.db.client import ResultSet, Row
 from app.schemas.schemas import ReviewCreate
-from app.services.review import ReviewService
+from app.services.review import ReviewService, invalidate_review_cache
 
 
 class ReviewServiceTests(unittest.TestCase):
+    def setUp(self) -> None:
+        invalidate_review_cache()
     def test_review_validation(self) -> None:
         with self.assertRaises(ValidationError):
             ReviewCreate(product_slug="claude-pro", author_name="علی", rating=6, comment="عالی و بسیار سریع بود")
@@ -85,11 +87,13 @@ class ReviewServiceTests(unittest.TestCase):
         self.assertEqual(mock_exec.call_args_list[1].args[1][5], 0)
 
     def test_list_approved_average_calculation(self) -> None:
+        invalidate_review_cache()
         with patch("app.services.review.execute", return_value=ResultSet(rows=[])):
             empty = ReviewService().list_approved("claude-pro")
         self.assertEqual(empty.count, 0)
         self.assertEqual(empty.average_rating, 0.0)
 
+        invalidate_review_cache()
         rows = [
             Row(values=(1, "claude-pro", "علی", 5, "بسیار عالی و دقیق", None, 1, "approved", "ممنون!", "2026-12-23 17:00:00")),
             Row(values=(2, "claude-pro", "سارا", 4, "تحویل سریع انجام شد", None, 0, "approved", None, "2026-12-23 17:05:00")),

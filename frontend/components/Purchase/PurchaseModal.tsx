@@ -5,6 +5,7 @@ import { Product } from '@/data/products';
 import { PhoneAuth } from '@/components/Auth/PhoneAuth';
 import {
   createInquiry,
+  getCachedPaymentConfig,
   getPaymentConfig,
   requestOnlinePayment,
   validateCoupon,
@@ -61,7 +62,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
   const [couponBusy, setCouponBusy] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; finalAmount: number } | null>(null);
   const [couponMsg, setCouponMsg] = useState<{ text: string; ok: boolean } | null>(null);
-  const [onlineEnabled, setOnlineEnabled] = useState(false);
+  const [onlineEnabled, setOnlineEnabled] = useState(
+    () => getCachedPaymentConfig()?.online_payment_enabled ?? true,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [trackingCode, setTrackingCode] = useState<string | null>(null);
   const [callbackSaved, setCallbackSaved] = useState(false);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getProductReviews, ProductReview, submitProductReview } from '@/lib/api';
 
 interface ProductReviewsProps {
@@ -20,6 +20,8 @@ function renderStars(count: number) {
 }
 
 export function ProductReviews({ productSlug, productNameEn, onSummaryChange }: ProductReviewsProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
   const [reviews, setReviews] = useState<ProductReview[]>([]);
   const [count, setCount] = useState(0);
   const [average, setAverage] = useState(0);
@@ -35,6 +37,26 @@ export function ProductReviews({ productSlug, productNameEn, onSummaryChange }: 
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
+    if (shouldLoad) return;
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window) || !sectionRef.current) {
+      setShouldLoad(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px' },
+    );
+    observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, [shouldLoad]);
+
+  useEffect(() => {
+    if (!shouldLoad) return;
     let cancelled = false;
     setLoading(true);
     setSubmitted(false);
@@ -59,7 +81,7 @@ export function ProductReviews({ productSlug, productNameEn, onSummaryChange }: 
     return () => {
       cancelled = true;
     };
-  }, [productSlug, onSummaryChange]);
+  }, [productSlug, shouldLoad, onSummaryChange]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -94,7 +116,7 @@ export function ProductReviews({ productSlug, productNameEn, onSummaryChange }: 
   };
 
   return (
-    <section id="reviews" className="product-reviews-section site-container" aria-labelledby="reviews-title">
+    <section ref={sectionRef} id="reviews" className="product-reviews-section site-container" aria-labelledby="reviews-title">
       <div className="reviews-header">
         <div>
           <h2 id="reviews-title" className="specs-section-title" style={{ textAlign: 'right', marginBottom: 8 }}>
