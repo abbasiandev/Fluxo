@@ -1,7 +1,21 @@
+import threading
+import time
 from typing import Optional, List
 
+from app.core.config import settings
 from app.db.client import execute
 from app.schemas.schemas import ProductOut
+
+_CATALOG_CACHE_LOCK = threading.Lock()
+_CATALOG_CACHE_VALUE: Optional[tuple[dict[str, float], str | None]] = None
+_CATALOG_CACHE_EXPIRES_AT = 0.0
+
+
+def invalidate_catalog_price_cache() -> None:
+    global _CATALOG_CACHE_VALUE, _CATALOG_CACHE_EXPIRES_AT
+    with _CATALOG_CACHE_LOCK:
+        _CATALOG_CACHE_VALUE = None
+        _CATALOG_CACHE_EXPIRES_AT = 0.0
 
 
 def _row_to_product(row) -> ProductOut:
@@ -18,14 +32,27 @@ def _row_to_product(row) -> ProductOut:
 class ProductService:
 
     def list_catalog_price_overrides(self) -> tuple[dict[str, float], str | None]:
+        global _CATALOG_CACHE_VALUE, _CATALOG_CACHE_EXPIRES_AT
+        now = time.monotonic()
+        with _CATALOG_CACHE_LOCK:
+            if _CATALOG_CACHE_VALUE is not None and now < _CATALOG_CACHE_EXPIRES_AT:
+                return dict(_CATALOG_CACHE_VALUE[0]), _CATALOG_CACHE_VALUE[1]
+
         rs = execute(
             "SELECT slug, price, MAX(updated_at) OVER () FROM catalog_price_overrides"
         )
         if not rs.rows:
-            return {}, None
-        prices = {str(row.values[0]): float(row.values[1]) for row in rs.rows}
-        updated_at = str(rs.rows[0].values[2]) if rs.rows[0].values[2] else None
-        return prices, updated_at
+            value: tuple[dict[str, float], str | None] = ({}, None)
+        else:
+            prices = {str(row.values[0]): float(row.values[1]) for row in rs.rows}
+            updated_at = str(rs.rows[0].values[2]) if rs.rows[0].values[2] else None
+            value = (prices, updated_at)
+
+        ttl = max(0, int(getattr(settings, "catalog_price_cache_ttl_seconds", 300)))
+        with _CATALOG_CACHE_LOCK:
+            _CATALOG_CACHE_VALUE = value
+            _CATALOG_CACHE_EXPIRES_AT = time.monotonic() + ttl
+        return dict(value[0]), value[1]
 
     def list_active(self, category: Optional[str] = None) -> List[ProductOut]:
         if category:
@@ -86,4 +113,5 @@ class ProductService:
         )
         if not rs.rows:
             return None
+        invalidate_catalog_price_cache()
         return _row_to_product(rs.rows[0])

@@ -7,9 +7,9 @@ import { createInquiry } from '@/lib/api';
 import {
   BUSINESS_PROFILE,
   ENAMAD_VERIFY_URL,
-  SUPPORT_EMAIL,
   SUPPORT_HOURS_LABEL,
   SUPPORT_URL,
+  SUPPORT_USERNAME,
 } from '@/lib/constants';
 import { TelegramIcon } from '@/components/Icons';
 
@@ -65,7 +65,7 @@ export default function ContactPage() {
         <title>پشتیبانی و مشاوره | فلوکسو</title>
         <meta
           name="description"
-          content="گفت‌وگو با پشتیبانی رسمی فلوکسو در تلگرام، ایمیل یا ثبت درخواست مشاوره و سفارش ابزار ناموجود بدون نیاز به فیلترشکن."
+          content="گفت‌وگو با پشتیبانی رسمی فلوکسو در تلگرام، تماس تلفنی یا ثبت درخواست مشاوره و سفارش ابزار ناموجود بدون نیاز به فیلترشکن."
         />
       </Head>
       <NavigationBar />
@@ -81,7 +81,7 @@ export default function ContactPage() {
           <div>
             <span className="eyebrow">سریع‌ترین کانال ارتباطی</span>
             <h2 id="support-card-title">گفت‌وگو در تلگرام</h2>
-            <p>پاسخگویی {SUPPORT_HOURS_LABEL} · ایمیل رسمی: <a href={`mailto:${SUPPORT_EMAIL}`} className="support-email-link" dir="ltr">{SUPPORT_EMAIL}</a></p>
+            <p>پاسخگویی {SUPPORT_HOURS_LABEL} · پشتیبانی مستقیم در تلگرام (<a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="support-email-link" dir="ltr">@{SUPPORT_USERNAME}</a>)</p>
           </div>
           <a className="site-button" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">باز کردن تلگرام <span aria-hidden="true">↗</span></a>
         </section>
@@ -109,9 +109,9 @@ export default function ContactPage() {
               </strong>
             </div>
             <div className="about-identity-item">
-              <small>پست الکترونیکی رسمی</small>
+              <small>پشتیبانی رسمی تلگرام</small>
               <strong dir="ltr">
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link">{SUPPORT_EMAIL}</a>
+                <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="order-policy-link">@{SUPPORT_USERNAME} ↗</a>
               </strong>
             </div>
             <div className="about-identity-item">

@@ -30,6 +30,26 @@ class InquiryServiceTests(unittest.TestCase):
         ok = InquiryCreate(kind="request_tool", note="Perplexity Pro", customer_phone="09120001122")
         self.assertEqual(ok.note, "Perplexity Pro")
 
+    def test_order_requires_valid_activation_email(self) -> None:
+        for bad_email in (None, "", "   ", "not-an-email", "a@b", "test@domain..com", "تست@gmail.com"):
+            with self.subTest(email=bad_email):
+                with self.assertRaises(ValidationError):
+                    InquiryCreate(
+                        kind="order",
+                        product_slug="claude-pro",
+                        product_name="کلاد پرو",
+                        quoted_price=6069000.0,
+                        activation_email=bad_email,
+                    )
+        ok = InquiryCreate(
+            kind="order",
+            product_slug="claude-pro",
+            product_name="کلاد پرو",
+            quoted_price=6069000.0,
+            activation_email="  User@Gmail.COM ",
+        )
+        self.assertEqual(ok.activation_email, "user@gmail.com")
+
     def test_create_returns_public_record_without_sensitive_fields(self) -> None:
         fake_row = Row(
             values=(

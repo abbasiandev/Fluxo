@@ -94,7 +94,7 @@ class ZarinpalService:
             "mobile": clean_phone,
             "order_id": inquiry.tracking_code,
         }
-        cleaned_email = (payload.activation_email or "").strip()
+        cleaned_email = (payload.activation_email or "").strip().lower()
         if cleaned_email and _EMAIL_RE.fullmatch(cleaned_email):
             metadata["email"] = cleaned_email
 
@@ -177,8 +177,36 @@ class ZarinpalService:
             return {"ok": True, "code": str(tracking_code), "ref_id": str(existing_ref or "")}
 
         if (gateway_status or "").upper() != "OK":
-            execute("UPDATE payments SET status = 'cancelled' WHERE authority = ?", [clean_authority])
+            execute(
+                "UPDATE payments SET status = 'cancelled' WHERE authority = ? AND status = 'initiated'",
+                [clean_authority],
+            )
             return {"ok": False, "code": str(tracking_code), "reason": "cancelled"}
+
+        if current_status == "verifying":
+            return {"ok": False, "code": str(tracking_code), "reason": "in_progress"}
+
+        claim_rs = execute(
+            """
+            UPDATE payments
+            SET status = 'verifying'
+            WHERE authority = ? AND status = 'initiated'
+            RETURNING tracking_code
+            """,
+            [clean_authority],
+        )
+        if not claim_rs.rows:
+            fresh_rs = execute(
+                "SELECT status, ref_id FROM payments WHERE authority = ?",
+                [clean_authority],
+            )
+            if fresh_rs.rows:
+                fresh_status, fresh_ref = fresh_rs.rows[0].values
+                if fresh_status == "paid":
+                    return {"ok": True, "code": str(tracking_code), "ref_id": str(fresh_ref or "")}
+                if fresh_status == "verifying":
+                    return {"ok": False, "code": str(tracking_code), "reason": "in_progress"}
+            return {"ok": False, "code": str(tracking_code), "reason": "already_processed"}
 
         # Match exact IRR amount from DB (request.json sent amount_toman * 10 in IRR).
         verify_body = {
@@ -196,6 +224,10 @@ class ZarinpalService:
                 body = resp.json() if resp.content else {}
         except (httpx.HTTPError, ValueError):
             logger.exception("Payment verification HTTP failure for %s", tracking_code)
+            execute(
+                "UPDATE payments SET status = 'initiated' WHERE authority = ? AND status = 'verifying'",
+                [clean_authority],
+            )
             return {"ok": False, "code": str(tracking_code), "reason": "verify_error"}
 
         data = body.get("data") if isinstance(body, dict) else None
@@ -204,11 +236,12 @@ class ZarinpalService:
         if code in (100, 101):
             ref_id = str(data.get("ref_id") or "")
             card_pan = str(data.get("card_pan") or "") or None
-            execute(
+            finalized = execute(
                 """
                 UPDATE payments
                 SET status = 'paid', ref_id = ?, card_pan = ?, verified_at = datetime('now')
-                WHERE authority = ?
+                WHERE authority = ? AND status IN ('initiated', 'verifying')
+                RETURNING authority
                 """,
                 [ref_id, card_pan, clean_authority],
             )
@@ -216,7 +249,7 @@ class ZarinpalService:
                 "UPDATE preorders SET status = 'processing' WHERE tracking_code = ?",
                 [tracking_code],
             )
-            if coupon_code and code == 100:
+            if coupon_code and code == 100 and finalized.rows:
                 try:
                     CouponService().increment_usage(str(coupon_code))
                 except Exception:
@@ -224,5 +257,8 @@ class ZarinpalService:
             return {"ok": True, "code": str(tracking_code), "ref_id": ref_id}
 
         logger.error("Payment verify rejected: tracking=%s errors=%r data=%r", tracking_code, errors, data)
-        execute("UPDATE payments SET status = 'failed' WHERE authority = ?", [clean_authority])
+        execute(
+            "UPDATE payments SET status = 'failed' WHERE authority = ? AND status IN ('initiated', 'verifying')",
+            [clean_authority],
+        )
         return {"ok": False, "code": str(tracking_code), "reason": "verify_failed"}

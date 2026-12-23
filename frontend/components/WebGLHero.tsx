@@ -241,9 +241,9 @@ function OrbitalScene({ onStateChange }: { onStateChange: (state: SceneState) =>
     let usedIdleCallback = false;
     if (typeof window.requestIdleCallback === 'function') {
       usedIdleCallback = true;
-      idle = window.requestIdleCallback(start, { timeout: 700 });
+      idle = window.requestIdleCallback(start, { timeout: 1000 });
     } else {
-      idle = window.setTimeout(start, 260);
+      idle = window.setTimeout(start, 1000);
     }
     return () => {
       cancelled = true;

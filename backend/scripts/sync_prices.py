@@ -583,6 +583,12 @@ def write_database_overrides(matches: Sequence[ProductMatch]) -> None:
             """,
             [match.catalog.slug, match.source.price],
         )
+    try:
+        from app.services.product import invalidate_catalog_price_cache
+
+        invalidate_catalog_price_cache()
+    except Exception:
+        pass
 
 
 def _extract_latin_identifier(text: str) -> str:

@@ -1,7 +1,33 @@
 from datetime import datetime
+import re
 from typing import Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+_STRICT_EMAIL_RE = re.compile(
+    r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
+)
+
+
+def validate_activation_email(value: Optional[str], *, required: bool) -> Optional[str]:
+    if value is None:
+        if required:
+            raise ValueError("وارد کردن ایمیل فعال‌سازی معتبر الزامی است.")
+        return None
+    cleaned = value.strip().lower()
+    if not cleaned:
+        if required:
+            raise ValueError("وارد کردن ایمیل فعال‌سازی معتبر الزامی است.")
+        return None
+    if len(cleaned) > 160 or any(ch.isspace() for ch in cleaned) or ".." in cleaned:
+        raise ValueError("فرمت ایمیل فعال‌سازی معتبر نیست (مثال: name@gmail.com).")
+    if not cleaned.isascii() or not _STRICT_EMAIL_RE.fullmatch(cleaned):
+        raise ValueError("لطفاً یک ایمیل انگلیسی معتبر وارد کنید (مثال: name@gmail.com).")
+    domain = cleaned.split("@", 1)[1]
+    tld = domain.rsplit(".", 1)[-1]
+    if len(tld) < 2 or not tld.isalpha():
+        raise ValueError("دامنه ایمیل وارد شده معتبر نیست (مثال: name@gmail.com).")
+    return cleaned
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -131,6 +157,10 @@ class InquiryCreate(BaseModel):
                 self.note = coupon_note
             elif self.coupon_code not in self.note.upper():
                 self.note = f"{self.note} | {coupon_note}"[:600]
+        if self.kind == "order":
+            self.activation_email = validate_activation_email(self.activation_email, required=True)
+        elif self.activation_email is not None:
+            self.activation_email = validate_activation_email(self.activation_email, required=False)
         if self.kind in ("consult", "request_tool") and not (self.customer_phone or self.note):
             raise ValueError("لطفاً شماره تماس یا توضیحات درخواست را وارد کنید")
         return self
@@ -280,9 +310,14 @@ class PaymentRequestIn(BaseModel):
     product_name: str = Field(..., min_length=2, max_length=200)
     amount_toman: float = Field(..., gt=0)
     customer_phone: str = Field(..., min_length=10, max_length=40)
-    activation_email: Optional[str] = Field(default=None, max_length=160)
+    activation_email: str = Field(..., min_length=5, max_length=160)
     coupon_code: Optional[str] = Field(default=None, max_length=40)
     plan_label: Optional[str] = Field(default=None, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_payment_email(self):
+        self.activation_email = validate_activation_email(self.activation_email, required=True) or ""
+        return self
 
 
 class PaymentRequestOut(BaseModel):

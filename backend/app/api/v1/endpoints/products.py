@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from app.schemas.schemas import ProductOut
 from app.services.product import ProductService
+from app.services.usd_auto_refresh import maybe_trigger_usd_refresh
 
 router = APIRouter(prefix="/products", tags=["products"])
 
@@ -11,6 +12,7 @@ router = APIRouter(prefix="/products", tags=["products"])
 @router.get("/catalog-prices")
 def catalog_prices():
     prices, updated_at = ProductService().list_catalog_price_overrides()
+    maybe_trigger_usd_refresh(reason="visit")
     return {"prices": prices, "updated_at": updated_at}
 
 

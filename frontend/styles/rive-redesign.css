@@ -1704,26 +1704,89 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 
 /* === Enamad Compliance: Official Badge, About Identity, Article 33 Disclosures & Terms Checkbox === */
 .footer-enamad {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 146px;
+  min-height: 148px;
+}
+.footer-enamad-official {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .footer-enamad a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #ffffff;
   border-radius: 12px;
   padding: 6px;
+}
+.footer-enamad.is-loaded .footer-enamad-official a {
+  background: #ffffff;
+}
+.footer-enamad.is-loading .footer-enamad-official a {
+  background: var(--site-raised);
+  border: 1px solid var(--site-line);
+}
+.footer-enamad.is-fallback .footer-enamad-official {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 .footer-enamad img {
   display: block;
   width: 125px;
   height: 136px;
   object-fit: contain;
-  background: #ffffff;
+  background: transparent;
   border-radius: 8px;
+}
+.footer-enamad.is-loaded img {
+  background: #ffffff;
+}
+.footer-enamad-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 152px;
+  min-height: 148px;
+  padding: 14px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(244, 213, 72, 0.45);
+  background: var(--site-raised);
+  color: var(--site-ink);
+  text-decoration: none;
+  text-align: center;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.footer-enamad-fallback:hover {
+  border-color: var(--site-accent-text);
+  transform: translateY(-2px);
+}
+.footer-enamad-fallback svg {
+  width: 34px;
+  height: 34px;
+  color: var(--site-accent-text);
+}
+.footer-enamad-fallback strong {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--site-ink);
+}
+.footer-enamad-fallback span {
+  font-size: 11px;
+  color: var(--site-muted);
+}
+.footer-enamad-fallback small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--site-accent-text);
 }
 
 .about-identity-card,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { NavigationBar, Footer } from '@/components/Layout';
@@ -46,6 +46,8 @@ export default function AccountPage() {
   const [trackBusy, setTrackBusy] = useState(false);
   const [trackError, setTrackError] = useState('');
   const [trackResult, setTrackResult] = useState<InquiryRecord | null>(null);
+  const trackInFlightRef = useRef(false);
+  const trackReqIdRef = useRef(0);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hash === '#track') {
@@ -54,14 +56,21 @@ export default function AccountPage() {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setOrders([]);
+      setInquiries([]);
+      setDataLoading(false);
+      return;
+    }
     let cancelled = false;
     setDataLoading(true);
     Promise.allSettled([getOrders(), getMyInquiries()])
       .then(([ordersRes, inquiriesRes]) => {
         if (cancelled) return;
         if (ordersRes.status === 'fulfilled') setOrders(ordersRes.value);
+        else setOrders([]);
         if (inquiriesRes.status === 'fulfilled') setInquiries(inquiriesRes.value);
+        else setInquiries([]);
       })
       .finally(() => {
         if (!cancelled) setDataLoading(false);
@@ -69,10 +78,11 @@ export default function AccountPage() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user?.id, user?.phone_number]);
 
   const handleTrackSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (trackInFlightRef.current) return;
     setTrackError('');
     setTrackResult(null);
     const cleanCode = trackCode.trim();
@@ -80,14 +90,21 @@ export default function AccountPage() {
       setTrackError('لطفاً کد پیگیری (مثلاً FLX-ABC123) را وارد کنید.');
       return;
     }
+    const reqId = ++trackReqIdRef.current;
+    trackInFlightRef.current = true;
     setTrackBusy(true);
     try {
       const record = await trackInquiry(cleanCode, trackPhone.trim() || undefined);
-      setTrackResult(record);
+      if (reqId === trackReqIdRef.current) setTrackResult(record);
     } catch (err) {
-      setTrackError(err instanceof Error ? err.message : 'سفارشی با این مشخصات یافت نشد.');
+      if (reqId === trackReqIdRef.current) {
+        setTrackError(err instanceof Error ? err.message : 'سفارشی با این مشخصات یافت نشد.');
+      }
     } finally {
-      setTrackBusy(false);
+      if (reqId === trackReqIdRef.current) {
+        trackInFlightRef.current = false;
+        setTrackBusy(false);
+      }
     }
   };
 

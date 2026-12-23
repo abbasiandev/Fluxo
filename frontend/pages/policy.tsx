@@ -8,9 +8,9 @@ import {
   ENAMAD_VERIFY_URL,
   MAX_DELIVERY_SLA_LABEL,
   REFUND_WINDOW_LABEL,
-  SUPPORT_EMAIL,
   SUPPORT_HOURS_LABEL,
   SUPPORT_URL,
+  SUPPORT_USERNAME,
 } from '@/lib/constants';
 
 export default function PolicyPage() {
@@ -43,7 +43,7 @@ export default function PolicyPage() {
               <li>شناسه نماد اعتماد الکترونیکی: <a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" rel="noopener" className="order-policy-link" dir="ltr">{BUSINESS_PROFILE.enamadId} (استعلام رسمی ↗)</a></li>
               <li>تاریخ اعطا و اعتبار نماد: <strong>{BUSINESS_PROFILE.enamadIssuedAt} تا {BUSINESS_PROFILE.enamadValidUntil}</strong></li>
               <li>تلفن پشتیبانی: <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link" dir="ltr">{BUSINESS_PROFILE.phone}</a></li>
-              <li>پست الکترونیکی رسمی: <a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link" dir="ltr">{SUPPORT_EMAIL}</a> · ساعات پاسخگویی: <strong>{SUPPORT_HOURS_LABEL}</strong></li>
+              <li>پشتیبانی رسمی تلگرام: <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="order-policy-link" dir="ltr">@{SUPPORT_USERNAME} ↗</a> · ساعات پاسخگویی: <strong>{SUPPORT_HOURS_LABEL}</strong></li>
             </ul>
           </article>
 
@@ -64,7 +64,7 @@ export default function PolicyPage() {
             <h2>روش و زمان تحویل سفارش‌های دیجیتال</h2>
             <ul>
               <li>تمامی محصولات فلوکسو به‌صورت <strong>دیجیتال و الکترونیکی</strong> ارائه می‌شوند و ارسال فیزیکی ندارند.</li>
-              <li>سفارش‌های تاییدشده معمولاً ظرف <strong>{DELIVERY_TIME_LABEL}</strong> در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) فعال و تحویل داده می‌شوند. حداکثر زمان تحویل در شرایط خاص یا روزهای تعطیل <strong>{MAX_DELIVERY_SLA_LABEL}</strong> است.</li>
+              <li>سفارش‌های تاییدشده معمولاً <strong>{DELIVERY_TIME_LABEL}</strong> در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) فعال و تحویل داده می‌شوند. حداکثر زمان تحویل در شرایط خاص یا روزهای تعطیل <strong>{MAX_DELIVERY_SLA_LABEL}</strong> است.</li>
               <li>در اشتراک‌های «روی ایمیل شخصی»، فعال‌سازی پس از هماهنگی مستقیم با خریدار انجام می‌شود و در سرویس‌های «اکانت آماده»، مشخصات دسترسی اختصاصی برای خریدار ارسال می‌گردد.</li>
               <li>پس از ثبت هر سفارش یک <strong>کد پیگیری یکتا</strong> (`FLX-...`) صادر می‌شود که از صفحه <Link href="/account#track" className="order-policy-link">پیگیری سفارش</Link> قابل استعلام است.</li>
             </ul>
@@ -85,7 +85,7 @@ export default function PolicyPage() {
             <span>۰۵</span>
             <h2>ثبت و پیگیری شکایات و حل اختلاف</h2>
             <ul>
-              <li>در صورت وجود هرگونه ایراد، تاخیر، مغایرت یا شکایت، کد پیگیری سفارش و شرح موضوع را از طریق تلفن پشتیبانی (<a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link" dir="ltr">{BUSINESS_PROFILE.phone}</a>)، ایمیل رسمی (<a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link" dir="ltr">{SUPPORT_EMAIL}</a>) یا پشتیبانی رسمی تلگرام ارسال نمایید.</li>
+              <li>در صورت وجود هرگونه ایراد، تاخیر، مغایرت یا شکایت، کد پیگیری سفارش و شرح موضوع را از طریق تلفن پشتیبانی (<a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link" dir="ltr">{BUSINESS_PROFILE.phone}</a>) یا پشتیبانی رسمی تلگرام (<a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="order-policy-link" dir="ltr">@{SUPPORT_USERNAME} ↗</a>) ارسال نمایید.</li>
               <li>تمامی شکایات ثبت‌شده در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) و ظرف <strong>{COMPLAINT_SLA_LABEL}</strong> بررسی و نتیجه به‌صورت مکتوب اعلام می‌شود.</li>
               <li>کاربران همچنین می‌توانند از طریق لینک رسمی نماد اعتماد الکترونیکی (<a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" rel="noopener" className="order-policy-link" dir="ltr">شناسه {BUSINESS_PROFILE.enamadId}</a>) نسبت به استعلام و پیگیری اقدام کنند.</li>
             </ul>

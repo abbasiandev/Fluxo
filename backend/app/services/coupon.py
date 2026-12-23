@@ -117,11 +117,20 @@ class CouponService:
             message=f"کد تخفیف {coupon.code} با موفقیت اعمال شد.",
         )
 
-    def increment_usage(self, code: str) -> None:
+    def increment_usage(self, code: str) -> bool:
         clean = (code or "").strip().upper()
         if not clean:
-            return
-        execute("UPDATE coupons SET used_count = used_count + 1 WHERE code = ?", [clean])
+            return False
+        rs = execute(
+            """
+            UPDATE coupons
+            SET used_count = used_count + 1
+            WHERE code = ? AND (max_uses IS NULL OR used_count < max_uses)
+            RETURNING used_count
+            """,
+            [clean],
+        )
+        return bool(rs.rows)
 
     def create_or_update(self, payload: CouponCreate) -> CouponOut:
         rs = execute(

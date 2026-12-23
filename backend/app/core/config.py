@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     usd_to_toman_rate: int = 289000
     usd_rate_source_url: str = "https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl"
     usd_price_source_url: str = ""
+    usd_auto_check_interval_seconds: int = 900
+    usd_auto_refresh_min_delta_toman: int = 500
+    catalog_price_cache_ttl_seconds: int = 300
 
     # SMS.ir
     sms_ir_api_key: str = ""

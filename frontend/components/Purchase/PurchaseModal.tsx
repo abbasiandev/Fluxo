@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Product } from '@/data/products';
@@ -25,6 +25,22 @@ interface PurchaseModalProps {
 
 type OrderTab = 'telegram' | 'account';
 
+const STRICT_EMAIL_RE =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+
+function isValidActivationEmail(raw: string): boolean {
+  const cleaned = raw.trim();
+  if (!cleaned || cleaned.length > 160) return false;
+  if (/\s/.test(cleaned) || cleaned.includes('..')) return false;
+  if (/[^\x00-\x7F]/.test(cleaned)) return false;
+  if (!STRICT_EMAIL_RE.test(cleaned)) return false;
+  const parts = cleaned.split('@');
+  if (parts.length !== 2) return false;
+  const domainParts = parts[1].split('.');
+  const tld = domainParts[domainParts.length - 1] || '';
+  return tld.length >= 2 && /^[a-zA-Z]{2,}$/.test(tld);
+}
+
 /**
  * Frictionless Order Modal:
  * - Optional coupon validation with instant Toman price recalculation.
@@ -40,6 +56,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
   const [activeTab, setActiveTab] = useState<OrderTab>('telegram');
   const [phoneInput, setPhoneInput] = useState(user?.phone_number || '');
   const [emailInput, setEmailInput] = useState('');
+  const [emailTouched, setEmailTouched] = useState(false);
   const [couponInput, setCouponInput] = useState('');
   const [couponBusy, setCouponBusy] = useState(false);
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; finalAmount: number } | null>(null);
@@ -51,8 +68,13 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [formError, setFormError] = useState('');
   const [copied, setCopied] = useState(false);
+  const emailInputRef = useRef<HTMLInputElement>(null);
+  const submitInFlightRef = useRef(false);
+  const couponReqIdRef = useRef(0);
 
   const effectivePrice = appliedCoupon ? appliedCoupon.finalAmount : basePrice;
+  const emailValid = isValidActivationEmail(emailInput);
+  const emailInvalid = emailTouched && !emailValid;
 
   useEffect(() => {
     if (user?.phone_number && !phoneInput) setPhoneInput(user.phone_number);
@@ -93,10 +115,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
       setCouponMsg({ text: 'لطفاً کد تخفیف را وارد کنید.', ok: false });
       return;
     }
+    const reqId = ++couponReqIdRef.current;
     setCouponBusy(true);
     setCouponMsg(null);
     try {
       const res = await validateCoupon(code, basePrice);
+      if (reqId !== couponReqIdRef.current) return;
       if (res.valid) {
         setAppliedCoupon({
           code: res.code,
@@ -109,9 +133,10 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
         setCouponMsg({ text: res.message, ok: false });
       }
     } catch {
+      if (reqId !== couponReqIdRef.current) return;
       setCouponMsg({ text: 'بررسی کد تخفیف موقتاً ناموفق بود.', ok: false });
     } finally {
-      setCouponBusy(false);
+      if (reqId === couponReqIdRef.current) setCouponBusy(false);
     }
   };
 
@@ -127,6 +152,17 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
     return `${SUPPORT_URL}?text=${encodeURIComponent(lines.join('\n'))}`;
   };
 
+  const requireValidActivationEmail = (): string | null => {
+    setEmailTouched(true);
+    const cleaned = emailInput.trim().toLowerCase();
+    if (!isValidActivationEmail(cleaned)) {
+      setFormError('لطفاً یک ایمیل معتبر وارد کنید (مثلاً name@gmail.com) — وارد کردن ایمیل فعال‌سازی الزامی است.');
+      emailInputRef.current?.focus();
+      return null;
+    }
+    return cleaned;
+  };
+
   const requireTermsAccepted = () => {
     if (!termsAccepted) {
       setFormError('لطفاً پیش از ادامه، تیک تایید مطالعه قوانین خرید و شرایط بازگشت وجه را فعال کنید.');
@@ -136,13 +172,17 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
   };
 
   const handleOnlinePayment = async () => {
+    if (submitInFlightRef.current) return;
     setFormError('');
+    const validEmail = requireValidActivationEmail();
+    if (!validEmail) return;
     if (!requireTermsAccepted()) return;
     const cleanPhone = phoneInput.trim();
     if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
       setFormError('برای پرداخت آنلاین و دریافت کد پیگیری، لطفاً شماره موبایل معتبر وارد کنید.');
       return;
     }
+    submitInFlightRef.current = true;
     setSubmitting(true);
     try {
       const res = await requestOnlinePayment({
@@ -150,7 +190,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
         product_name: product.name,
         amount_toman: basePrice,
         customer_phone: cleanPhone,
-        activation_email: emailInput.trim() || undefined,
+        activation_email: validEmail,
         coupon_code: appliedCoupon?.code,
         plan_label: selectedPlan?.label,
       });
@@ -158,13 +198,18 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
       window.location.href = res.payment_url;
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'اتصال به درگاه پرداخت ناموفق بود.');
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   };
 
   const handleTelegramOrder = async () => {
+    if (submitInFlightRef.current) return;
     setFormError('');
+    const validEmail = requireValidActivationEmail();
+    if (!validEmail) return;
     if (!requireTermsAccepted()) return;
+    submitInFlightRef.current = true;
     setSubmitting(true);
     let generatedCode = trackingCode;
     if (!generatedCode) {
@@ -175,7 +220,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
           product_name: effectiveProductName,
           quoted_price: effectivePrice,
           customer_phone: phoneInput.trim() || undefined,
-          activation_email: emailInput.trim() || undefined,
+          activation_email: validEmail,
           coupon_code: appliedCoupon?.code,
           discount_toman: appliedCoupon?.discount,
           note: selectedPlan
@@ -188,18 +233,23 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
         /* Always let user reach Telegram even if backend call times out. */
       }
     }
+    submitInFlightRef.current = false;
     setSubmitting(false);
     window.open(buildTelegramUrl(generatedCode), '_blank', 'noopener,noreferrer');
   };
 
   const handleNoTelegramOrder = async () => {
+    if (submitInFlightRef.current) return;
     setFormError('');
+    const validEmail = requireValidActivationEmail();
+    if (!validEmail) return;
     if (!requireTermsAccepted()) return;
     const cleanPhone = phoneInput.trim();
     if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
       setFormError('برای هماهنگی پیامکی یا تماس، لطفاً شماره موبایل معتبر وارد کنید.');
       return;
     }
+    submitInFlightRef.current = true;
     setSubmitting(true);
     try {
       const record = await createInquiry({
@@ -208,7 +258,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
         product_name: effectiveProductName,
         quoted_price: effectivePrice,
         customer_phone: cleanPhone,
-        activation_email: emailInput.trim() || undefined,
+        activation_email: validEmail,
         coupon_code: appliedCoupon?.code,
         discount_toman: appliedCoupon?.discount,
         note: selectedPlan
@@ -220,6 +270,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'ثبت سفارش ناموفق بود. لطفاً دوباره تلاش کنید.');
     } finally {
+      submitInFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -375,14 +426,28 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                       />
                     </label>
                     <label>
-                      <span>ایمیل فعال‌سازی (اختیاری)</span>
+                      <span>ایمیل فعال‌سازی (الزامی *)</span>
                       <input
+                        ref={emailInputRef}
                         type="email"
                         dir="ltr"
+                        required
+                        autoComplete="email"
+                        aria-invalid={emailInvalid}
                         placeholder="you@gmail.com"
+                        className={emailInvalid ? 'is-invalid' : undefined}
                         value={emailInput}
-                        onChange={(event) => setEmailInput(event.target.value)}
+                        onBlur={() => setEmailTouched(true)}
+                        onChange={(event) => {
+                          setEmailInput(event.target.value);
+                          if (formError.includes('ایمیل')) setFormError('');
+                        }}
                       />
+                      {emailInvalid && (
+                        <small className="coupon-msg is-err">
+                          لطفاً یک ایمیل انگلیسی معتبر وارد کنید (مثال: name@gmail.com).
+                        </small>
+                      )}
                     </label>
                     <div className="coupon-row-wrap">
                       <span className="coupon-label">کد تخفیف (اختیاری)</span>
@@ -627,6 +692,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
           font-size: 14px;
         }
         .order-optional-fields input:focus { outline: none; border-color: var(--site-accent-text, #f4d548); }
+        .order-optional-fields input.is-invalid { border-color: rgba(239, 68, 68, 0.85); }
         .coupon-row-wrap { display: grid; gap: 5px; }
         .coupon-row { display: flex; gap: 8px; }
         .coupon-row input { flex: 1; min-width: 0; }

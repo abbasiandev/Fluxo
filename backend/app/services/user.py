@@ -86,14 +86,18 @@ class UserService:
         return rs.rows[0].values[0] if rs.rows else 0.0
 
     def deduct_wallet(self, telegram_id: int, amount: float) -> bool:
-        rs = execute("SELECT wallet FROM users WHERE telegram_id = ?", [telegram_id])
-        if not rs.rows or rs.rows[0].values[0] < amount:
+        if amount < 0:
             return False
-        execute(
-            "UPDATE users SET wallet = wallet - ? WHERE telegram_id = ?",
-            [amount, telegram_id],
+        rs = execute(
+            """
+            UPDATE users
+            SET wallet = wallet - ?
+            WHERE telegram_id = ? AND wallet >= ?
+            RETURNING wallet
+            """,
+            [amount, telegram_id, amount],
         )
-        return True
+        return bool(rs.rows)
 
     def credit_wallet(self, telegram_id: int, amount: float) -> None:
         execute(

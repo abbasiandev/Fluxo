@@ -8,7 +8,7 @@ import Catalog from '@/components/Products/Catalog';
 import SmartBundles from '@/components/Products/SmartBundles';
 import { ArticleGrid } from '@/components/Articles/ArticleGrid';
 import { products } from '@/data/products';
-import { SITE_URL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
+import { DELIVERY_TIME_LABEL, SITE_URL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
 import { loadLiveCatalog } from '@/lib/live-prices';
 
 const HOME_FAQS = [
@@ -18,7 +18,7 @@ const HOME_FAQS = [
   },
   {
     q: 'زمان تحویل و فعال‌سازی چقدر است؟',
-    a: 'پس از تایید سفارش در تلگرام، فعال‌سازی اکثر اکانت‌ها در کوتاه‌ترین زمان (معمولاً بین ۱۵ تا ۶۰ دقیقه در ساعات پاسخگویی) انجام می‌شود.',
+    a: `پس از تایید سفارش در تلگرام، فعال‌سازی اکثر اکانت‌ها در کوتاه‌ترین زمان (معمولاً ${DELIVERY_TIME_LABEL} در ساعات پاسخگویی) انجام می‌شود.`,
   },
   {
     q: 'آیا اکانت‌ها ضمانت و پشتیبانی دارند؟',
@@ -122,7 +122,7 @@ export default function HomePage() {
             <article className="simple-step-card">
               <span>۰۳</span>
               <h3>فعال‌سازی با ضمانت</h3>
-              <p>اکانت در کوتاه‌ترین زمان (۱۵ تا ۶۰ دقیقه) فعال می‌شود و در تمام طول دوره پشتیبانی همراه شماست.</p>
+              <p>اکانت در کوتاه‌ترین زمان ({DELIVERY_TIME_LABEL}) فعال می‌شود و در تمام طول دوره پشتیبانی همراه شماست.</p>
             </article>
           </div>
 

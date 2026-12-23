@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   ReactNode,
 } from "react";
@@ -45,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isTelegram, setIsTelegram] = useState(false);
+  const authEpochRef = useRef(0);
   const router = useRouter();
 
   const readSavedToken = () => {
@@ -105,15 +107,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
+        const restoreEpoch = authEpochRef.current;
         loginWithTelegram(initData)
         .then((res) => {
-          if (!mounted) return;
+          if (!mounted || authEpochRef.current !== restoreEpoch) return;
           saveToken(res.access_token);
           setUser(res.user);
         })
         .catch((e) => {
           console.error('Telegram login failed:', e);
-          if (mounted) setError(e.message);
+          if (mounted && authEpochRef.current === restoreEpoch) setError(e.message);
         })
         .finally(() => {
           clearTimeout(timeoutId);
@@ -121,13 +124,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
     } else if (savedToken) {
       // Desktop / Phone browser flow
+      const restoreEpoch = authEpochRef.current;
       getMe()
         .then((userData) => {
-          if (mounted && getToken() === savedToken) setUser(userData);
+          if (mounted && authEpochRef.current === restoreEpoch && getToken() === savedToken) {
+            setUser(userData);
+          }
         })
         .catch(() => {
-          // Do not clear a token issued by a completed login while this restore is in flight.
-          if (mounted && getToken() === savedToken) {
+          // Do not clear a token issued by a completed login or logout while this restore is in flight.
+          if (mounted && authEpochRef.current === restoreEpoch && getToken() === savedToken) {
             saveToken("");
             setUser(null);
           }
@@ -149,28 +155,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginWithPhone = async (phoneNumber: string, code: string): Promise<User> => {
+    const loginEpoch = ++authEpochRef.current;
     setError(null);
     try {
       const res = await verifyOtp(phoneNumber, code);
+      if (authEpochRef.current !== loginEpoch) {
+        return res.user;
+      }
       saveToken(res.access_token);
       setUser(res.user);
       return res.user;
     } catch (err: any) {
       const msg = err.message || "کد تایید وارد شده نادرست است.";
-      setError(msg);
+      if (authEpochRef.current === loginEpoch) setError(msg);
       throw err instanceof Error ? err : new Error(msg);
     }
   };
 
   const logout = async () => {
+    authEpochRef.current += 1;
+    saveToken("");
+    setUser(null);
     try {
       await apiLogout();
     } catch (e) {
       // Silent error
     } finally {
-      saveToken("");
-      setUser(null);
-      router.push("/login");
+      router.push("/account");
     }
   };
 

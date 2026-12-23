@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   BUSINESS_PROFILE,
@@ -5,7 +6,6 @@ import {
   ENAMAD_LOGO_URL,
   ENAMAD_VERIFY_URL,
   FOOTER_POPULAR_SLUGS,
-  SUPPORT_EMAIL,
   SUPPORT_HOURS_LABEL,
   SUPPORT_URL,
 } from '@/lib/constants';
@@ -20,6 +20,55 @@ const popularFooterItems = FOOTER_POPULAR_SLUGS.map((slug) =>
 const ENAMAD_OFFICIAL_HTML = `<a referrerpolicy="origin" target="_blank" rel="noopener" href="${ENAMAD_VERIFY_URL.replaceAll('&', '&amp;')}" aria-label="نماد اعتماد الکترونیکی فلوکسو"><img referrerpolicy="origin" src="${ENAMAD_LOGO_URL.replaceAll('&', '&amp;')}" alt="نماد اعتماد الکترونیکی" style="cursor:pointer" id="${ENAMAD_CODE}" code="${ENAMAD_CODE}" width="125" height="136"></a>`;
 
 export function Footer() {
+  const enamadRef = useRef<HTMLDivElement>(null);
+  const [enamadStatus, setEnamadStatus] = useState<'loading' | 'loaded' | 'fallback'>('loading');
+
+  useEffect(() => {
+    const img = enamadRef.current?.querySelector('img');
+    if (!img) {
+      setEnamadStatus('fallback');
+      return;
+    }
+
+    let settled = false;
+    const checkLoaded = () => {
+      if (settled) return;
+      if (img.naturalWidth > 20 && img.naturalHeight > 20) {
+        settled = true;
+        setEnamadStatus('loaded');
+      } else {
+        settled = true;
+        setEnamadStatus('fallback');
+      }
+    };
+
+    const handleLoad = () => checkLoaded();
+    const handleError = () => {
+      if (settled) return;
+      settled = true;
+      setEnamadStatus('fallback');
+    };
+
+    if (img.complete) {
+      checkLoaded();
+      return;
+    }
+
+    img.addEventListener('load', handleLoad);
+    img.addEventListener('error', handleError);
+    const timer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      setEnamadStatus(img.naturalWidth > 20 && img.naturalHeight > 20 ? 'loaded' : 'fallback');
+    }, 4000);
+
+    return () => {
+      img.removeEventListener('load', handleLoad);
+      img.removeEventListener('error', handleError);
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   return (
     <footer id="support" className="site-footer">
       <div className="site-container footer-grid footer-grid-4">
@@ -33,7 +82,6 @@ export function Footer() {
           </p>
           <ul className="footer-meta-list">
             <li>تلفن: <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} dir="ltr">{BUSINESS_PROFILE.phone}</a></li>
-            <li>ایمیل: <a href={`mailto:${SUPPORT_EMAIL}`} dir="ltr">{SUPPORT_EMAIL}</a></li>
             <li>پاسخگویی: <strong>{SUPPORT_HOURS_LABEL}</strong></li>
           </ul>
           <div className="footer-social">
@@ -68,10 +116,31 @@ export function Footer() {
 
         <div className="footer-support-column">
           <h2 className="footer-heading">نماد اعتماد الکترونیکی</h2>
-          <div
-            className="footer-enamad"
-            dangerouslySetInnerHTML={{ __html: ENAMAD_OFFICIAL_HTML }}
-          />
+          <div className={`footer-enamad is-${enamadStatus}`}>
+            <div
+              ref={enamadRef}
+              className="footer-enamad-official"
+              dangerouslySetInnerHTML={{ __html: ENAMAD_OFFICIAL_HTML }}
+            />
+            {enamadStatus === 'fallback' && (
+              <a
+                href={ENAMAD_VERIFY_URL}
+                referrerPolicy="origin"
+                target="_blank"
+                rel="noopener"
+                className="footer-enamad-fallback"
+                aria-label="مشاهده شناسنامه رسمی نماد اعتماد الکترونیکی فلوکسو"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <strong>نماد اعتماد الکترونیکی</strong>
+                <span dir="ltr">شناسه {BUSINESS_PROFILE.enamadId}</span>
+                <small>مشاهده شناسنامه ↗</small>
+              </a>
+            )}
+          </div>
           <p className="footer-trust-caption">
             شناسه اینماد: <strong dir="ltr">{BUSINESS_PROFILE.enamadId}</strong>
           </p>

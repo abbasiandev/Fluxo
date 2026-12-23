@@ -1,3 +1,4 @@
+import threading
 import time
 from collections import defaultdict, deque
 from urllib.parse import urlencode
@@ -20,21 +21,23 @@ router = APIRouter(prefix="/payments", tags=["payments"])
 
 _RATE_LIMIT_WINDOW_SECONDS = 600
 _RATE_LIMIT_MAX_REQUESTS = 15
+_RATE_LIMIT_LOCK = threading.Lock()
 _request_times: dict[str, deque[float]] = defaultdict(deque)
 
 
 def _check_rate_limit(client_ip: str) -> None:
     now = time.monotonic()
-    bucket = _request_times[client_ip]
-    cutoff = now - _RATE_LIMIT_WINDOW_SECONDS
-    while bucket and bucket[0] < cutoff:
-        bucket.popleft()
-    if len(bucket) >= _RATE_LIMIT_MAX_REQUESTS:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="تعداد تلاش‌های پرداخت زیاد است؛ لطفاً چند دقیقه دیگر تلاش کنید.",
-        )
-    bucket.append(now)
+    with _RATE_LIMIT_LOCK:
+        bucket = _request_times[client_ip]
+        cutoff = now - _RATE_LIMIT_WINDOW_SECONDS
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= _RATE_LIMIT_MAX_REQUESTS:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="تعداد تلاش‌های پرداخت زیاد است؛ لطفاً چند دقیقه دیگر تلاش کنید.",
+            )
+        bucket.append(now)
 
 
 @router.get("/config", response_model=PaymentConfigOut)

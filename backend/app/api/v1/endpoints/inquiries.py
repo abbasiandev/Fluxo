@@ -1,3 +1,4 @@
+import threading
 import time
 from collections import defaultdict, deque
 from typing import Optional
@@ -13,21 +14,23 @@ router = APIRouter(prefix="/inquiries", tags=["inquiries"])
 
 _RATE_LIMIT_WINDOW_SECONDS = 600
 _RATE_LIMIT_MAX_REQUESTS = 25
+_RATE_LIMIT_LOCK = threading.Lock()
 _submission_times: dict[str, deque[float]] = defaultdict(deque)
 
 
 def _check_rate_limit(client_ip: str) -> None:
     now = time.monotonic()
-    bucket = _submission_times[client_ip]
-    cutoff = now - _RATE_LIMIT_WINDOW_SECONDS
-    while bucket and bucket[0] < cutoff:
-        bucket.popleft()
-    if len(bucket) >= _RATE_LIMIT_MAX_REQUESTS:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="تعداد درخواست‌های شما زیاد است؛ لطفاً چند دقیقه دیگر تلاش کنید.",
-        )
-    bucket.append(now)
+    with _RATE_LIMIT_LOCK:
+        bucket = _submission_times[client_ip]
+        cutoff = now - _RATE_LIMIT_WINDOW_SECONDS
+        while bucket and bucket[0] < cutoff:
+            bucket.popleft()
+        if len(bucket) >= _RATE_LIMIT_MAX_REQUESTS:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="تعداد درخواست‌های شما زیاد است؛ لطفاً چند دقیقه دیگر تلاش کنید.",
+            )
+        bucket.append(now)
 
 
 @router.post("", response_model=InquiryOut, status_code=status.HTTP_201_CREATED)

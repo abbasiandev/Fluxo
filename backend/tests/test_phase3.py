@@ -3,6 +3,8 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
+from pydantic import ValidationError
+
 from app.core.config import settings
 from app.db.client import ResultSet, Row
 from app.schemas.schemas import AdminInquiryOut, PaymentRequestIn
@@ -40,6 +42,18 @@ class Phase3ServiceTests(unittest.TestCase):
         with patch("app.services.coupon.execute", return_value=ResultSet(rows=[exhausted])):
             self.assertFalse(CouponService().validate("FULL", 1_000_000).valid)
 
+    def test_payment_request_requires_valid_activation_email(self) -> None:
+        for bad_email in ("", "   ", "not-an-email", "a@b", "test@domain..com", "کاربر@gmail.com"):
+            with self.subTest(email=bad_email):
+                with self.assertRaises(ValidationError):
+                    PaymentRequestIn(
+                        product_slug="claude-pro",
+                        product_name="Claude Pro",
+                        amount_toman=6_000_000,
+                        customer_phone="09123456789",
+                        activation_email=bad_email,
+                    )
+
     def test_zarinpal_disabled_raises_503(self) -> None:
         with patch.object(settings, "zarinpal_merchant_id", ""):
             with self.assertRaises(HTTPException) as ctx:
@@ -49,13 +63,14 @@ class Phase3ServiceTests(unittest.TestCase):
                         product_name="Claude Pro",
                         amount_toman=6_000_000,
                         customer_phone="09123456789",
+                        activation_email="buyer@gmail.com",
                     )
                 )
         self.assertEqual(ctx.exception.status_code, 503)
 
     def test_zarinpal_request_and_verify_callback(self) -> None:
         inquiry_row = Row(
-            values=(1, "FLX-PAY123", "order", "claude-pro", "Claude Pro", 5_400_000.0, "09123456789", None, None, "pending", "2026-12-23")
+            values=(1, "FLX-PAY123", "order", "claude-pro", "Claude Pro", 5_400_000.0, "09123456789", "buyer@gmail.com", None, "pending", "2026-12-23")
         )
         coupon_row = Row(values=("WELCOME10", "percent", 10.0, None, 0.0, None, 0, None, 1, "2026-12-23"))
         with (
@@ -76,7 +91,7 @@ class Phase3ServiceTests(unittest.TestCase):
                     product_name="Claude Pro",
                     amount_toman=6_000_000,
                     customer_phone="09123456789",
-                    activation_email="not-an-email",
+                    activation_email="  Buyer@Gmail.COM ",
                     coupon_code="WELCOME10",
                 )
             )
@@ -86,7 +101,10 @@ class Phase3ServiceTests(unittest.TestCase):
         req_kwargs = mock_req_post.call_args.kwargs
         self.assertEqual(req_kwargs["json"]["currency"], "IRR")
         self.assertEqual(req_kwargs["json"]["amount"], 54_000_000)
-        self.assertEqual(req_kwargs["json"]["metadata"], {"mobile": "09123456789", "order_id": "FLX-PAY123"})
+        self.assertEqual(
+            req_kwargs["json"]["metadata"],
+            {"mobile": "09123456789", "order_id": "FLX-PAY123", "email": "buyer@gmail.com"},
+        )
         self.assertEqual(req_kwargs["headers"]["Accept"], "application/json")
 
         pay_row = Row(values=("FLX-PAY123", 5_400_000.0, "WELCOME10", "initiated", None))
