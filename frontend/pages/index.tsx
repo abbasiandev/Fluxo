@@ -1,12 +1,13 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { NavigationBar, Footer } from '@/components/Layout';
 import WebGLHero from '@/components/WebGLHero';
 import NeedFinder from '@/components/NeedFinder';
 import Catalog from '@/components/Products/Catalog';
 import { ArticleGrid } from '@/components/Articles/ArticleGrid';
 import { products } from '@/data/products';
+import { SITE_URL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
 import { loadLiveCatalog } from '@/lib/live-prices';
 
 const HOME_FAQS = [
@@ -32,12 +33,41 @@ const HOME_FAQS = [
   },
 ];
 
+const WEBSITE_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'فلوکسو | Fluxo',
+  url: `${SITE_URL}/`,
+  inLanguage: 'fa-IR',
+};
+
+const HOME_FAQ_LD = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: HOME_FAQS.map((item) => ({
+    '@type': 'Question',
+    name: item.q,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.a,
+    },
+  })),
+};
+
 export default function HomePage() {
   const [liveProducts, setLiveProducts] = useState(products);
 
   useEffect(() => {
     loadLiveCatalog(products).then(setLiveProducts).catch(() => undefined);
   }, []);
+
+  const featuredProducts = useMemo(
+    () =>
+      TOP_PRODUCT_SLUGS.map((slug) => liveProducts.find((item) => item.slug === slug)).filter(
+        (item): item is (typeof liveProducts)[number] => Boolean(item),
+      ),
+    [liveProducts],
+  );
 
   return (
     <div className="rive-home">
@@ -47,10 +77,18 @@ export default function HomePage() {
           name="description"
           content="نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی هوش مصنوعی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید."
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(WEBSITE_LD) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(HOME_FAQ_LD) }}
+        />
       </Head>
       <NavigationBar />
       <main id="main-content" tabIndex={-1}>
-        <WebGLHero />
+        <WebGLHero featuredProducts={featuredProducts} />
 
         <NeedFinder products={liveProducts} />
 
@@ -75,13 +113,13 @@ export default function HomePage() {
             </article>
             <article className="simple-step-card">
               <span>۰۲</span>
-              <h3>سفارش را در تلگرام ثبت کنید</h3>
-              <p>در صفحه محصول روی «انتخاب و ثبت سفارش» بزنید تا پیام آماده سفارش مستقیم به پشتیبانی فلوکسو باز شود.</p>
+              <h3>سفارش را ثبت کنید</h3>
+              <p>در صفحه محصول کد پیگیری اختصاصی بگیرید و سفارش را مستقیم در تلگرام یا بدون فیلترشکن ثبت کنید.</p>
             </article>
             <article className="simple-step-card">
               <span>۰۳</span>
               <h3>فعال‌سازی با ضمانت</h3>
-              <p>اکانت در کوتاه‌ترین زمان فعال می‌شود و در تمام طول دوره اشتراک پشتیبانی همراه شماست.</p>
+              <p>اکانت در کوتاه‌ترین زمان (۱۵ تا ۶۰ دقیقه) فعال می‌شود و در تمام طول دوره پشتیبانی همراه شماست.</p>
             </article>
           </div>
 
@@ -107,7 +145,12 @@ export default function HomePage() {
             <h2 id="guides-title">کمتر جست‌وجو کنید.<br /><span className="accent-text">بهتر انتخاب کنید.</span></h2>
             <p>راهنماها و مقایسه‌هایی برای فهمیدن تفاوت ابزارها قبل از خرید.</p>
           </div>
-          <ArticleGrid showFilters />
+          <ArticleGrid showFilters={false} limit={3} />
+          <div className="guides-more-link">
+            <Link href="/blog" className="site-button">
+              مشاهده همه راهنماها و مقایسه‌ها <span aria-hidden="true">←</span>
+            </Link>
+          </div>
         </section>
       </main>
       <Footer />

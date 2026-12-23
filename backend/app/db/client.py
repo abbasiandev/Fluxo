@@ -225,6 +225,25 @@ MIGRATIONS = [
     CREATE INDEX IF NOT EXISTS idx_otp_ip_created
         ON otp_challenges(client_ip, created_at DESC)
     """,
+    """
+    CREATE TABLE IF NOT EXISTS preorders (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        tracking_code    TEXT UNIQUE NOT NULL,
+        kind             TEXT NOT NULL DEFAULT 'order',
+        product_slug     TEXT,
+        product_name     TEXT,
+        quoted_price     REAL,
+        customer_phone   TEXT,
+        activation_email TEXT,
+        note             TEXT,
+        status           TEXT NOT NULL DEFAULT 'pending',
+        created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_preorders_phone_created
+        ON preorders(customer_phone, created_at DESC)
+    """,
 ]
 
 

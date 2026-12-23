@@ -1,9 +1,15 @@
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
+import { getProductDeliveryMeta } from '@/lib/product-meta';
 
 export const categoryLabels: Record<Product['category'], string> = {
-  ai: 'هوش مصنوعی', design: 'طراحی', devTools: 'برنامه‌نویسی', music: 'موسیقی', media: 'فیلم و سریال', productivity: 'بهره‌وری',
+  ai: 'هوش مصنوعی',
+  design: 'طراحی',
+  devTools: 'برنامه‌نویسی',
+  music: 'موسیقی',
+  media: 'فیلم و سریال',
+  productivity: 'بهره‌وری',
 };
 
 interface Product3DCardProps {
@@ -21,12 +27,37 @@ export function Product3DCard({
   compareDisabled = false,
   onToggleCompare,
 }: Product3DCardProps) {
-  const content = <>
-    <div className="catalog-card-top"><div className="catalog-logo"><img src={asset(product.brandLogoPath)} width="48" height="48" alt="" loading="lazy" /></div><span className="catalog-category">{categoryLabels[product.category]}</span>{product.hasDiscount && <span className="catalog-discount">تخفیف</span>}</div>
-    <div className="catalog-card-body"><span className="catalog-english" dir="ltr">{product.nameEn}</span><h3>{product.name}</h3><p>{product.description}</p></div>
-    <div className="catalog-card-price"><small>دسترسی {product.duration}</small><strong>{product.price.toLocaleString('fa-IR')} <span>تومان</span></strong></div>
-    <div className="catalog-card-bottom"><span>مشاهده مشخصات</span><span className="catalog-action">بررسی و انتخاب <span aria-hidden="true">↖</span></span></div>
-  </>;
+  const deliveryMeta = getProductDeliveryMeta(product);
+
+  const content = (
+    <>
+      <div className="catalog-card-top">
+        <div className="catalog-logo">
+          <img src={asset(product.brandLogoPath)} width="48" height="48" alt="" loading="lazy" />
+        </div>
+        <span className="catalog-category">{categoryLabels[product.category]}</span>
+        {product.popular && <span className="catalog-popular">پرفروش</span>}
+        {product.hasDiscount && <span className="catalog-discount">تخفیف</span>}
+      </div>
+      <div className="catalog-card-body">
+        <span className="catalog-english" dir="ltr">{product.nameEn}</span>
+        <h3>{product.name}</h3>
+        <p>{product.description}</p>
+        <div className="catalog-card-meta">
+          <span>{deliveryMeta.activationBadge}</span>
+          <span>تحویل {deliveryMeta.deliveryBadge}</span>
+        </div>
+      </div>
+      <div className="catalog-card-price">
+        <small>دسترسی {product.duration}</small>
+        <strong>{product.price.toLocaleString('fa-IR')} <span>تومان</span></strong>
+      </div>
+      <div className="catalog-card-bottom">
+        <span>مشاهده مشخصات</span>
+        <span className="catalog-action">بررسی و انتخاب <span aria-hidden="true">↖</span></span>
+      </div>
+    </>
+  );
 
   return (
     <article className={`catalog-card ${isCompared ? 'is-compared' : ''}`}>

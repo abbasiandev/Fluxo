@@ -1,18 +1,39 @@
 import type { AppProps } from "next/app";
 import Head from "next/head";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import { asset } from "@/lib/assets";
 import { AuthProvider } from "@/context/AuthContext";
+import { FloatingSupport } from "@/components/Layout/FloatingSupport";
+import { SITE_URL, SUPPORT_EMAIL, SUPPORT_URL } from "@/lib/constants";
 import "@/styles/globals.css";
 import "@/styles/rive-redesign.css";
 
-const WebGLRouteStage = dynamic(() => import("@/components/WebGLRouteStage"), { ssr: false });
+const ORGANIZATION_LD = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "فلوکسو | Fluxo",
+  alternateName: "Fluxo",
+  url: SITE_URL,
+  email: SUPPORT_EMAIL,
+  sameAs: [SUPPORT_URL],
+  contactPoint: [
+    {
+      "@type": "ContactPoint",
+      contactType: "customer support",
+      email: SUPPORT_EMAIL,
+      url: `${SITE_URL}/contact/`,
+      availableLanguage: ["fa", "en"],
+      areaServed: "IR",
+    },
+  ],
+};
 
 export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
-  const isHome = router.pathname === "/";
-  const hideWebGL = isHome || router.pathname === "/admin";
+  const rawPath = (router.asPath || "/").split("#")[0].split("?")[0];
+  const normalizedPath = rawPath === "/" ? "/" : `${rawPath.replace(/\/+$/, "")}/`;
+  const canonicalUrl = `${SITE_URL}${normalizedPath}`;
+  const showFloatingSupport = router.pathname !== "/admin";
 
   return (
     <>
@@ -21,42 +42,60 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        
-         <title>فلوکسو — انتخاب هوشمند اکانت AI، ساده، شفاف و مطمئن</title>
-         <meta name="description" content="نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی هوش مصنوعی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید." />
-         <meta name="keywords" content="خرید اکانت هوش مصنوعی, مقایسه اکانت AI, ChatGPT, Claude, Gemini, Cursor, Leonardo AI" />
-         <meta name="author" content="فلوکسو" />
-         <link rel="canonical" href="https://fluxo.ir/" />
-        
+
+        <title>فلوکسو — انتخاب هوشمند اکانت AI، ساده، شفاف و مطمئن</title>
+        <meta
+          name="description"
+          content="نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی هوش مصنوعی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید."
+        />
+        <meta
+          name="keywords"
+          content="خرید اکانت هوش مصنوعی, مقایسه اکانت AI, ChatGPT, Claude, Gemini, Cursor, Leonardo AI"
+        />
+        <meta name="author" content="فلوکسو" />
+        <link rel="canonical" href={canonicalUrl} key="canonical" />
+
         {/* Open Graph tags */}
-         <meta property="og:title" content="فلوکسو — انتخاب هوشمند اکانت AI، ساده، شفاف و مطمئن" />
-         <meta property="og:description" content="نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید." />
-        <meta property="og:type" content="website" />
-         <meta property="og:url" content="https://fluxo.ir/" />
+        <meta property="og:title" content="فلوکسو — انتخاب هوشمند اکانت AI، ساده، شفاف و مطمئن" key="og:title" />
+        <meta
+          property="og:description"
+          content="نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید."
+          key="og:description"
+        />
+        <meta property="og:type" content="website" key="og:type" />
+        <meta property="og:url" content={canonicalUrl} key="og:url" />
         <meta property="og:locale" content="fa_IR" />
-           <meta property="og:site_name" content="فلوکسو | Fluxo" />
-        
+        <meta property="og:site_name" content="فلوکسو | Fluxo" />
+
         {/* Twitter Card */}
         <meta name="twitter:card" content="summary_large_image" />
-         <meta name="twitter:title" content="فلوکسو — انتخاب هوشمند اکانت AI" />
-         <meta name="twitter:description" content="نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید." />
-        
+        <meta name="twitter:title" content="فلوکسو — انتخاب هوشمند اکانت AI" />
+        <meta
+          name="twitter:description"
+          content="نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید."
+        />
+
         {/* Theme Color for mobile browsers */}
         <meta name="theme-color" content="#070a0d" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#070a0d" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf9f5" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070a0d" />
-        
+
         {/* Favicon */}
-        <link rel="icon" type="image/svg+xml" href={asset('/favicon.svg')} />
+        <link rel="icon" type="image/svg+xml" href={asset("/favicon.svg")} />
+
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORGANIZATION_LD) }}
+        />
       </Head>
 
-       <a className="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
-       {!hideWebGL && <WebGLRouteStage />}
-       <AuthProvider>
-         <div className="route-content-layer">
-           <Component {...pageProps} />
-         </div>
-       </AuthProvider>
+      <a className="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
+      <AuthProvider>
+        <div className="route-content-layer">
+          <Component {...pageProps} />
+        </div>
+        {showFloatingSupport && <FloatingSupport />}
+      </AuthProvider>
     </>
   );
 }

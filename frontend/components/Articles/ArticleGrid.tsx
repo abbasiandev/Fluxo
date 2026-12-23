@@ -1,23 +1,23 @@
 import React, { useState } from 'react';
 import { ArticleCard } from './ArticleCard';
 import { articles, Article } from '@/data/articles';
-import { designSystem } from '@/styles/apple-design-system';
 
 interface ArticleGridProps {
   showFilters?: boolean;
+  limit?: number;
 }
 
 /**
  * Article Grid Component
- * Displays all articles with optional filtering
+ * Displays articles with optional category filtering and homepage limit.
  */
-export const ArticleGrid: React.FC<ArticleGridProps> = ({ showFilters = true }) => {
+export const ArticleGrid: React.FC<ArticleGridProps> = ({ showFilters = true, limit }) => {
   const [selectedCategory, setSelectedCategory] = useState<Article['category'] | 'all'>('all');
 
-  // Filter articles
   const filteredArticles = selectedCategory === 'all'
     ? articles
-    : articles.filter(article => article.category === selectedCategory);
+    : articles.filter((article) => article.category === selectedCategory);
+  const visibleArticles = typeof limit === 'number' ? filteredArticles.slice(0, limit) : filteredArticles;
 
   const categories: Array<{ value: Article['category'] | 'all'; label: string }> = [
     { value: 'all', label: 'همه' },
@@ -30,7 +30,6 @@ export const ArticleGrid: React.FC<ArticleGridProps> = ({ showFilters = true }) 
   return (
     <>
       <div className="article-grid-container">
-        {/* Category Filters */}
         {showFilters && (
           <div className="filters-container">
             <div className="category-filters" role="group" aria-label="دسته‌بندی مقالات">
@@ -49,15 +48,13 @@ export const ArticleGrid: React.FC<ArticleGridProps> = ({ showFilters = true }) 
           </div>
         )}
 
-        {/* Article Grid */}
         <div className="article-grid" id="article-grid">
-          {filteredArticles.map((article) => (
+          {visibleArticles.map((article) => (
             <ArticleCard key={article.id} article={article} />
           ))}
         </div>
 
-        {/* Empty State */}
-        {filteredArticles.length === 0 && (
+        {visibleArticles.length === 0 && (
           <div className="empty-state">
             <p>مقاله‌ای در این دسته‌بندی یافت نشد</p>
           </div>
@@ -77,61 +74,58 @@ export const ArticleGrid: React.FC<ArticleGridProps> = ({ showFilters = true }) 
 
         .category-filters {
           display: flex;
-          gap: 12px;
+          gap: 10px;
           flex-wrap: wrap;
-          padding: 8px;
-          background: ${designSystem.colors.surface.light};
-          border-radius: ${designSystem.borderRadius['2xl']};
-          box-shadow: ${designSystem.shadows.sm};
+          padding: 6px;
+          background: var(--site-surface, #111);
+          border: 1px solid var(--site-line, #292929);
+          border-radius: 99px;
         }
 
         .category-button {
           padding: 10px 20px;
           background: transparent;
           border: none;
-          border-radius: ${designSystem.borderRadius.xl};
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          font-weight: ${designSystem.typography.fontWeight.medium};
-          color: ${designSystem.colors.text.secondary};
+          border-radius: 99px;
+          font-family: var(--site-body);
+          font-size: 13px;
+          font-weight: 500;
+          color: var(--site-muted, #b0b0b8);
           cursor: pointer;
-          transition: all ${designSystem.animation.duration.fast} ${designSystem.animation.easing.default};
+          transition: background 0.2s, color 0.2s;
         }
 
         .category-button:hover {
-          background: ${designSystem.colors.neutral[100]};
-          color: ${designSystem.colors.text.primary};
+          background: var(--site-raised, #191919);
+          color: var(--site-ink, #f5f5f7);
         }
 
         .category-button.active {
-          background: ${designSystem.colors.primary.DEFAULT};
-          color: white;
-          box-shadow: ${designSystem.shadows.md};
+          background: var(--site-accent, #f4d548);
+          color: #171713;
+          font-weight: 700;
         }
 
         .article-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-          gap: 24px;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 22px;
           width: 100%;
         }
 
         .empty-state {
           text-align: center;
           padding: 60px 20px;
-          color: ${designSystem.colors.text.secondary};
-          font-family: ${designSystem.typography.fontFamily.persian};
+          color: var(--site-muted, #b0b0b8);
         }
 
-        /* Tablet */
         @media (max-width: 1024px) {
           .article-grid {
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
           }
         }
 
-        /* Mobile */
         @media (max-width: 768px) {
           .article-grid {
             grid-template-columns: 1fr;
@@ -142,6 +136,7 @@ export const ArticleGrid: React.FC<ArticleGridProps> = ({ showFilters = true }) 
             width: 100%;
             justify-content: flex-start;
             overflow-x: auto;
+            border-radius: 16px;
             -webkit-overflow-scrolling: touch;
             scrollbar-width: none;
           }
@@ -149,14 +144,8 @@ export const ArticleGrid: React.FC<ArticleGridProps> = ({ showFilters = true }) 
           .category-filters::-webkit-scrollbar {
             display: none;
           }
-
-          .filters-container {
-            margin-bottom: 24px;
-          }
         }
       `}</style>
     </>
   );
 };
-
-export default ArticleGrid;

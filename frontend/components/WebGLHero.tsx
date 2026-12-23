@@ -1,4 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Product } from '@/data/products';
+import { asset } from '@/lib/assets';
+import { DELIVERY_TIME_LABEL, ENAMAD_VERIFY_URL } from '@/lib/constants';
 
 type SceneState = { active: boolean; supported: boolean; ready: boolean };
 
@@ -60,7 +64,11 @@ function supportsWebGL() {
 
 function isLowPowerDevice() {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  return Boolean(connection?.saveData || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4));
+  return Boolean(
+    window.innerWidth < 768 ||
+      connection?.saveData ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4),
+  );
 }
 
 function OrbitalScene({ onStateChange }: { onStateChange: (state: SceneState) => void }) {
@@ -248,31 +256,70 @@ function OrbitalScene({ onStateChange }: { onStateChange: (state: SceneState) =>
   return <div ref={mountRef} className="flash-canvas" aria-hidden="true" />;
 }
 
-export default function WebGLHero() {
+export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?: Product[] }) {
   const [sceneState, setSceneState] = useState<SceneState>({ active: false, supported: true, ready: false });
   const handleStateChange = React.useCallback((state: SceneState) => setSceneState(state), []);
 
   return (
-      <section id="home" className={`flash-hero ${sceneState.supported && sceneState.ready ? 'webgl-ready' : 'webgl-fallback'}`} aria-labelledby="hero-title">
+    <section id="home" className={`flash-hero ${sceneState.supported && sceneState.ready ? 'webgl-ready' : 'webgl-fallback'}`} aria-labelledby="hero-title">
       <div className="flash-grid" aria-hidden="true" />
       <div className="flash-fallback" aria-hidden="true" />
       <OrbitalScene onStateChange={handleStateChange} />
       <div className="flash-hero-content">
-         <div className="flash-kicker"><span dir="ltr">FLUXO</span> / انتخاب هوشمند اکانت <span dir="ltr">AI</span></div>
-         <h1 id="hero-title">انتخاب هوشمند اکانت <span dir="ltr">AI</span>،<br/><span>ساده، شفاف و مطمئن.</span></h1>
-         <p>نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید.</p>
-         <div className="flash-actions hero-cta-group">
-           <a href="#need-finder" className="flash-button primary">شروع انتخاب سریع (۳۰ ثانیه) <span aria-hidden="true">↙</span></a>
-           <a href="#products" className="flash-button secondary">مشاهده همه اکانت‌ها</a>
+        <div className="flash-kicker"><span dir="ltr">FLUXO</span> / انتخاب هوشمند اکانت <span dir="ltr">AI</span></div>
+        <h1 id="hero-title">انتخاب هوشمند اکانت <span dir="ltr">AI</span>،<br /><span>ساده، شفاف و مطمئن.</span></h1>
+        <p>نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید.</p>
+        <div className="flash-actions hero-cta-group">
+          <a href="#need-finder" className="flash-button primary">شروع انتخاب سریع (۳۰ ثانیه) <span aria-hidden="true">↙</span></a>
+          <a href="#products" className="flash-button secondary">مشاهده همه اکانت‌ها</a>
         </div>
         <div className="hero-trust-strip" aria-label="مزیت‌های خرید از فلوکسو">
-          <span>قیمت‌گذاری شفاف بر پایه نرخ روز دلار</span>
-          <span>تحویل سریع روی ایمیل شخصی یا اکانت آماده</span>
-          <span>ضمانت فعال‌سازی و پشتیبانی تلگرام</span>
+          <a href={ENAMAD_VERIFY_URL} target="_blank" rel="noopener noreferrer" className="hero-trust-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            دارای اینماد رسمی <span aria-hidden="true">↗</span>
+          </a>
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
+            تحویل {DELIVERY_TIME_LABEL}
+          </span>
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M9 12l2 2 4-4" />
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+            ضمانت بازگشت وجه تا فعال‌سازی
+          </span>
+          <span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M4 17l5-5 4 4 7-8" />
+              <path d="M16 8h4v4" />
+            </svg>
+            نرخ شفاف روز دلار
+          </span>
         </div>
+        {featuredProducts.length > 0 && (
+          <div className="hero-quick-picks" aria-label="پرفروش‌ترین اکانت‌ها">
+            <span className="hero-quick-label">دسترسی سریع به پرفروش‌ها:</span>
+            <div className="hero-quick-list">
+              {featuredProducts.map((item) => (
+                <Link key={item.id} href={`/products/${item.slug}`} className="hero-quick-chip">
+                  <img src={asset(item.brandLogoPath)} width="22" height="22" alt="" />
+                  <strong dir="ltr">{item.nameEn}</strong>
+                  <span>{item.price.toLocaleString('fa-IR')} تومان</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
-       <div className="flash-corner top">FLUXO / ۰۱</div>
-        <div className="flash-corner bottom">جریان انتخاب را دنبال کنید <span aria-hidden="true">↓</span></div>
+      <div className="flash-corner top">FLUXO / ۰۱</div>
+      <div className="flash-corner bottom">جریان انتخاب را دنبال کنید <span aria-hidden="true">↓</span></div>
       <span className="sr-only">{sceneState.supported && sceneState.ready ? 'نمایش سه‌بعدی فعال است' : 'نمایش سه‌بعدی در دسترس نیست؛ پس‌زمینه جایگزین فعال است'}</span>
     </section>
   );

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { isAiProduct, Product } from '@/data/products';
+import { createInquiry } from '@/lib/api';
 import { asset } from '@/lib/assets';
+import { SUPPORT_URL } from '@/lib/constants';
 import Product3DCard, { categoryLabels } from './Product3DCard';
 
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
@@ -19,6 +21,11 @@ export default function Catalog({ products }: { products: Product[] }) {
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
   const [compareIds, setCompareIds] = useState<number[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [requestToolName, setRequestToolName] = useState('');
+  const [requestContact, setRequestContact] = useState('');
+  const [requestBusy, setRequestBusy] = useState(false);
+  const [requestDoneCode, setRequestDoneCode] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState('');
 
   const scopedProducts = useMemo(
     () => products.filter((product) => (scope === 'ai' ? isAiProduct(product) : !isAiProduct(product))),
@@ -31,7 +38,8 @@ export default function Catalog({ products }: { products: Product[] }) {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     const filtered = scopedProducts.filter(
       (product) =>
-        (category === 'all' || product.category === category) &&
+        (category === 'all' ||
+          (category === 'popular' ? Boolean(product.popular) : product.category === category)) &&
         `${product.name} ${product.nameEn} ${product.description}`.toLocaleLowerCase().includes(normalizedQuery),
     );
     if (sortBy === 'price-asc') {
@@ -73,6 +81,37 @@ export default function Catalog({ products }: { products: Product[] }) {
       if (current.length >= MAX_COMPARE) return current;
       return [...current, product.id];
     });
+  };
+
+  const handleRequestSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setRequestError('');
+    const tool = requestToolName.trim();
+    const contact = requestContact.trim();
+    if (!tool) {
+      setRequestError('لطفاً نام ابزار یا سرویس موردنظرتان را بنویسید.');
+      return;
+    }
+    if (!contact) {
+      setRequestError('لطفاً شماره موبایل یا آیدی تلگرام خود را وارد کنید.');
+      return;
+    }
+    setRequestBusy(true);
+    try {
+      const record = await createInquiry({
+        kind: 'request_tool',
+        product_name: tool,
+        customer_phone: contact,
+        note: `درخواست تهیه ابزار: ${tool} | راه تماس: ${contact}`,
+      });
+      setRequestDoneCode(record.tracking_code);
+      setRequestToolName('');
+      setRequestContact('');
+    } catch (err) {
+      setRequestError(err instanceof Error ? err.message : 'ثبت درخواست ناموفق بود. می‌توانید در تلگرام پیام دهید.');
+    } finally {
+      setRequestBusy(false);
+    }
   };
 
   return (
@@ -122,7 +161,11 @@ export default function Catalog({ products }: { products: Product[] }) {
       </div>
 
       <div className="catalog-filters" role="group" aria-label="دسته‌بندی محصولات">
-        {[['all', scope === 'ai' ? 'همه اکانت‌های AI' : 'همه سرویس‌ها'], ...visibleCategories].map(([value, label]) => (
+        {[
+          ['all', scope === 'ai' ? 'همه اکانت‌های AI' : 'همه سرویس‌ها'],
+          ...(scope === 'ai' ? [['popular', 'پرفروش‌ها']] : []),
+          ...visibleCategories,
+        ].map(([value, label]) => (
           <button type="button" key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>
             {label}
           </button>
@@ -144,11 +187,54 @@ export default function Catalog({ products }: { products: Product[] }) {
       {matches.length === 0 && (
         <div className="catalog-empty">
           <p>ابزاری با این مشخصات پیدا نشد.</p>
-          <button type="button" className="site-button" onClick={() => { setCategory('all'); setQuery(''); }}>
-            نمایش همه ابزارها
-          </button>
+          <div className="catalog-empty-actions">
+            <button type="button" className="site-button" onClick={() => { setCategory('all'); setQuery(''); }}>
+              نمایش همه ابزارها
+            </button>
+            <a href="#request-tool" className="text-link">درخواست تهیه این ابزار ←</a>
+          </div>
         </div>
       )}
+
+      <div id="request-tool" className="catalog-request-banner">
+        <div className="catalog-request-copy">
+          <span className="eyebrow">سفارش ابزار ناموجود</span>
+          <h3>ابزار موردنظرتان در لیست نیست؟</h3>
+          <p>نامش را بفرستید تا با نرخ شفاف روز دلار قیمت‌گذاری و برای شما تهیه کنیم.</p>
+        </div>
+        {requestDoneCode ? (
+          <div className="catalog-request-success" role="status">
+            <strong>درخواست شما ثبت شد ✓</strong>
+            <span>کد پیگیری: <b dir="ltr">{requestDoneCode}</b></span>
+            <p>در ساعات پاسخگویی (همه‌روزه ۹ تا ۲۳) با شما تماس می‌گیریم.</p>
+            <button type="button" className="compare-clear-btn" onClick={() => setRequestDoneCode(null)}>ثبت درخواست دیگر</button>
+          </div>
+        ) : (
+          <form className="catalog-request-form" onSubmit={handleRequestSubmit}>
+            <input
+              type="text"
+              placeholder="نام ابزار یا سایت (مثلاً Midjourney)"
+              aria-label="نام ابزار یا سایت"
+              value={requestToolName}
+              onChange={(event) => setRequestToolName(event.target.value)}
+            />
+            <input
+              type="text"
+              placeholder="شماره موبایل یا آیدی تلگرام"
+              aria-label="شماره موبایل یا آیدی تلگرام"
+              value={requestContact}
+              onChange={(event) => setRequestContact(event.target.value)}
+            />
+            <button type="submit" className="site-button" disabled={requestBusy}>
+              {requestBusy ? 'در حال ثبت...' : 'ارسال درخواست'}
+            </button>
+            {requestError && <p className="catalog-request-error">{requestError}</p>}
+            <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="catalog-request-tg">
+              یا ارسال مستقیم در تلگرام ↗
+            </a>
+          </form>
+        )}
+      </div>
 
       {comparedProducts.length > 0 && (
         <div className="compare-tray" role="region" aria-label="نوار مقایسه اکانت‌ها">

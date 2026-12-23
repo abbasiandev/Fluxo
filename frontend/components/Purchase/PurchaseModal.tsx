@@ -3,8 +3,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { PhoneAuth } from '@/components/Auth/PhoneAuth';
+import { createInquiry } from '@/lib/api';
 import { asset } from '@/lib/assets';
-import { SUPPORT_URL } from '@/lib/constants';
+import { DELIVERY_TIME_LABEL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
 
 interface PurchaseModalProps {
@@ -16,13 +17,24 @@ type OrderTab = 'telegram' | 'account';
 
 /**
  * Frictionless Order Modal:
- * - Primary path: Instant pre-filled Telegram order (zero dead-ends).
- * - Secondary path: Optional phone login for account tracking.
+ * - Saves a real pre-order tracking code (FLX-XXXXXX) in the backend before opening Telegram.
+ * - Offers a no-VPN callback/SMS option directly inside the modal.
+ * - Secondary tab supports optional phone OTP login for full order history.
  */
 export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }) => {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<OrderTab>('telegram');
-  const [registeredPhone, setRegisteredPhone] = useState(user?.phone_number || '');
+  const [phoneInput, setPhoneInput] = useState(user?.phone_number || '');
+  const [emailInput, setEmailInput] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [trackingCode, setTrackingCode] = useState<string | null>(null);
+  const [callbackSaved, setCallbackSaved] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (user?.phone_number && !phoneInput) setPhoneInput(user.phone_number);
+  }, [user?.phone_number, phoneInput]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -37,10 +49,77 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
     'اکانت اصلی / روی ایمیل شخصی یا آماده';
   const warrantySpec =
     product.specifications.find((spec) => spec.label === 'گارانتی')?.value ||
-    'ضمانت فعال‌سازی و پشتیبانی در طول دوره';
+    'ضمانت بازگشت وجه تا فعال‌سازی';
 
-  const orderMessage = `سلام، قصد خرید اشتراک «${product.name}» (${product.nameEn}) به مدت ${product.duration} با مبلغ ${product.price.toLocaleString('fa-IR')} تومان از فلوکسو را دارم.${registeredPhone ? `\nشماره پیگیری: ${registeredPhone}` : ''}`;
-  const telegramOrderUrl = `${SUPPORT_URL}?text=${encodeURIComponent(orderMessage)}`;
+  const buildTelegramUrl = (code: string | null) => {
+    const lines = [
+      `سلام، قصد خرید اشتراک «${product.name}» (${product.nameEn}) به مدت ${product.duration} با مبلغ ${product.price.toLocaleString('fa-IR')} تومان از فلوکسو را دارم.`,
+    ];
+    if (code) lines.push(`کد پیگیری: ${code}`);
+    if (phoneInput.trim()) lines.push(`شماره پیگیری: ${phoneInput.trim()}`);
+    if (emailInput.trim()) lines.push(`ایمیل فعال‌سازی: ${emailInput.trim()}`);
+    return `${SUPPORT_URL}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
+  const handleTelegramOrder = async () => {
+    setFormError('');
+    setSubmitting(true);
+    let generatedCode = trackingCode;
+    if (!generatedCode) {
+      try {
+        const record = await createInquiry({
+          kind: 'order',
+          product_slug: product.slug,
+          product_name: product.name,
+          quoted_price: product.price,
+          customer_phone: phoneInput.trim() || undefined,
+          activation_email: emailInput.trim() || undefined,
+          note: 'ثبت سفارش از مودال محصول (ادامه در تلگرام)',
+        });
+        generatedCode = record.tracking_code;
+        setTrackingCode(generatedCode);
+      } catch {
+        /* Always let user reach Telegram even if backend call times out. */
+      }
+    }
+    setSubmitting(false);
+    window.open(buildTelegramUrl(generatedCode), '_blank', 'noopener,noreferrer');
+  };
+
+  const handleNoTelegramOrder = async () => {
+    setFormError('');
+    const cleanPhone = phoneInput.trim();
+    if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
+      setFormError('برای هماهنگی پیامکی یا تماس، لطفاً شماره موبایل معتبر وارد کنید.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const record = await createInquiry({
+        kind: 'order',
+        product_slug: product.slug,
+        product_name: product.name,
+        quoted_price: product.price,
+        customer_phone: cleanPhone,
+        activation_email: emailInput.trim() || undefined,
+        note: 'هماهنگی بدون تلگرام (تماس / پیامک)',
+      });
+      setTrackingCode(record.tracking_code);
+      setCallbackSaved(true);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'ثبت سفارش ناموفق بود. لطفاً دوباره تلاش کنید.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCopyCode = () => {
+    if (!trackingCode) return;
+    navigator.clipboard?.writeText(trackingCode).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }).catch(() => undefined);
+  };
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" onClick={onClose}>
@@ -79,7 +158,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
             className={`order-tab-btn ${activeTab === 'telegram' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('telegram')}
           >
-            سفارش فوری در تلگرام
+            ثبت سریع سفارش
           </button>
           <button
             type="button"
@@ -88,7 +167,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
             className={`order-tab-btn ${activeTab === 'account' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('account')}
           >
-            ثبت شماره برای پیگیری
+            ورود با شماره موبایل
           </button>
         </div>
 
@@ -101,8 +180,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
                   <span>{activationSpec}</span>
                 </div>
                 <div className="summary-row">
-                  <span>مدت اعتبار</span>
-                  <span>{product.duration}</span>
+                  <span>زمان تحویل</span>
+                  <span>{DELIVERY_TIME_LABEL}</span>
                 </div>
                 <div className="summary-row">
                   <span>ضمانت</span>
@@ -114,42 +193,106 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
                 </div>
               </div>
 
-              {registeredPhone && (
-                <p className="order-phone-badge">
-                  شماره پیگیری ثبت‌شده: <span dir="ltr">{registeredPhone}</span>
-                </p>
+              {trackingCode && (
+                <div className="order-code-banner" role="status">
+                  <div>
+                    <small>{callbackSaved ? 'سفارش شما ثبت شد!' : 'کد پیگیری اختصاصی شما:'}</small>
+                    <strong dir="ltr">{trackingCode}</strong>
+                  </div>
+                  <button type="button" className="order-copy-btn" onClick={handleCopyCode}>
+                    {copied ? 'کپی شد ✓' : 'کپی کد'}
+                  </button>
+                </div>
               )}
 
-              <a
-                href={telegramOrderUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pay-button order-telegram-cta"
-              >
-                ثبت سفارش فوری در تلگرام <span aria-hidden="true">↗</span>
-              </a>
+              {callbackSaved ? (
+                <div className="order-callback-done">
+                  <p>
+                    تیم پشتیبانی فلوکسو در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) برای هماهنگی با شماره{' '}
+                    <span dir="ltr">{phoneInput}</span> تماس می‌گیرد.
+                  </p>
+                  <div className="order-callback-links">
+                    <Link href="/account#track" className="pay-button order-telegram-cta" onClick={onClose}>
+                      پیگیری وضعیت سفارش ←
+                    </Link>
+                    <a
+                      href={buildTelegramUrl(trackingCode)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="order-secondary-btn"
+                    >
+                      ادامه در تلگرام (اختیاری) ↗
+                    </a>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="order-optional-fields">
+                    <label>
+                      <span>شماره موبایل (برای کد پیگیری و هماهنگی)</span>
+                      <input
+                        type="tel"
+                        dir="ltr"
+                        placeholder="09123456789"
+                        value={phoneInput}
+                        onChange={(event) => setPhoneInput(event.target.value)}
+                      />
+                    </label>
+                    <label>
+                      <span>ایمیل فعال‌سازی (اختیاری)</span>
+                      <input
+                        type="email"
+                        dir="ltr"
+                        placeholder="you@gmail.com"
+                        value={emailInput}
+                        onChange={(event) => setEmailInput(event.target.value)}
+                      />
+                    </label>
+                  </div>
+
+                  {formError && <p className="order-error-msg">{formError}</p>}
+
+                  <button
+                    type="button"
+                    className="pay-button order-telegram-cta"
+                    disabled={submitting}
+                    onClick={handleTelegramOrder}
+                  >
+                    {submitting ? 'در حال ثبت کد پیگیری...' : 'ثبت سفارش و ادامه در تلگرام ↗'}
+                  </button>
+
+                  <button
+                    type="button"
+                    className="order-secondary-btn"
+                    disabled={submitting}
+                    onClick={handleNoTelegramOrder}
+                  >
+                    تلگرام ندارید؟ ثبت برای هماهنگی پیامکی / تماس
+                  </button>
+                </>
+              )}
 
               <p className="security-note">
-                با زدن دکمه بالا، پیام آماده سفارش شامل نام اکانت و قیمت دقیق باز می‌شود.{' '}
+                اطلاعات شما فقط برای فعال‌سازی و پیگیری سفارش استفاده می‌شود.{' '}
                 <Link href="/policy" className="order-policy-link">شرایط ضمانت و بازگشت وجه</Link>
               </p>
             </div>
           ) : (
             <div className="order-auth-pane">
               <p className="order-auth-intro">
-                ورود با شماره موبایل اختیاری است؛ برای ذخیره سابقه و پیگیری آسان‌تر سفارش می‌توانید شماره خود را تایید کنید.
+                ورود با شماره موبایل اختیاری است؛ برای ذخیره سابقه و پیگیری آسان‌تر تمام سفارش‌ها می‌توانید وارد شوید.
               </p>
-              {registeredPhone ? (
+              {user?.phone_number ? (
                 <div className="order-auth-done">
-                  <p>شماره موبایل شما (<span dir="ltr">{registeredPhone}</span>) ثبت شده است.</p>
+                  <p>شماره موبایل شما (<span dir="ltr">{user.phone_number}</span>) ثبت شده است.</p>
                   <button type="button" className="pay-button" onClick={() => setActiveTab('telegram')}>
-                    ادامه و ثبت سفارش در تلگرام
+                    ادامه ثبت سفارش
                   </button>
                 </div>
               ) : (
                 <PhoneAuth
                   onSuccess={(phone) => {
-                    setRegisteredPhone(phone);
+                    setPhoneInput(phone);
                     setActiveTab('telegram');
                   }}
                 />
@@ -182,6 +325,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
           max-height: 92vh;
           overflow-y: auto;
           box-shadow: 0 32px 80px rgba(0, 0, 0, 0.45);
+          direction: rtl;
         }
         .close-button {
           position: absolute;
@@ -199,151 +343,140 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
           cursor: pointer;
           z-index: 10;
         }
-        .modal-header {
-          padding: 22px 22px 18px;
-          border-bottom: 1px solid var(--site-line, #292929);
-        }
-        .product-info-small {
-          display: flex;
-          align-items: center;
-          gap: 14px;
-          padding-left: 44px;
-        }
-        .order-logo-wrap {
-          width: 54px;
-          height: 54px;
-          border-radius: 14px;
-          background: #fff;
-          display: grid;
-          place-items: center;
-          padding: 6px;
-          flex-shrink: 0;
-        }
-        .product-name {
-          font-size: 16px;
-          font-weight: 700;
-          color: var(--site-ink, #f5f5f7);
-          margin: 0 0 6px;
-          line-height: 1.6;
-        }
-        .product-price {
-          font-size: 13px;
-          color: var(--site-accent-text, #f4d548);
-          font-weight: 600;
-          margin: 0;
-        }
-        .order-tabs {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 8px;
-          padding: 14px 22px 0;
-        }
+        .modal-header { padding: 24px 24px 16px; border-bottom: 1px solid var(--site-line, #292929); }
+        .product-info-small { display: flex; align-items: center; gap: 14px; padding-left: 44px; }
+        .order-logo-wrap { background: #fff; border-radius: 12px; padding: 6px; display: flex; flex-shrink: 0; }
+        .product-name { margin: 0 0 4px; font-size: 16px; font-weight: 700; color: var(--site-ink, #f5f5f7); }
+        .product-price { margin: 0; font-size: 13px; color: var(--site-accent-text, #f4d548); }
+        .order-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--site-line, #292929); }
         .order-tab-btn {
-          min-height: 44px;
-          border-radius: 12px;
-          border: 1px solid var(--site-line, #292929);
+          padding: 13px 12px;
           background: transparent;
+          border: none;
+          border-bottom: 2px solid transparent;
           color: var(--site-muted, #b0b0b8);
           font-size: 13px;
           font-weight: 600;
           cursor: pointer;
         }
         .order-tab-btn.is-active {
+          color: var(--site-accent-text, #f4d548);
+          border-bottom-color: var(--site-accent-text, #f4d548);
           background: var(--site-raised, #191919);
-          color: var(--site-ink, #f5f5f7);
-          border-color: var(--site-accent-text, #f4d548);
         }
-        .modal-content {
-          padding: 20px 22px 24px;
-        }
-        .order-summary-pane {
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-        }
+        .modal-content { padding: 20px 24px 24px; }
         .payment-summary {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-          padding: 16px;
           background: var(--site-raised, #191919);
           border: 1px solid var(--site-line, #292929);
-          border-radius: 14px;
+          border-radius: 16px;
+          padding: 14px 16px;
+          margin-bottom: 14px;
         }
         .summary-row {
           display: flex;
           justify-content: space-between;
-          align-items: flex-start;
-          gap: 14px;
+          gap: 12px;
           font-size: 13px;
-          line-height: 1.7;
           color: var(--site-muted, #b0b0b8);
+          padding: 6px 0;
         }
-        .summary-row span:last-child {
-          color: var(--site-ink, #f5f5f7);
-          text-align: left;
-        }
+        .summary-row span:last-child { color: var(--site-ink, #f5f5f7); text-align: left; }
         .summary-row.total {
-          padding-top: 12px;
+          margin-top: 8px;
+          padding-top: 10px;
           border-top: 1px solid var(--site-line, #292929);
-          font-size: 16px;
-          font-weight: 700;
-        }
-        .summary-row.total span:last-child {
-          color: var(--site-accent-text, #f4d548);
-        }
-        .order-phone-badge {
-          margin: 0;
-          padding: 10px 14px;
-          border-radius: 10px;
-          background: rgba(16, 185, 129, 0.14);
-          border: 1px solid rgba(16, 185, 129, 0.35);
-          color: #6ee7b7;
-          font-size: 13px;
-          text-align: center;
-        }
-        .pay-button {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          gap: 10px;
-          width: 100%;
-          min-height: 52px;
-          padding: 14px 20px;
-          background: var(--site-accent, #f4d548);
-          color: #171713;
           font-size: 15px;
           font-weight: 700;
-          border: none;
+        }
+        .summary-row.total span:last-child { color: var(--site-accent-text, #f4d548); }
+        .order-code-banner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          padding: 12px 14px;
+          border-radius: 14px;
+          border: 1px solid var(--site-accent-text, #f4d548);
+          background: rgba(244, 213, 72, 0.08);
+          margin-bottom: 14px;
+        }
+        .order-code-banner small { display: block; font-size: 11px; color: var(--site-muted, #b0b0b8); margin-bottom: 2px; }
+        .order-code-banner strong { font-size: 17px; letter-spacing: 1px; color: var(--site-accent-text, #f4d548); }
+        .order-copy-btn {
+          padding: 7px 12px;
           border-radius: 99px;
-          text-decoration: none;
+          border: 1px solid var(--site-accent-text, #f4d548);
+          background: transparent;
+          color: var(--site-accent-text, #f4d548);
+          font-size: 12px;
+          font-weight: 600;
           cursor: pointer;
         }
-        .security-note {
-          margin: 0;
-          font-size: 12px;
-          line-height: 1.9;
-          text-align: center;
-          color: var(--site-muted, #b0b0b8);
-        }
-        .order-policy-link {
-          color: var(--site-accent-text, #f4d548);
-          text-decoration: underline;
-        }
-        .order-auth-intro {
-          margin: 0 0 16px;
-          font-size: 13px;
-          line-height: 1.9;
-          color: var(--site-muted, #b0b0b8);
-        }
-        .order-auth-done {
-          display: flex;
-          flex-direction: column;
-          gap: 14px;
-          text-align: center;
+        .order-optional-fields { display: grid; gap: 10px; margin-bottom: 14px; }
+        .order-optional-fields label { display: grid; gap: 5px; }
+        .order-optional-fields span { font-size: 12px; color: var(--site-muted, #b0b0b8); }
+        .order-optional-fields input {
+          width: 100%;
+          min-height: 44px;
+          padding: 10px 12px;
+          border-radius: 12px;
+          border: 1px solid var(--site-line, #292929);
+          background: var(--site-bg, #050505);
           color: var(--site-ink, #f5f5f7);
           font-size: 14px;
         }
+        .order-optional-fields input:focus { outline: none; border-color: var(--site-accent-text, #f4d548); }
+        .order-error-msg {
+          margin: 0 0 12px;
+          padding: 10px 12px;
+          border-radius: 10px;
+          background: rgba(239, 68, 68, 0.14);
+          border: 1px solid rgba(239, 68, 68, 0.4);
+          color: #fca5a5;
+          font-size: 12px;
+        }
+        .pay-button {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          min-height: 50px;
+          padding: 12px 20px;
+          border: none;
+          border-radius: 99px;
+          background: var(--site-accent, #f4d548);
+          color: #171713;
+          font-size: 14px;
+          font-weight: 700;
+          text-decoration: none;
+          cursor: pointer;
+        }
+        .pay-button:disabled { opacity: 0.65; cursor: not-allowed; }
+        .order-secondary-btn {
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-top: 10px;
+          min-height: 44px;
+          padding: 10px 16px;
+          border-radius: 99px;
+          border: 1px solid var(--site-line, #292929);
+          background: transparent;
+          color: var(--site-ink, #f5f5f7);
+          font-size: 13px;
+          font-weight: 600;
+          text-decoration: none;
+          cursor: pointer;
+        }
+        .order-secondary-btn:hover { border-color: var(--site-accent-text, #f4d548); }
+        .order-callback-done p { margin: 0 0 14px; font-size: 13px; line-height: 1.9; color: var(--site-ink, #f5f5f7); }
+        .order-callback-links { display: grid; gap: 8px; }
+        .security-note { margin: 14px 0 0; font-size: 12px; line-height: 1.9; color: var(--site-muted, #b0b0b8); text-align: center; }
+        .order-policy-link { color: var(--site-accent-text, #f4d548); text-decoration: underline; }
+        .order-auth-intro { margin: 0 0 14px; font-size: 13px; line-height: 1.9; color: var(--site-muted, #b0b0b8); }
+        .order-auth-done p { margin: 0 0 14px; font-size: 14px; color: var(--site-ink, #f5f5f7); }
       `}</style>
     </div>
   );

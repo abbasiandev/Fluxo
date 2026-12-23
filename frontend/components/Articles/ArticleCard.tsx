@@ -3,7 +3,6 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Article } from '@/data/articles';
 import { asset } from '@/lib/assets';
-import { designSystem } from '@/styles/apple-design-system';
 
 interface ArticleCardProps {
   article: Article;
@@ -65,18 +64,18 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
         .article-card {
           display: flex;
           flex-direction: column;
-          background: ${designSystem.colors.surface.light};
-          border-radius: ${designSystem.borderRadius['2xl']};
+          background: var(--site-surface, #111);
+          border: 1px solid var(--site-line, #292929);
+          border-radius: 20px;
           overflow: hidden;
           cursor: pointer;
-          transition: all ${designSystem.animation.duration.normal} ${designSystem.animation.easing.default};
-          box-shadow: ${designSystem.shadows.sm};
+          transition: transform 0.22s ease, border-color 0.22s ease;
           height: 100%;
         }
 
         .article-card:hover {
-          transform: translateY(-8px);
-          box-shadow: ${designSystem.shadows.xl};
+          transform: translateY(-4px);
+          border-color: var(--site-accent-text, #f4d548);
         }
 
         .article-image-container {
@@ -84,7 +83,7 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
           width: 100%;
           aspect-ratio: 16 / 9;
           overflow: hidden;
-          background: ${designSystem.colors.neutral[100]};
+          background: var(--site-raised, #191919);
         }
 
         .article-image-container :global(.article-image) {
@@ -92,11 +91,11 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
           height: 100%;
           display: block;
           object-fit: cover;
-          transition: transform ${designSystem.animation.duration.slow} ${designSystem.animation.easing.default};
+          transition: transform 0.35s ease;
         }
 
         .article-card:hover .article-image-container :global(.article-image) {
-          transform: scale(1.05);
+          transform: scale(1.04);
         }
 
         .category-badge {
@@ -104,14 +103,14 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
           top: 12px;
           right: 12px;
           padding: 6px 12px;
-          background: rgba(0, 0, 0, 0.75);
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
-          color: white;
-          font-size: ${designSystem.typography.fontSize.xs};
-          font-weight: ${designSystem.typography.fontWeight.semibold};
-          font-family: ${designSystem.typography.fontFamily.persian};
-          border-radius: ${designSystem.borderRadius.full};
+          background: rgba(5, 5, 5, 0.78);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+          color: #f5f5f7;
+          font-size: 11px;
+          font-weight: 600;
+          font-family: var(--site-body);
+          border-radius: 99px;
           z-index: 2;
         }
 
@@ -124,11 +123,11 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
         }
 
         .article-title {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.xl};
-          font-weight: ${designSystem.typography.fontWeight.bold};
-          color: ${designSystem.colors.text.primary};
-          line-height: ${designSystem.typography.lineHeight.snug};
+          font-family: var(--site-body);
+          font-size: 17px;
+          font-weight: 700;
+          color: var(--site-ink, #f5f5f7);
+          line-height: 1.55;
           margin: 0;
           display: -webkit-box;
           -webkit-line-clamp: 2;
@@ -137,10 +136,10 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
         }
 
         .article-excerpt {
-          font-family: ${designSystem.typography.fontFamily.persian};
-          font-size: ${designSystem.typography.fontSize.sm};
-          color: ${designSystem.colors.text.secondary};
-          line-height: ${designSystem.typography.lineHeight.relaxed};
+          font-family: var(--site-body);
+          font-size: 13px;
+          color: var(--site-muted, #b0b0b8);
+          line-height: 1.9;
           margin: 0;
           display: -webkit-box;
           -webkit-line-clamp: 3;
@@ -154,10 +153,10 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
           align-items: center;
           margin-top: auto;
           padding-top: 12px;
-          border-top: 1px solid ${designSystem.colors.neutral[200]};
-          font-size: ${designSystem.typography.fontSize.xs};
-          color: ${designSystem.colors.text.tertiary};
-          font-family: ${designSystem.typography.fontFamily.persian};
+          border-top: 1px solid var(--site-line, #292929);
+          font-size: 12px;
+          color: var(--site-muted, #b0b0b8);
+          font-family: var(--site-body);
         }
 
         .read-time {
@@ -167,13 +166,12 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
         }
 
         .read-time svg {
-          color: ${designSystem.colors.text.secondary};
+          color: var(--site-accent-text, #f4d548);
         }
 
-        /* Mobile adjustments */
         @media (max-width: 768px) {
           .article-title {
-            font-size: ${designSystem.typography.fontSize.lg};
+            font-size: 16px;
           }
 
           .article-content {

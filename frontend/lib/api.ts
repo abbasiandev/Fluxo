@@ -257,6 +257,27 @@ export async function getOrders() {
     return request<Order[]>("/api/v1/orders");
 }
 
+export async function createInquiry(payload: InquiryCreatePayload) {
+    return request<InquiryRecord>(
+        "/api/v1/inquiries",
+        {
+            method: "POST",
+            body: JSON.stringify(payload),
+        },
+        4500,
+    );
+}
+
+export async function trackInquiry(code: string, phone?: string) {
+    const params = new URLSearchParams({ code: code.trim() });
+    if (phone && phone.trim()) params.set("phone", phone.trim());
+    return request<InquiryRecord>(`/api/v1/inquiries/track?${params.toString()}`, {}, 6000);
+}
+
+export async function getMyInquiries() {
+    return request<InquiryRecord[]>("/api/v1/inquiries/mine", {}, 6000);
+}
+
 export async function getMe() {
     return request<User>("/api/v1/users/me");
 }
@@ -312,5 +333,28 @@ export interface Topup {
     amount: number;
     method: string;
     status: string;
+    created_at: string;
+}
+
+export type InquiryKind = "order" | "consult" | "request_tool";
+export type InquiryStatus = "pending" | "contacted" | "processing" | "completed" | "cancelled";
+
+export interface InquiryCreatePayload {
+    kind: InquiryKind;
+    product_slug?: string;
+    product_name?: string;
+    quoted_price?: number;
+    customer_phone?: string;
+    activation_email?: string;
+    note?: string;
+}
+
+export interface InquiryRecord {
+    tracking_code: string;
+    kind: InquiryKind;
+    product_slug: string | null;
+    product_name: string | null;
+    quoted_price: number | null;
+    status: InquiryStatus;
     created_at: string;
 }

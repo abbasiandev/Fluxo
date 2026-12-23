@@ -9,7 +9,14 @@ import { PurchaseModal } from '@/components/Purchase/PurchaseModal';
 import { ScrollReveal } from '@/components/Animations/ScrollReveal';
 import { products, Product, getProductBySlug } from '@/data/products';
 import { asset } from '@/lib/assets';
-import { SUPPORT_URL } from '@/lib/constants';
+import {
+  DELIVERY_TIME_LABEL,
+  ENAMAD_VERIFY_URL,
+  SITE_URL,
+  SUPPORT_HOURS_LABEL,
+  SUPPORT_URL,
+} from '@/lib/constants';
+import { getProductDeliveryMeta } from '@/lib/product-meta';
 import { designSystem } from '@/styles/apple-design-system';
 import { loadLiveCatalog } from '@/lib/live-prices';
 
@@ -44,12 +51,83 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
   }, [product]);
 
   const displayedProduct = liveProduct;
+  const deliveryMeta = useMemo(() => getProductDeliveryMeta(displayedProduct), [displayedProduct]);
   const quickConsultUrl = useMemo(
     () =>
       `${SUPPORT_URL}?text=${encodeURIComponent(
         `سلام، قبل از خرید اشتراک «${displayedProduct.name}» (${displayedProduct.nameEn}) یک سوال دارم.`,
       )}`,
     [displayedProduct.name, displayedProduct.nameEn],
+  );
+
+  const productFaqs = useMemo(
+    () => [
+      {
+        q: 'فعال‌سازی این اشتراک چطور انجام می‌شود؟',
+        a: `این اشتراک به‌صورت «${deliveryMeta.activationBadge}» ارائه می‌شود و در صورت نیاز به ایمیل شخصی، قبل از شروع فرآیند با شما هماهنگ می‌گردد.`,
+      },
+      {
+        q: 'مدت تحویل سفارش چقدر است؟',
+        a: `پس از ثبت و تایید سفارش، فعال‌سازی معمولاً بین ${DELIVERY_TIME_LABEL} در ساعات پاسخگویی (${SUPPORT_HOURS_LABEL}) انجام می‌شود.`,
+      },
+      {
+        q: 'اگر در طول دوره مشکلی پیش بیاید چه می‌شود؟',
+        a: 'تمامی اشتراک‌ها دارای ضمانت بازگشت وجه تا فعال‌سازی و پشتیبانی در طول دوره هستند. جزئیات کامل در صفحه قوانین و ضمانت قرار دارد.',
+      },
+    ],
+    [deliveryMeta.activationBadge],
+  );
+
+  const productStructuredData = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: `${displayedProduct.name} (${displayedProduct.nameEn})`,
+      description: displayedProduct.description,
+      image: `${SITE_URL}${displayedProduct.brandLogoPath}`,
+      brand: { '@type': 'Brand', name: displayedProduct.nameEn },
+      sku: displayedProduct.slug,
+      offers: {
+        '@type': 'Offer',
+        url: `${SITE_URL}/products/${displayedProduct.slug}/`,
+        priceCurrency: 'IRR',
+        price: Math.round(displayedProduct.price * 10),
+        availability: 'https://schema.org/InStock',
+        seller: { '@type': 'Organization', name: 'فلوکسو | Fluxo' },
+      },
+    }),
+    [displayedProduct],
+  );
+
+  const breadcrumbStructuredData = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'خانه', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'کاتالوگ اکانت‌ها', item: `${SITE_URL}/products/` },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: displayedProduct.name,
+          item: `${SITE_URL}/products/${displayedProduct.slug}/`,
+        },
+      ],
+    }),
+    [displayedProduct.name, displayedProduct.slug],
+  );
+
+  const faqStructuredData = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: productFaqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    }),
+    [productFaqs],
   );
 
   if (router.isFallback) {
@@ -63,11 +141,23 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
   return (
     <>
       <Head>
-         <title>{displayedProduct.name} - فلوکسو</title>
+        <title>{displayedProduct.name} - فلوکسو</title>
         <meta name="description" content={displayedProduct.description} />
-         <meta property="og:title" content={`${displayedProduct.name} - فلوکسو`} />
-        <meta property="og:description" content={displayedProduct.description} />
-        <meta property="og:image" content={asset(displayedProduct.brandLogoPath)} />
+        <meta property="og:title" content={`${displayedProduct.name} - فلوکسو`} key="og:title" />
+        <meta property="og:description" content={displayedProduct.description} key="og:description" />
+        <meta property="og:image" content={`${SITE_URL}${displayedProduct.brandLogoPath}`} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productStructuredData) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbStructuredData) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuredData) }}
+        />
       </Head>
 
       <NavigationBar />
@@ -136,11 +226,14 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                       )}
                       <div className="current-price">
                         <span className="price-amount">
-                           {displayedProduct.price.toLocaleString('fa-IR')}
+                          {displayedProduct.price.toLocaleString('fa-IR')}
                         </span>
                         <span className="price-currency">تومان</span>
-                         <span className="price-period">/ {displayedProduct.duration}</span>
+                        <span className="price-period">/ {displayedProduct.duration}</span>
                       </div>
+                      <p className="product-price-note">
+                        اکانت رسمی و قانونی — محاسبه‌شده با نرخ روز دلار (بدون ریسک مسدودی اکانت‌های اشتراکی یا غیرقانونی)
+                      </p>
                     </div>
 
                     {/* Purchase Actions */}
@@ -165,42 +258,58 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                     {/* Trust Indicators */}
                     <div className="trust-indicators">
                       <div className="trust-item">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                          <path
-                            d="M10 2L13 8L19 9L14.5 13.5L15.5 19L10 16L4.5 19L5.5 13.5L1 9L7 8L10 2Z"
-                            fill="currentColor"
-                          />
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                          <path d="M9 12l2 2 4-4" />
+                          <circle cx="12" cy="12" r="9" />
                         </svg>
-                         <span>جزئیات شفاف</span>
+                        <span>ضمانت بازگشت وجه تا فعال‌سازی</span>
                       </div>
                       <div className="trust-item">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                          <path
-                            d="M10 2C6 2 3 5 3 9C3 14 10 18 10 18C10 18 17 14 17 9C17 5 14 2 10 2Z"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                            fill="none"
-                          />
-                          <circle cx="10" cy="9" r="2" fill="currentColor" />
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 7v5l3 2" />
                         </svg>
-                         <span>مدت مشخص</span>
+                        <span>تحویل {DELIVERY_TIME_LABEL}</span>
                       </div>
-                      <div className="trust-item">
-                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                          <path
-                            d="M10 18C14.4183 18 18 14.4183 18 10C18 5.58172 14.4183 2 10 2C5.58172 2 2 5.58172 2 10C2 14.4183 5.58172 18 10 18Z"
-                            stroke="currentColor"
-                            strokeWidth="1.5"
-                          />
-                          <path d="M7 10L9 12L13 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                      <a
+                        href={ENAMAD_VERIFY_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="trust-item trust-item-link"
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                          <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
+                          <path d="m9 12 2 2 4-4" />
                         </svg>
-                         <span>پشتیبانی تلگرام</span>
-                      </div>
+                        <span>دارای اینماد رسمی ↗</span>
+                      </a>
                     </div>
                   </div>
                 </ScrollReveal>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Before You Buy Transparency Box */}
+        <section className="before-buy-section site-container" aria-labelledby="before-buy-title">
+          <h2 id="before-buy-title" className="specs-section-title">قبل از خرید بدانید</h2>
+          <div className="before-buy-grid">
+            <article className="before-buy-card">
+              <span>۰۱ · فعال‌سازی و حریم خصوصی</span>
+              <h3>{deliveryMeta.activationBadge}</h3>
+              <p>داده‌ها، پروژه‌ها و تاریخچه گفت‌وگوهای شما کاملاً شخصی می‌ماند و با هیچ کاربر دیگری مشترک نیست.</p>
+            </article>
+            <article className="before-buy-card">
+              <span>۰۲ · آی‌پی و دسترسی</span>
+              <h3>{deliveryMeta.needsVpn ? 'نیاز به آی‌پی غیرایرانی' : 'دسترسی آسان'}</h3>
+              <p>{deliveryMeta.vpnNote}</p>
+            </article>
+            <article className="before-buy-card">
+              <span>۰۳ · تمدید و پشتیبانی</span>
+              <h3>پشتیبانی {SUPPORT_HOURS_LABEL}</h3>
+              <p>در تمام طول دوره پشتیبانی همراه شماست و امکان تمدید روی همان اکانت پس از پایان دوره وجود دارد.</p>
+            </article>
           </div>
         </section>
 
@@ -251,16 +360,16 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
         <section className="how-it-works">
           <div className="how-container">
             <ScrollReveal direction="up">
-              <h2 className="how-title">نحوه خرید و دریافت</h2>
+              <h2 className="how-title">نحوه خرید و دریافت در ۳ قدم</h2>
             </ScrollReveal>
 
-            <div className="steps-grid">
+            <div className="steps-grid compact-three-steps">
               <ScrollReveal direction="up" delay={0}>
                 <div className="step-card">
                   <div className="step-number">1</div>
-                  <h3 className="step-title">بررسی مشخصات</h3>
+                  <h3 className="step-title">ثبت سفارش و دریافت کد پیگیری</h3>
                   <p className="step-description">
-                    قابلیت‌ها، مدت و نوع فعال‌سازی {displayedProduct.nameEn} را بررسی کنید
+                    دکمه ثبت سفارش را بزنید تا کد پیگیری اختصاصی ساخته شود و سفارش در تلگرام یا بدون فیلترشکن ثبت گردد.
                   </p>
                 </div>
               </ScrollReveal>
@@ -268,9 +377,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
               <ScrollReveal direction="up" delay={100}>
                 <div className="step-card">
                   <div className="step-number">2</div>
-                  <h3 className="step-title">ثبت سفارش در تلگرام</h3>
+                  <h3 className="step-title">فعال‌سازی سریع ({DELIVERY_TIME_LABEL})</h3>
                   <p className="step-description">
-                    پیام آماده سفارش شامل نام اکانت و قیمت شفاف را ارسال کنید
+                    پس از تایید سفارش، اشتراک {displayedProduct.nameEn} با هماهنگی کامل فعال می‌شود.
                   </p>
                 </div>
               </ScrollReveal>
@@ -278,19 +387,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
               <ScrollReveal direction="up" delay={200}>
                 <div className="step-card">
                   <div className="step-number">3</div>
-                  <h3 className="step-title">فعال‌سازی سریع</h3>
+                  <h3 className="step-title">ضمانت و پشتیبانی در طول دوره</h3>
                   <p className="step-description">
-                    سفارش معمولاً بین ۱۵ تا ۶۰ دقیقه در ساعات پاسخگویی فعال می‌شود
-                  </p>
-                </div>
-              </ScrollReveal>
-
-              <ScrollReveal direction="up" delay={300}>
-                <div className="step-card">
-                  <div className="step-number">4</div>
-                  <h3 className="step-title">ضمانت و پشتیبانی</h3>
-                  <p className="step-description">
-                    در تمام طول دوره اشتراک پشتیبانی فلوکسو همراه شماست
+                    همه‌روزه ۹ تا ۲۳ پشتیبانی فلوکسو برای پاسخگویی و تمدید همراه شماست.
                   </p>
                 </div>
               </ScrollReveal>
@@ -302,18 +401,12 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
         <section className="product-faq-section site-container" aria-labelledby="product-faq-title">
           <h2 id="product-faq-title" className="specs-section-title">سوالات متداول درباره {displayedProduct.nameEn}</h2>
           <div className="faq-list">
-            <details className="faq-item">
-              <summary>فعال‌سازی این اشتراک چطور انجام می‌شود؟</summary>
-              <p>نوع فعال‌سازی مطابق مشخصات بالا انجام می‌شود و در صورت نیاز به ایمیل شخصی، قبل از شروع فرآیند با شما هماهنگ می‌گردد.</p>
-            </details>
-            <details className="faq-item">
-              <summary>مدت تحویل سفارش چقدر است؟</summary>
-              <p>پس از تایید سفارش در تلگرام، فعال‌سازی در سریع‌ترین زمان (معمولاً ۱۵ تا ۶۰ دقیقه در ساعات پاسخگویی) انجام می‌شود.</p>
-            </details>
-            <details className="faq-item">
-              <summary>اگر در طول دوره مشکلی پیش بیاید چه می‌شود؟</summary>
-              <p>تمامی اشتراک‌ها دارای ضمانت فعال‌سازی و پشتیبانی در طول دوره هستند. جزئیات کامل در صفحه قوانین و ضمانت قرار دارد.</p>
-            </details>
+            {productFaqs.map((item) => (
+              <details key={item.q} className="faq-item">
+                <summary>{item.q}</summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
           </div>
         </section>
 
@@ -343,6 +436,21 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
       </main>
 
       <Footer />
+
+      {/* Sticky Mobile Purchase Bar */}
+      <div className="product-sticky-cta" dir="rtl">
+        <div className="product-sticky-info">
+          <span dir="ltr">{displayedProduct.nameEn}</span>
+          <strong>{displayedProduct.price.toLocaleString('fa-IR')} تومان</strong>
+        </div>
+        <button
+          type="button"
+          className="site-button product-sticky-btn"
+          onClick={() => setIsPurchaseModalOpen(true)}
+        >
+          انتخاب و ثبت سفارش
+        </button>
+      </div>
 
       {/* Purchase Modal */}
       {isPurchaseModalOpen && (

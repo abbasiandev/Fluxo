@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -98,3 +98,49 @@ class TopupOut(BaseModel):
     method: str
     status: str
     created_at: str
+
+
+InquiryKind = Literal["order", "consult", "request_tool"]
+InquiryStatus = Literal["pending", "contacted", "processing", "completed", "cancelled"]
+
+
+class InquiryCreate(BaseModel):
+    kind: InquiryKind = "order"
+    product_slug: Optional[str] = Field(default=None, max_length=120)
+    product_name: Optional[str] = Field(default=None, max_length=200)
+    quoted_price: Optional[float] = Field(default=None, ge=0)
+    customer_phone: Optional[str] = Field(default=None, max_length=40)
+    activation_email: Optional[str] = Field(default=None, max_length=160)
+    note: Optional[str] = Field(default=None, max_length=600)
+
+    @model_validator(mode="after")
+    def validate_inquiry(self):
+        for field in ("product_slug", "product_name", "customer_phone", "activation_email", "note"):
+            val = getattr(self, field)
+            if isinstance(val, str):
+                cleaned = val.strip()
+                setattr(self, field, cleaned or None)
+        if self.kind in ("consult", "request_tool") and not (self.customer_phone or self.note):
+            raise ValueError("لطفاً شماره تماس یا توضیحات درخواست را وارد کنید")
+        return self
+
+
+class InquiryOut(BaseModel):
+    tracking_code: str
+    kind: InquiryKind
+    product_slug: Optional[str] = None
+    product_name: Optional[str] = None
+    quoted_price: Optional[float] = None
+    status: InquiryStatus
+    created_at: str
+
+
+class AdminInquiryOut(InquiryOut):
+    id: int
+    customer_phone: Optional[str] = None
+    activation_email: Optional[str] = None
+    note: Optional[str] = None
+
+
+class InquiryStatusUpdate(BaseModel):
+    status: InquiryStatus

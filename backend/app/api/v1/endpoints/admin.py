@@ -5,7 +5,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import HTMLResponse
 
 from app.core.deps import verify_admin_key
-from app.schemas.schemas import ProductOut, ProductPriceUpdate
+from app.schemas.schemas import AdminInquiryOut, InquiryStatusUpdate, ProductOut, ProductPriceUpdate
+from app.services.inquiry import InquiryService
 from app.services.product import ProductService
 from app.core.config import settings
 
@@ -126,6 +127,16 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       <div id="sync-msg" class="msg hidden"></div>
     </div>
     <div id="products-list"></div>
+    <div class="card" style="margin-top:20px">
+      <div class="header" style="margin-bottom:12px">
+        <div>
+          <h2 style="margin:0;font-size:18px">پیش‌سفارش‌ها و درخواست‌های ابزار</h2>
+          <p class="muted" style="margin:4px 0 0">پیگیری سفارش‌های ثبت‌شده، مشاوره‌ها و درخواست ابزارهای ناموجود</p>
+        </div>
+        <button id="refresh-inquiries-btn" type="button" class="btn btn-ghost">بارگذاری مجدد</button>
+      </div>
+      <div id="inquiries-list"><p class="muted" style="margin:0">در حال بارگذاری...</p></div>
+    </div>
   </div>
 
   <script>
@@ -142,6 +153,20 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       var logoutBtn = document.getElementById("logout-btn");
       var syncMsg = document.getElementById("sync-msg");
       var listEl = document.getElementById("products-list");
+      var inquiriesEl = document.getElementById("inquiries-list");
+      var refreshInquiriesBtn = document.getElementById("refresh-inquiries-btn");
+      var STATUS_LABELS = {
+        pending: "در انتظار",
+        contacted: "تماس گرفته شده",
+        processing: "در حال فعال‌سازی",
+        completed: "تکمیل شده",
+        cancelled: "لغو شده"
+      };
+      var KIND_LABELS = {
+        order: "سفارش",
+        consult: "مشاوره",
+        request_tool: "درخواست ابزار"
+      };
 
       function readSaved() {
         try { return sessionStorage.getItem(STORAGE_KEY) || ""; } catch (e) { return ""; }
@@ -283,10 +308,93 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         }
       }
 
+      function bindInquiryRow(item) {
+        var row = document.createElement("div");
+        row.className = "row";
+
+        var info = document.createElement("div");
+        info.className = "row-info";
+        var title = document.createElement("div");
+        title.className = "row-title";
+        title.textContent = (KIND_LABELS[item.kind] || item.kind) + " · " + item.tracking_code + (item.product_name ? " — " + item.product_name : "");
+        var metaParts = [];
+        if (item.quoted_price) metaParts.push(formatPrice(item.quoted_price) + " تومان");
+        if (item.customer_phone) metaParts.push("موبایل: " + item.customer_phone);
+        if (item.activation_email) metaParts.push("ایمیل: " + item.activation_email);
+        if (item.note) metaParts.push("یادداشت: " + item.note);
+        if (item.created_at) metaParts.push(item.created_at);
+        var meta = document.createElement("div");
+        meta.className = "row-meta";
+        meta.textContent = metaParts.join(" | ");
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        var edit = document.createElement("div");
+        edit.className = "row-edit";
+        var select = document.createElement("select");
+        select.style.cssText = "padding:9px 10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:13px;";
+        var statusKeys = ["pending", "contacted", "processing", "completed", "cancelled"];
+        for (var j = 0; j < statusKeys.length; j++) {
+          var opt = document.createElement("option");
+          opt.value = statusKeys[j];
+          opt.textContent = STATUS_LABELS[statusKeys[j]];
+          if (item.status === statusKeys[j]) opt.selected = true;
+          select.appendChild(opt);
+        }
+        var statusSpan = document.createElement("span");
+        statusSpan.style.fontSize = "12px";
+
+        select.addEventListener("change", function () {
+          var nextStatus = select.value;
+          select.disabled = true;
+          statusSpan.textContent = "...";
+          apiFetch("/api/v1/admin/inquiries/" + encodeURIComponent(item.tracking_code), {
+            method: "PATCH",
+            body: JSON.stringify({ status: nextStatus })
+          }, 20000)
+            .then(function () {
+              statusSpan.style.color = "#6ee7b7";
+              statusSpan.textContent = "ذخیره شد";
+            })
+            .catch(function (err) {
+              statusSpan.style.color = "#fca5a5";
+              statusSpan.textContent = (err && err.message) || "خطا";
+            })
+            .finally(function () {
+              select.disabled = false;
+            });
+        });
+
+        edit.appendChild(select);
+        edit.appendChild(statusSpan);
+        row.appendChild(info);
+        row.appendChild(edit);
+        return row;
+      }
+
+      function loadInquiries() {
+        inquiriesEl.innerHTML = '<p class="muted" style="margin:0">در حال بارگذاری...</p>';
+        apiFetch("/api/v1/admin/inquiries", { method: "GET" }, 20000)
+          .then(function (rows) {
+            inquiriesEl.innerHTML = "";
+            if (!rows || !rows.length) {
+              inquiriesEl.innerHTML = '<p class="muted" style="margin:0">هنوز درخواستی ثبت نشده است.</p>';
+              return;
+            }
+            for (var i = 0; i < rows.length; i++) {
+              inquiriesEl.appendChild(bindInquiryRow(rows[i]));
+            }
+          })
+          .catch(function () {
+            inquiriesEl.innerHTML = '<p class="muted" style="margin:0;color:#fca5a5">خطا در دریافت لیست درخواست‌ها</p>';
+          });
+      }
+
       function openPanel(items) {
         loginView.className = "login-wrap card hidden";
         panelView.className = "wrap";
         renderProducts(items);
+        loadInquiries();
       }
 
       function closePanel() {
@@ -294,6 +402,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         writeSaved("");
         keyInput.value = "";
         listEl.innerHTML = "";
+        inquiriesEl.innerHTML = "";
         hide(syncMsg);
         hide(loginErr);
         panelView.className = "wrap hidden";
@@ -353,6 +462,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       });
 
       logoutBtn.addEventListener("click", closePanel);
+      if (refreshInquiriesBtn) refreshInquiriesBtn.addEventListener("click", loadInquiries);
 
       var saved = readSaved();
       if (saved) {
@@ -380,6 +490,19 @@ def admin_panel_page():
 @router.get("/products", response_model=list[ProductOut], dependencies=[Depends(verify_admin_key)])
 def list_all_products():
     return ProductService().list_all()
+
+
+@router.get("/inquiries", response_model=list[AdminInquiryOut], dependencies=[Depends(verify_admin_key)])
+def list_recent_inquiries():
+    return InquiryService().list_recent(limit=100)
+
+
+@router.patch("/inquiries/{tracking_code}", response_model=AdminInquiryOut, dependencies=[Depends(verify_admin_key)])
+def update_inquiry_status(tracking_code: str, body: InquiryStatusUpdate):
+    updated = InquiryService().update_status(tracking_code, body.status)
+    if not updated:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inquiry not found")
+    return updated
 
 
 @router.patch("/products/{product_id}", response_model=ProductOut, dependencies=[Depends(verify_admin_key)])
