@@ -3,7 +3,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { PhoneAuth } from '@/components/Auth/PhoneAuth';
-import { createInquiry } from '@/lib/api';
+import {
+  createInquiry,
+  getPaymentConfig,
+  requestOnlinePayment,
+  validateCoupon,
+} from '@/lib/api';
 import { asset } from '@/lib/assets';
 import { DELIVERY_TIME_LABEL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
@@ -22,27 +27,49 @@ type OrderTab = 'telegram' | 'account';
 
 /**
  * Frictionless Order Modal:
- * - Saves a real pre-order tracking code (FLX-XXXXXX) in the backend before opening Telegram.
- * - Offers a no-VPN callback/SMS option directly inside the modal.
- * - Secondary tab supports optional phone OTP login for full order history.
+ * - Optional coupon validation with instant Toman price recalculation.
+ * - Online Zarinpal checkout automatically activates when enabled on the server.
+ * - Always keeps instant pre-filled Telegram + no-VPN callback ordering live.
  */
 export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, selectedPlan }) => {
   const { user } = useAuth();
-  const effectivePrice = selectedPlan ? selectedPlan.price : product.price;
+  const basePrice = selectedPlan ? selectedPlan.price : product.price;
   const effectiveDuration = selectedPlan ? selectedPlan.durationLabel : product.duration;
   const effectiveProductName = selectedPlan ? `${product.name} — ${selectedPlan.label}` : product.name;
+
   const [activeTab, setActiveTab] = useState<OrderTab>('telegram');
   const [phoneInput, setPhoneInput] = useState(user?.phone_number || '');
   const [emailInput, setEmailInput] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; finalAmount: number } | null>(null);
+  const [couponMsg, setCouponMsg] = useState<{ text: string; ok: boolean } | null>(null);
+  const [onlineEnabled, setOnlineEnabled] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [trackingCode, setTrackingCode] = useState<string | null>(null);
   const [callbackSaved, setCallbackSaved] = useState(false);
   const [formError, setFormError] = useState('');
   const [copied, setCopied] = useState(false);
 
+  const effectivePrice = appliedCoupon ? appliedCoupon.finalAmount : basePrice;
+
   useEffect(() => {
     if (user?.phone_number && !phoneInput) setPhoneInput(user.phone_number);
   }, [user?.phone_number, phoneInput]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPaymentConfig()
+      .then((cfg) => {
+        if (!cancelled) setOnlineEnabled(Boolean(cfg.online_payment_enabled));
+      })
+      .catch(() => {
+        if (!cancelled) setOnlineEnabled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -59,15 +86,70 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
     product.specifications.find((spec) => spec.label === 'گارانتی')?.value ||
     'ضمانت بازگشت وجه تا فعال‌سازی';
 
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponMsg({ text: 'لطفاً کد تخفیف را وارد کنید.', ok: false });
+      return;
+    }
+    setCouponBusy(true);
+    setCouponMsg(null);
+    try {
+      const res = await validateCoupon(code, basePrice);
+      if (res.valid) {
+        setAppliedCoupon({
+          code: res.code,
+          discount: res.discount_toman,
+          finalAmount: res.final_amount,
+        });
+        setCouponMsg({ text: res.message, ok: true });
+      } else {
+        setAppliedCoupon(null);
+        setCouponMsg({ text: res.message, ok: false });
+      }
+    } catch {
+      setCouponMsg({ text: 'بررسی کد تخفیف موقتاً ناموفق بود.', ok: false });
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+
   const buildTelegramUrl = (code: string | null) => {
     const lines = [
       `سلام، قصد خرید اشتراک «${effectiveProductName}» (${product.nameEn}) به مدت ${effectiveDuration} با مبلغ ${effectivePrice.toLocaleString('fa-IR')} تومان از فلوکسو را دارم.`,
     ];
     if (selectedPlan) lines.push(`پلن انتخابی: ${selectedPlan.label}`);
+    if (appliedCoupon) lines.push(`کد تخفیف: ${appliedCoupon.code} (-${appliedCoupon.discount.toLocaleString('fa-IR')} تومان)`);
     if (code) lines.push(`کد پیگیری: ${code}`);
     if (phoneInput.trim()) lines.push(`شماره پیگیری: ${phoneInput.trim()}`);
     if (emailInput.trim()) lines.push(`ایمیل فعال‌سازی: ${emailInput.trim()}`);
     return `${SUPPORT_URL}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
+  const handleOnlinePayment = async () => {
+    setFormError('');
+    const cleanPhone = phoneInput.trim();
+    if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
+      setFormError('برای پرداخت آنلاین و دریافت کد پیگیری، لطفاً شماره موبایل معتبر وارد کنید.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await requestOnlinePayment({
+        product_slug: product.slug,
+        product_name: product.name,
+        amount_toman: basePrice,
+        customer_phone: cleanPhone,
+        activation_email: emailInput.trim() || undefined,
+        coupon_code: appliedCoupon?.code,
+        plan_label: selectedPlan?.label,
+      });
+      setTrackingCode(res.tracking_code);
+      window.location.href = res.payment_url;
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'اتصال به درگاه پرداخت ناموفق بود.');
+      setSubmitting(false);
+    }
   };
 
   const handleTelegramOrder = async () => {
@@ -83,6 +165,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
           quoted_price: effectivePrice,
           customer_phone: phoneInput.trim() || undefined,
           activation_email: emailInput.trim() || undefined,
+          coupon_code: appliedCoupon?.code,
+          discount_toman: appliedCoupon?.discount,
           note: selectedPlan
             ? `ثبت سفارش پلن ${selectedPlan.label} (ادامه در تلگرام)`
             : 'ثبت سفارش از مودال محصول (ادامه در تلگرام)',
@@ -113,6 +197,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
         quoted_price: effectivePrice,
         customer_phone: cleanPhone,
         activation_email: emailInput.trim() || undefined,
+        coupon_code: appliedCoupon?.code,
+        discount_toman: appliedCoupon?.discount,
         note: selectedPlan
           ? `هماهنگی بدون تلگرام — پلن ${selectedPlan.label}`
           : 'هماهنگی بدون تلگرام (تماس / پیامک)',
@@ -206,9 +292,20 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                     <span>{selectedPlan.label}</span>
                   </div>
                 )}
+                {appliedCoupon && (
+                  <div className="summary-row discount-row">
+                    <span>تخفیف ({appliedCoupon.code})</span>
+                    <span>−{appliedCoupon.discount.toLocaleString('fa-IR')} تومان</span>
+                  </div>
+                )}
                 <div className="summary-row total">
                   <span>مبلغ نهایی</span>
-                  <span>{effectivePrice.toLocaleString('fa-IR')} تومان</span>
+                  <span>
+                    {appliedCoupon && (
+                      <del className="summary-strike">{basePrice.toLocaleString('fa-IR')}</del>
+                    )}{' '}
+                    {effectivePrice.toLocaleString('fa-IR')} تومان
+                  </span>
                 </div>
               </div>
 
@@ -267,27 +364,74 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                         onChange={(event) => setEmailInput(event.target.value)}
                       />
                     </label>
+                    <div className="coupon-row-wrap">
+                      <span className="coupon-label">کد تخفیف (اختیاری)</span>
+                      <div className="coupon-row">
+                        <input
+                          type="text"
+                          dir="ltr"
+                          placeholder="WELCOME5"
+                          value={couponInput}
+                          onChange={(event) => setCouponInput(event.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="coupon-apply-btn"
+                          disabled={couponBusy}
+                          onClick={handleApplyCoupon}
+                        >
+                          {couponBusy ? '...' : 'اعمال'}
+                        </button>
+                      </div>
+                      {couponMsg && (
+                        <small className={`coupon-msg ${couponMsg.ok ? 'is-ok' : 'is-err'}`}>
+                          {couponMsg.text}
+                        </small>
+                      )}
+                    </div>
                   </div>
 
                   {formError && <p className="order-error-msg">{formError}</p>}
 
-                  <button
-                    type="button"
-                    className="pay-button order-telegram-cta"
-                    disabled={submitting}
-                    onClick={handleTelegramOrder}
-                  >
-                    {submitting ? 'در حال ثبت کد پیگیری...' : 'ثبت سفارش و ادامه در تلگرام ↗'}
-                  </button>
-
-                  <button
-                    type="button"
-                    className="order-secondary-btn"
-                    disabled={submitting}
-                    onClick={handleNoTelegramOrder}
-                  >
-                    تلگرام ندارید؟ ثبت برای هماهنگی پیامکی / تماس
-                  </button>
+                  {onlineEnabled ? (
+                    <>
+                      <button
+                        type="button"
+                        className="pay-button order-telegram-cta"
+                        disabled={submitting}
+                        onClick={handleOnlinePayment}
+                      >
+                        {submitting ? 'در حال انتقال به درگاه بانکی...' : 'پرداخت آنلاین امن (درگاه بانکی) ←'}
+                      </button>
+                      <button
+                        type="button"
+                        className="order-secondary-btn"
+                        disabled={submitting}
+                        onClick={handleTelegramOrder}
+                      >
+                        ثبت سفارش در تلگرام ↗
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="pay-button order-telegram-cta"
+                        disabled={submitting}
+                        onClick={handleTelegramOrder}
+                      >
+                        {submitting ? 'در حال ثبت کد پیگیری...' : 'ثبت سفارش و ادامه در تلگرام ↗'}
+                      </button>
+                      <button
+                        type="button"
+                        className="order-secondary-btn"
+                        disabled={submitting}
+                        onClick={handleNoTelegramOrder}
+                      >
+                        تلگرام ندارید؟ ثبت برای هماهنگی پیامکی / تماس
+                      </button>
+                    </>
+                  )}
                 </>
               )}
 
@@ -400,6 +544,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
           padding: 6px 0;
         }
         .summary-row span:last-child { color: var(--site-ink, #f5f5f7); text-align: left; }
+        .summary-row.discount-row span:last-child { color: #6ee7b7; font-weight: 700; }
+        .summary-strike { color: var(--site-muted, #b0b0b8); font-size: 12px; font-weight: 400; margin-left: 4px; }
         .summary-row.total {
           margin-top: 8px;
           padding-top: 10px;
@@ -433,7 +579,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
         }
         .order-optional-fields { display: grid; gap: 10px; margin-bottom: 14px; }
         .order-optional-fields label { display: grid; gap: 5px; }
-        .order-optional-fields span { font-size: 12px; color: var(--site-muted, #b0b0b8); }
+        .order-optional-fields label span, .coupon-label { font-size: 12px; color: var(--site-muted, #b0b0b8); }
         .order-optional-fields input {
           width: 100%;
           min-height: 44px;
@@ -445,6 +591,25 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
           font-size: 14px;
         }
         .order-optional-fields input:focus { outline: none; border-color: var(--site-accent-text, #f4d548); }
+        .coupon-row-wrap { display: grid; gap: 5px; }
+        .coupon-row { display: flex; gap: 8px; }
+        .coupon-row input { flex: 1; min-width: 0; }
+        .coupon-apply-btn {
+          min-width: 82px;
+          min-height: 44px;
+          padding: 8px 16px;
+          border-radius: 12px;
+          border: 1px solid var(--site-accent-text, #f4d548);
+          background: transparent;
+          color: var(--site-accent-text, #f4d548);
+          font-size: 13px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+        .coupon-apply-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .coupon-msg { font-size: 12px; }
+        .coupon-msg.is-ok { color: #6ee7b7; }
+        .coupon-msg.is-err { color: #fca5a5; }
         .order-error-msg {
           margin: 0 0 12px;
           padding: 10px 12px;

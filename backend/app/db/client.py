@@ -262,6 +262,57 @@ MIGRATIONS = [
     CREATE INDEX IF NOT EXISTS idx_reviews_slug_status
         ON product_reviews(product_slug, status, created_at DESC)
     """,
+    """
+    CREATE TABLE IF NOT EXISTS coupons (
+        code            TEXT PRIMARY KEY,
+        discount_type   TEXT NOT NULL DEFAULT 'percent',
+        discount_value  REAL NOT NULL,
+        max_discount    REAL,
+        min_order_toman REAL NOT NULL DEFAULT 0,
+        max_uses        INTEGER,
+        used_count      INTEGER NOT NULL DEFAULT 0,
+        expires_at      TEXT,
+        is_active       INTEGER NOT NULL DEFAULT 1,
+        created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS payments (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        tracking_code  TEXT NOT NULL,
+        authority      TEXT UNIQUE NOT NULL,
+        amount_toman   REAL NOT NULL,
+        coupon_code    TEXT,
+        discount_toman REAL NOT NULL DEFAULT 0,
+        status         TEXT NOT NULL DEFAULT 'initiated',
+        ref_id         TEXT,
+        card_pan       TEXT,
+        created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+        verified_at    TEXT
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_payments_tracking
+        ON payments(tracking_code)
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS renewal_reminders (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        tracking_code  TEXT UNIQUE NOT NULL,
+        product_slug   TEXT,
+        product_name   TEXT NOT NULL,
+        customer_phone TEXT NOT NULL,
+        duration_days  INTEGER NOT NULL DEFAULT 30,
+        activated_at   TEXT NOT NULL DEFAULT (datetime('now')),
+        expires_at     TEXT NOT NULL,
+        reminded_at    TEXT,
+        status         TEXT NOT NULL DEFAULT 'active'
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_renewals_due
+        ON renewal_reminders(status, reminded_at, expires_at)
+    """,
 ]
 
 

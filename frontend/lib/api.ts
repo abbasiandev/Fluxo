@@ -297,6 +297,32 @@ export async function submitProductReview(payload: ReviewCreatePayload) {
     );
 }
 
+export async function getPaymentConfig() {
+    return request<PaymentConfig>("/api/v1/payments/config", {}, 4000);
+}
+
+export async function validateCoupon(code: string, amount_toman: number) {
+    return request<CouponValidation>(
+        "/api/v1/payments/coupons/validate",
+        {
+            method: "POST",
+            body: JSON.stringify({ code, amount_toman }),
+        },
+        5000,
+    );
+}
+
+export async function requestOnlinePayment(payload: PaymentRequestPayload) {
+    return request<PaymentRequestResult>(
+        "/api/v1/payments/request",
+        {
+            method: "POST",
+            body: JSON.stringify(payload),
+        },
+        15000,
+    );
+}
+
 export async function getMe() {
     return request<User>("/api/v1/users/me");
 }
@@ -366,6 +392,8 @@ export interface InquiryCreatePayload {
     customer_phone?: string;
     activation_email?: string;
     note?: string;
+    coupon_code?: string;
+    discount_toman?: number;
 }
 
 export interface InquiryRecord {
@@ -402,4 +430,37 @@ export interface ReviewCreatePayload {
     rating: number;
     comment: string;
     tracking_code?: string;
+}
+
+export interface PaymentConfig {
+    online_payment_enabled: boolean;
+    provider: string;
+    sandbox: boolean;
+}
+
+export interface CouponValidation {
+    valid: boolean;
+    code: string;
+    discount_toman: number;
+    final_amount: number;
+    message: string;
+}
+
+export interface PaymentRequestPayload {
+    product_slug?: string;
+    product_name: string;
+    amount_toman: number;
+    customer_phone: string;
+    activation_email?: string;
+    coupon_code?: string;
+    plan_label?: string;
+}
+
+export interface PaymentRequestResult {
+    tracking_code: string;
+    authority: string;
+    payment_url: string;
+    original_amount: number;
+    discount_toman: number;
+    final_amount: number;
 }

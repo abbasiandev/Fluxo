@@ -1,20 +1,26 @@
 import logging
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import HTMLResponse
 
 from app.core.deps import verify_admin_key
 from app.schemas.schemas import (
     AdminInquiryOut,
     AdminReviewOut,
+    CouponCreate,
+    CouponOut,
     InquiryStatusUpdate,
     ProductOut,
     ProductPriceUpdate,
+    RenewalDispatchOut,
+    RenewalOut,
     ReviewModerationUpdate,
 )
+from app.services.coupon import CouponService
 from app.services.inquiry import InquiryService
 from app.services.product import ProductService
+from app.services.renewal import RenewalService
 from app.services.review import ReviewService
 from app.core.config import settings
 
@@ -155,6 +161,37 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       </div>
       <div id="reviews-list"><p class="muted" style="margin:0">در حال بارگذاری...</p></div>
     </div>
+    <div class="card" style="margin-top:20px">
+      <div class="header" style="margin-bottom:12px">
+        <div>
+          <h2 style="margin:0;font-size:18px">مدیریت کدهای تخفیف</h2>
+          <p class="muted" style="margin:4px 0 0">ساخت کد تخفیف درصدی یا ثابت برای کمپین‌ها و خرید اول</p>
+        </div>
+      </div>
+      <div class="row-edit" style="flex-wrap:wrap;margin-bottom:12px">
+        <input id="coupon-code" type="text" placeholder="کد (مثلاً WELCOME5)" style="width:160px;direction:ltr;text-align:left" />
+        <input id="coupon-percent" type="text" inputmode="numeric" placeholder="درصد (مثلاً 5)" style="width:120px;direction:ltr;text-align:left" />
+        <input id="coupon-max-disc" type="text" inputmode="numeric" placeholder="سقف تومان (اختیاری)" style="width:150px;direction:ltr;text-align:left" />
+        <input id="coupon-max-uses" type="text" inputmode="numeric" placeholder="حداکثر استفاده" style="width:130px;direction:ltr;text-align:left" />
+        <button id="create-coupon-btn" type="button" class="btn btn-save">ذخیره کد</button>
+      </div>
+      <div id="coupon-msg" class="msg hidden"></div>
+      <div id="coupons-list"><p class="muted" style="margin:0">در حال بارگذاری...</p></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="header" style="margin-bottom:12px">
+        <div>
+          <h2 style="margin:0;font-size:18px">یادآوری تمدید اشتراک‌ها</h2>
+          <p class="muted" style="margin:4px 0 0">ارسال خودکار پیامک یادآوری ۳ روز قبل از پایان دوره (همه‌روزه ساعت ۱۰ صبح)</p>
+        </div>
+        <div class="actions">
+          <button id="dry-renewals-btn" type="button" class="btn btn-ghost">بررسی سررسیدها (تست)</button>
+          <button id="send-renewals-btn" type="button" class="btn btn-sync" style="font-size:13px;padding:10px 14px">ارسال پیامک یادآوری</button>
+        </div>
+      </div>
+      <div id="renewals-msg" class="msg hidden"></div>
+      <div id="renewals-list"><p class="muted" style="margin:0">در حال بارگذاری...</p></div>
+    </div>
   </div>
 
   <script>
@@ -175,6 +212,17 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       var refreshInquiriesBtn = document.getElementById("refresh-inquiries-btn");
       var reviewsEl = document.getElementById("reviews-list");
       var refreshReviewsBtn = document.getElementById("refresh-reviews-btn");
+      var couponsEl = document.getElementById("coupons-list");
+      var couponMsg = document.getElementById("coupon-msg");
+      var createCouponBtn = document.getElementById("create-coupon-btn");
+      var couponCodeInput = document.getElementById("coupon-code");
+      var couponPercentInput = document.getElementById("coupon-percent");
+      var couponMaxDiscInput = document.getElementById("coupon-max-disc");
+      var couponMaxUsesInput = document.getElementById("coupon-max-uses");
+      var renewalsEl = document.getElementById("renewals-list");
+      var renewalsMsg = document.getElementById("renewals-msg");
+      var dryRenewalsBtn = document.getElementById("dry-renewals-btn");
+      var sendRenewalsBtn = document.getElementById("send-renewals-btn");
       var REVIEW_STATUS_LABELS = {
         pending: "در انتظار تایید",
         approved: "تایید شده",
@@ -522,12 +570,94 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           });
       }
 
+      function bindCouponRow(c) {
+        var row = document.createElement("div");
+        row.className = "row";
+        var info = document.createElement("div");
+        info.className = "row-info";
+        var title = document.createElement("div");
+        title.className = "row-title";
+        title.textContent = c.code + " — " + (c.discount_type === "percent" ? (c.discount_value + "٪") : (formatPrice(c.discount_value) + " تومان"));
+        var meta = document.createElement("div");
+        meta.className = "row-meta";
+        var parts = ["مصرف: " + c.used_count + (c.max_uses ? (" / " + c.max_uses) : "")];
+        if (c.max_discount) parts.push("سقف: " + formatPrice(c.max_discount) + " تومان");
+        meta.textContent = parts.join(" | ");
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-ghost";
+        delBtn.style.cssText = "padding:8px 12px;font-size:13px;color:#fca5a5;";
+        delBtn.textContent = "حذف";
+        delBtn.addEventListener("click", function () {
+          delBtn.disabled = true;
+          apiFetch("/api/v1/admin/coupons/" + encodeURIComponent(c.code), { method: "DELETE" }, 15000)
+            .then(function () { if (row.parentNode) row.parentNode.removeChild(row); })
+            .catch(function () { delBtn.disabled = false; });
+        });
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        return row;
+      }
+
+      function loadCoupons() {
+        couponsEl.innerHTML = '<p class="muted" style="margin:0">در حال بارگذاری...</p>';
+        apiFetch("/api/v1/admin/coupons", { method: "GET" }, 15000)
+          .then(function (rows) {
+            couponsEl.innerHTML = "";
+            if (!rows || !rows.length) {
+              couponsEl.innerHTML = '<p class="muted" style="margin:0">هنوز کد تخفیفی ثبت نشده است.</p>';
+              return;
+            }
+            for (var i = 0; i < rows.length; i++) couponsEl.appendChild(bindCouponRow(rows[i]));
+          })
+          .catch(function () {
+            couponsEl.innerHTML = '<p class="muted" style="margin:0;color:#fca5a5">خطا در دریافت کدهای تخفیف</p>';
+          });
+      }
+
+      function loadRenewals() {
+        renewalsEl.innerHTML = '<p class="muted" style="margin:0">در حال بارگذاری...</p>';
+        apiFetch("/api/v1/admin/renewals", { method: "GET" }, 15000)
+          .then(function (rows) {
+            renewalsEl.innerHTML = "";
+            if (!rows || !rows.length) {
+              renewalsEl.innerHTML = '<p class="muted" style="margin:0">هنوز اشتراک تکمیل‌شده‌ای برای یادآوری ثبت نشده است.</p>';
+              return;
+            }
+            for (var i = 0; i < rows.length; i++) {
+              var r = rows[i];
+              var row = document.createElement("div");
+              row.className = "row";
+              var info = document.createElement("div");
+              info.className = "row-info";
+              var title = document.createElement("div");
+              title.className = "row-title";
+              title.textContent = r.tracking_code + " — " + r.product_name;
+              var meta = document.createElement("div");
+              meta.className = "row-meta";
+              meta.textContent = "موبایل: " + r.customer_phone + " | انقضا: " + r.expires_at + (r.reminded_at ? " | یادآوری ارسال شده" : "");
+              info.appendChild(title);
+              info.appendChild(meta);
+              row.appendChild(info);
+              renewalsEl.appendChild(row);
+            }
+          })
+          .catch(function () {
+            renewalsEl.innerHTML = '<p class="muted" style="margin:0;color:#fca5a5">خطا در دریافت یادآوری‌ها</p>';
+          });
+      }
+
       function openPanel(items) {
         loginView.className = "login-wrap card hidden";
         panelView.className = "wrap";
         renderProducts(items);
         loadInquiries();
         loadReviews();
+        loadCoupons();
+        loadRenewals();
       }
 
       function closePanel() {
@@ -537,7 +667,11 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         listEl.innerHTML = "";
         inquiriesEl.innerHTML = "";
         reviewsEl.innerHTML = "";
+        couponsEl.innerHTML = "";
+        renewalsEl.innerHTML = "";
         hide(syncMsg);
+        hide(couponMsg);
+        hide(renewalsMsg);
         hide(loginErr);
         panelView.className = "wrap hidden";
         loginView.className = "login-wrap card";
@@ -598,6 +732,50 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       logoutBtn.addEventListener("click", closePanel);
       if (refreshInquiriesBtn) refreshInquiriesBtn.addEventListener("click", loadInquiries);
       if (refreshReviewsBtn) refreshReviewsBtn.addEventListener("click", loadReviews);
+      if (createCouponBtn) {
+        createCouponBtn.addEventListener("click", function () {
+          hide(couponMsg);
+          var code = (couponCodeInput.value || "").replace(/\\s+/g, "").toUpperCase();
+          var pct = Number((couponPercentInput.value || "").replace(/[^\\d.]/g, ""));
+          var maxDisc = Number((couponMaxDiscInput.value || "").replace(/[^\\d]/g, ""));
+          var maxUses = Number((couponMaxUsesInput.value || "").replace(/[^\\d]/g, ""));
+          if (!code || !pct) {
+            showErr(couponMsg, "کد تخفیف و درصد تخفیف الزامی است.");
+            return;
+          }
+          var body = { code: code, discount_type: "percent", discount_value: pct, is_active: true };
+          if (maxDisc > 0) body.max_discount = maxDisc;
+          if (maxUses > 0) body.max_uses = maxUses;
+          createCouponBtn.disabled = true;
+          apiFetch("/api/v1/admin/coupons", { method: "POST", body: JSON.stringify(body) }, 15000)
+            .then(function () {
+              couponCodeInput.value = "";
+              couponPercentInput.value = "";
+              couponMaxDiscInput.value = "";
+              couponMaxUsesInput.value = "";
+              showOk(couponMsg, "کد تخفیف " + code + " ذخیره شد.");
+              loadCoupons();
+            })
+            .catch(function (err) {
+              showErr(couponMsg, (err && err.message) || "خطا در ذخیره کد تخفیف");
+            })
+            .finally(function () { createCouponBtn.disabled = false; });
+        });
+      }
+      function runRenewalsDispatch(isDry) {
+        hide(renewalsMsg);
+        apiFetch("/api/v1/admin/renewals/dispatch?dry_run=" + (isDry ? "true" : "false"), { method: "POST" }, 60000)
+          .then(function (res) {
+            var extra = res.skipped_reason ? (" (" + res.skipped_reason + ")") : "";
+            showOk(renewalsMsg, "سررسید ۳ روز آینده: " + res.due_count + " مورد | ارسال شده: " + res.sent_count + extra);
+            if (!isDry) loadRenewals();
+          })
+          .catch(function (err) {
+            showErr(renewalsMsg, (err && err.message) || "خطا در بررسی یادآوری‌ها");
+          });
+      }
+      if (dryRenewalsBtn) dryRenewalsBtn.addEventListener("click", function () { runRenewalsDispatch(true); });
+      if (sendRenewalsBtn) sendRenewalsBtn.addEventListener("click", function () { runRenewalsDispatch(false); });
 
       var saved = readSaved();
       if (saved) {
@@ -637,7 +815,39 @@ def update_inquiry_status(tracking_code: str, body: InquiryStatusUpdate):
     updated = InquiryService().update_status(tracking_code, body.status)
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inquiry not found")
+    if body.status == "completed":
+        try:
+            RenewalService().schedule_from_inquiry(updated)
+        except Exception:
+            logger.exception("Failed to schedule renewal reminder for %s", tracking_code)
     return updated
+
+
+@router.get("/coupons", response_model=list[CouponOut], dependencies=[Depends(verify_admin_key)])
+def list_coupons():
+    return CouponService().list_all()
+
+
+@router.post("/coupons", response_model=CouponOut, dependencies=[Depends(verify_admin_key)])
+def create_coupon(body: CouponCreate):
+    return CouponService().create_or_update(body)
+
+
+@router.delete("/coupons/{code}", dependencies=[Depends(verify_admin_key)])
+def delete_coupon(code: str):
+    if not CouponService().delete(code):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Coupon not found")
+    return {"deleted": True}
+
+
+@router.get("/renewals", response_model=list[RenewalOut], dependencies=[Depends(verify_admin_key)])
+def list_renewals():
+    return RenewalService().list_upcoming(limit=100)
+
+
+@router.post("/renewals/dispatch", response_model=RenewalDispatchOut, dependencies=[Depends(verify_admin_key)])
+def dispatch_renewals(dry_run: bool = Query(default=False)):
+    return RenewalService().dispatch_due(dry_run=dry_run)
 
 
 @router.get("/reviews", response_model=list[AdminReviewOut], dependencies=[Depends(verify_admin_key)])

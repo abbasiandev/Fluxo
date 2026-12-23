@@ -50,6 +50,12 @@ class Settings(BaseSettings):
     sms_ir_api_key: str = ""
     sms_ir_template_id: int = 0
     sms_ir_parameter_name: str = "Code"
+    sms_ir_renewal_template_id: int = 0
+    sms_ir_renewal_param_name: str = "Product"
+
+    # Online payment (Zarinpal v4) — activates automatically once merchant ID is set.
+    zarinpal_merchant_id: str = ""
+    zarinpal_sandbox: bool = False
 
     @property
     def cors_origins(self) -> list[str]:

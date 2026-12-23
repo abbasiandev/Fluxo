@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+import logging
+
+import httpx
+from fastapi import HTTPException, status
+
+from app.core.config import settings
+from app.db.client import execute
+from app.schemas.schemas import InquiryCreate, PaymentRequestIn, PaymentRequestOut
+from app.services.coupon import CouponService
+from app.services.inquiry import InquiryService, normalize_phone
+
+logger = logging.getLogger(__name__)
+
+
+class ZarinpalService:
+    def _api_base(self) -> str:
+        return (
+            "https://sandbox.zarinpal.com/pg/v4/payment"
+            if settings.zarinpal_sandbox
+            else "https://payment.zarinpal.com/pg/v4/payment"
+        )
+
+    def _startpay_base(self) -> str:
+        return (
+            "https://sandbox.zarinpal.com/pg/StartPay"
+            if settings.zarinpal_sandbox
+            else "https://payment.zarinpal.com/pg/StartPay"
+        )
+
+    def is_enabled(self) -> bool:
+        return bool((settings.zarinpal_merchant_id or "").strip())
+
+    def request_payment(self, payload: PaymentRequestIn) -> PaymentRequestOut:
+        if not self.is_enabled():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="درگاه پرداخت آنلاین هنوز روی سرور فعال نشده است",
+            )
+
+        clean_phone = normalize_phone(payload.customer_phone)
+        if not clean_phone or len(clean_phone) < 10:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="شماره موبایل معتبر وارد کنید.",
+            )
+
+        original_amount = float(payload.amount_toman)
+        discount_toman = 0.0
+        applied_coupon: str | None = None
+        final_amount = original_amount
+
+        if payload.coupon_code:
+            check = CouponService().validate(payload.coupon_code, original_amount)
+            if not check.valid:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=check.message)
+            applied_coupon = check.code
+            discount_toman = check.discount_toman
+            final_amount = check.final_amount
+
+        label = f"{payload.product_name} — {payload.plan_label}" if payload.plan_label else payload.product_name
+        inquiry = InquiryService().create(
+            InquiryCreate(
+                kind="order",
+                product_slug=payload.product_slug,
+                product_name=label,
+                quoted_price=final_amount,
+                customer_phone=clean_phone,
+                activation_email=payload.activation_email,
+                note="سفارش از طریق درگاه پرداخت آنلاین",
+                coupon_code=applied_coupon,
+                discount_toman=discount_toman,
+            )
+        )
+
+        callback_url = f"{settings.frontend_url.rstrip('/')}/api/v1/payments/callback"
+        metadata: dict[str, str] = {"mobile": clean_phone}
+        if payload.activation_email:
+            metadata["email"] = payload.activation_email.strip()
+
+        req_body = {
+            "merchant_id": settings.zarinpal_merchant_id.strip(),
+            "amount": int(round(final_amount)),
+            "currency": "IRT",
+            "callback_url": callback_url,
+            "description": f"سفارش {label} ({inquiry.tracking_code})"[:250],
+            "metadata": metadata,
+        }
+
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.post(f"{self._api_base()}/request.json", json=req_body)
+                body = resp.json() if resp.content else {}
+        except (httpx.HTTPError, ValueError):
+            logger.exception("Payment gateway request failed for %s", inquiry.tracking_code)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="خطا در اتصال به درگاه پرداخت. لطفاً لحظاتی دیگر تلاش کنید.",
+            )
+
+        data = body.get("data") if isinstance(body, dict) else None
+        if not isinstance(data, dict) or data.get("code") != 100 or not data.get("authority"):
+            logger.error("Payment gateway rejected request: tracking=%s body=%r", inquiry.tracking_code, body)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="ایجاد تراکنش بانکی ناموفق بود. لطفاً از طریق تلگرام ادامه دهید.",
+            )
+
+        authority = str(data["authority"])
+        execute(
+            """
+            INSERT INTO payments (
+                tracking_code, authority, amount_toman, coupon_code, discount_toman, status
+            )
+            VALUES (?, ?, ?, ?, ?, 'initiated')
+            """,
+            [inquiry.tracking_code, authority, final_amount, applied_coupon, discount_toman],
+        )
+
+        return PaymentRequestOut(
+            tracking_code=inquiry.tracking_code,
+            authority=authority,
+            payment_url=f"{self._startpay_base()}/{authority}",
+            original_amount=original_amount,
+            discount_toman=discount_toman,
+            final_amount=final_amount,
+        )
+
+    def verify_callback(self, authority: str, gateway_status: str) -> dict:
+        clean_authority = (authority or "").strip()
+        if not clean_authority:
+            return {"ok": False, "code": "", "reason": "invalid_authority"}
+
+        rs = execute(
+            """
+            SELECT tracking_code, amount_toman, coupon_code, status, ref_id
+            FROM payments
+            WHERE authority = ?
+            """,
+            [clean_authority],
+        )
+        if not rs.rows:
+            return {"ok": False, "code": "", "reason": "not_found"}
+
+        tracking_code, amount_toman, coupon_code, current_status, existing_ref = rs.rows[0].values
+        if current_status == "paid":
+            return {"ok": True, "code": str(tracking_code), "ref_id": str(existing_ref or "")}
+
+        if (gateway_status or "").upper() != "OK":
+            execute("UPDATE payments SET status = 'cancelled' WHERE authority = ?", [clean_authority])
+            return {"ok": False, "code": str(tracking_code), "reason": "cancelled"}
+
+        verify_body = {
+            "merchant_id": settings.zarinpal_merchant_id.strip(),
+            "amount": int(round(float(amount_toman))),
+            "authority": clean_authority,
+        }
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.post(f"{self._api_base()}/verify.json", json=verify_body)
+                body = resp.json() if resp.content else {}
+        except (httpx.HTTPError, ValueError):
+            logger.exception("Payment verification HTTP failure for %s", tracking_code)
+            return {"ok": False, "code": str(tracking_code), "reason": "verify_error"}
+
+        data = body.get("data") if isinstance(body, dict) else None
+        code = data.get("code") if isinstance(data, dict) else None
+        if code in (100, 101):
+            ref_id = str(data.get("ref_id") or "")
+            card_pan = str(data.get("card_pan") or "") or None
+            execute(
+                """
+                UPDATE payments
+                SET status = 'paid', ref_id = ?, card_pan = ?, verified_at = datetime('now')
+                WHERE authority = ?
+                """,
+                [ref_id, card_pan, clean_authority],
+            )
+            execute(
+                "UPDATE preorders SET status = 'processing' WHERE tracking_code = ?",
+                [tracking_code],
+            )
+            if coupon_code and code == 100:
+                try:
+                    CouponService().increment_usage(str(coupon_code))
+                except Exception:
+                    logger.exception("Failed to increment coupon usage for %s", coupon_code)
+            return {"ok": True, "code": str(tracking_code), "ref_id": ref_id}
+
+        execute("UPDATE payments SET status = 'failed' WHERE authority = ?", [clean_authority])
+        return {"ok": False, "code": str(tracking_code), "reason": "verify_failed"}

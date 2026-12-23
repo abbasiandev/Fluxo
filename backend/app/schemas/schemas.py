@@ -112,14 +112,25 @@ class InquiryCreate(BaseModel):
     customer_phone: Optional[str] = Field(default=None, max_length=40)
     activation_email: Optional[str] = Field(default=None, max_length=160)
     note: Optional[str] = Field(default=None, max_length=600)
+    coupon_code: Optional[str] = Field(default=None, max_length=40)
+    discount_toman: Optional[float] = Field(default=None, ge=0)
 
     @model_validator(mode="after")
     def validate_inquiry(self):
-        for field in ("product_slug", "product_name", "customer_phone", "activation_email", "note"):
+        for field in ("product_slug", "product_name", "customer_phone", "activation_email", "note", "coupon_code"):
             val = getattr(self, field)
             if isinstance(val, str):
                 cleaned = val.strip()
                 setattr(self, field, cleaned or None)
+        if self.coupon_code:
+            self.coupon_code = self.coupon_code.upper()
+            coupon_note = f"کد تخفیف: {self.coupon_code}"
+            if self.discount_toman:
+                coupon_note += f" (-{int(self.discount_toman):,} تومان)"
+            if not self.note:
+                self.note = coupon_note
+            elif self.coupon_code not in self.note.upper():
+                self.note = f"{self.note} | {coupon_note}"[:600]
         if self.kind in ("consult", "request_tool") and not (self.customer_phone or self.note):
             raise ValueError("لطفاً شماره تماس یا توضیحات درخواست را وارد کنید")
         return self
@@ -204,3 +215,101 @@ class ReviewModerationUpdate(BaseModel):
             cleaned = self.admin_reply.strip()
             self.admin_reply = cleaned or None
         return self
+
+
+CouponDiscountType = Literal["percent", "fixed"]
+
+
+class CouponCreate(BaseModel):
+    code: str = Field(..., min_length=2, max_length=40)
+    discount_type: CouponDiscountType = "percent"
+    discount_value: float = Field(..., gt=0)
+    max_discount: Optional[float] = Field(default=None, gt=0)
+    min_order_toman: float = Field(default=0, ge=0)
+    max_uses: Optional[int] = Field(default=None, gt=0)
+    expires_at: Optional[str] = Field(default=None, max_length=40)
+    is_active: bool = True
+
+    @model_validator(mode="after")
+    def clean_coupon(self):
+        self.code = self.code.strip().upper().replace(" ", "")
+        if len(self.code) < 2:
+            raise ValueError("کد تخفیف باید حداقل ۲ کاراکتر باشد")
+        if self.discount_type == "percent" and self.discount_value > 100:
+            raise ValueError("درصد تخفیف نمی‌تواند بیشتر از ۱۰۰ باشد")
+        if self.expires_at is not None:
+            cleaned = self.expires_at.strip()
+            self.expires_at = cleaned or None
+        return self
+
+
+class CouponOut(BaseModel):
+    code: str
+    discount_type: CouponDiscountType
+    discount_value: float
+    max_discount: Optional[float] = None
+    min_order_toman: float = 0
+    max_uses: Optional[int] = None
+    used_count: int = 0
+    expires_at: Optional[str] = None
+    is_active: bool = True
+    created_at: str
+
+
+class CouponValidateIn(BaseModel):
+    code: str = Field(..., min_length=2, max_length=40)
+    amount_toman: float = Field(..., gt=0)
+
+
+class CouponValidateOut(BaseModel):
+    valid: bool
+    code: str
+    discount_toman: float = 0
+    final_amount: float
+    message: str
+
+
+class PaymentConfigOut(BaseModel):
+    online_payment_enabled: bool
+    provider: str = "zarinpal"
+    sandbox: bool = False
+
+
+class PaymentRequestIn(BaseModel):
+    product_slug: Optional[str] = Field(default=None, max_length=120)
+    product_name: str = Field(..., min_length=2, max_length=200)
+    amount_toman: float = Field(..., gt=0)
+    customer_phone: str = Field(..., min_length=10, max_length=40)
+    activation_email: Optional[str] = Field(default=None, max_length=160)
+    coupon_code: Optional[str] = Field(default=None, max_length=40)
+    plan_label: Optional[str] = Field(default=None, max_length=100)
+
+
+class PaymentRequestOut(BaseModel):
+    tracking_code: str
+    authority: str
+    payment_url: str
+    original_amount: float
+    discount_toman: float
+    final_amount: float
+
+
+class RenewalOut(BaseModel):
+    id: int
+    tracking_code: str
+    product_slug: Optional[str] = None
+    product_name: str
+    customer_phone: str
+    duration_days: int
+    activated_at: str
+    expires_at: str
+    reminded_at: Optional[str] = None
+    status: str
+
+
+class RenewalDispatchOut(BaseModel):
+    dry_run: bool
+    due_count: int
+    sent_count: int
+    skipped_reason: Optional[str] = None
+    items: list[RenewalOut]
