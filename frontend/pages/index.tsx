@@ -5,6 +5,7 @@ import { NavigationBar, Footer } from '@/components/Layout';
 import WebGLHero from '@/components/WebGLHero';
 import NeedFinder from '@/components/NeedFinder';
 import Catalog from '@/components/Products/Catalog';
+import SmartBundles from '@/components/Products/SmartBundles';
 import { ArticleGrid } from '@/components/Articles/ArticleGrid';
 import { products } from '@/data/products';
 import { SITE_URL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
@@ -98,6 +99,8 @@ export default function HomePage() {
             <Catalog products={liveProducts} />
           </div>
         </section>
+
+        <SmartBundles products={liveProducts} />
 
         <section id="faq" className="home-process-faq site-container" aria-labelledby="process-title">
           <div className="process-header">

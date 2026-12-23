@@ -11,6 +11,11 @@ import { useAuth } from '@/context/AuthContext';
 interface PurchaseModalProps {
   product: Product;
   onClose: () => void;
+  selectedPlan?: {
+    label: string;
+    durationLabel: string;
+    price: number;
+  };
 }
 
 type OrderTab = 'telegram' | 'account';
@@ -21,8 +26,11 @@ type OrderTab = 'telegram' | 'account';
  * - Offers a no-VPN callback/SMS option directly inside the modal.
  * - Secondary tab supports optional phone OTP login for full order history.
  */
-export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }) => {
+export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, selectedPlan }) => {
   const { user } = useAuth();
+  const effectivePrice = selectedPlan ? selectedPlan.price : product.price;
+  const effectiveDuration = selectedPlan ? selectedPlan.durationLabel : product.duration;
+  const effectiveProductName = selectedPlan ? `${product.name} — ${selectedPlan.label}` : product.name;
   const [activeTab, setActiveTab] = useState<OrderTab>('telegram');
   const [phoneInput, setPhoneInput] = useState(user?.phone_number || '');
   const [emailInput, setEmailInput] = useState('');
@@ -53,8 +61,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
 
   const buildTelegramUrl = (code: string | null) => {
     const lines = [
-      `سلام، قصد خرید اشتراک «${product.name}» (${product.nameEn}) به مدت ${product.duration} با مبلغ ${product.price.toLocaleString('fa-IR')} تومان از فلوکسو را دارم.`,
+      `سلام، قصد خرید اشتراک «${effectiveProductName}» (${product.nameEn}) به مدت ${effectiveDuration} با مبلغ ${effectivePrice.toLocaleString('fa-IR')} تومان از فلوکسو را دارم.`,
     ];
+    if (selectedPlan) lines.push(`پلن انتخابی: ${selectedPlan.label}`);
     if (code) lines.push(`کد پیگیری: ${code}`);
     if (phoneInput.trim()) lines.push(`شماره پیگیری: ${phoneInput.trim()}`);
     if (emailInput.trim()) lines.push(`ایمیل فعال‌سازی: ${emailInput.trim()}`);
@@ -70,11 +79,13 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
         const record = await createInquiry({
           kind: 'order',
           product_slug: product.slug,
-          product_name: product.name,
-          quoted_price: product.price,
+          product_name: effectiveProductName,
+          quoted_price: effectivePrice,
           customer_phone: phoneInput.trim() || undefined,
           activation_email: emailInput.trim() || undefined,
-          note: 'ثبت سفارش از مودال محصول (ادامه در تلگرام)',
+          note: selectedPlan
+            ? `ثبت سفارش پلن ${selectedPlan.label} (ادامه در تلگرام)`
+            : 'ثبت سفارش از مودال محصول (ادامه در تلگرام)',
         });
         generatedCode = record.tracking_code;
         setTrackingCode(generatedCode);
@@ -98,11 +109,13 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
       const record = await createInquiry({
         kind: 'order',
         product_slug: product.slug,
-        product_name: product.name,
-        quoted_price: product.price,
+        product_name: effectiveProductName,
+        quoted_price: effectivePrice,
         customer_phone: cleanPhone,
         activation_email: emailInput.trim() || undefined,
-        note: 'هماهنگی بدون تلگرام (تماس / پیامک)',
+        note: selectedPlan
+          ? `هماهنگی بدون تلگرام — پلن ${selectedPlan.label}`
+          : 'هماهنگی بدون تلگرام (تماس / پیامک)',
       });
       setTrackingCode(record.tracking_code);
       setCallbackSaved(true);
@@ -144,7 +157,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
             <div>
               <h3 id="order-modal-title" className="product-name">{product.name}</h3>
               <p className="product-price">
-                {product.price.toLocaleString('fa-IR')} تومان · {product.duration}
+                {effectivePrice.toLocaleString('fa-IR')} تومان · {effectiveDuration}
               </p>
             </div>
           </div>
@@ -187,9 +200,15 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose }
                   <span>ضمانت</span>
                   <span>{warrantySpec}</span>
                 </div>
+                {selectedPlan && (
+                  <div className="summary-row">
+                    <span>پلن انتخابی</span>
+                    <span>{selectedPlan.label}</span>
+                  </div>
+                )}
                 <div className="summary-row total">
                   <span>مبلغ نهایی</span>
-                  <span>{product.price.toLocaleString('fa-IR')} تومان</span>
+                  <span>{effectivePrice.toLocaleString('fa-IR')} تومان</span>
                 </div>
               </div>
 

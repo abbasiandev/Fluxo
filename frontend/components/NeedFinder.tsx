@@ -1,23 +1,35 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
+import { getProductDeliveryMeta } from '@/lib/product-meta';
+
+type BudgetFilter = 'all' | 'under-2m' | '2m-to-6m' | 'over-6m';
 
 interface NeedOption {
   id: string;
   label: string;
   subtitle: string;
+  fallbackCategories: Product['category'][];
   picks: {
     slug: string;
     role: string;
   }[];
 }
 
+const BUDGET_OPTIONS: { id: BudgetFilter; label: string }[] = [
+  { id: 'all', label: 'همه بودجه‌ها' },
+  { id: 'under-2m', label: 'اقتصادی (زیر ۲ میلیون)' },
+  { id: '2m-to-6m', label: 'حرفه‌ای (۲ تا ۶ میلیون)' },
+  { id: 'over-6m', label: 'پلن‌های پیشرفته (+۶ میلیون)' },
+];
+
 const NEED_OPTIONS: NeedOption[] = [
   {
     id: 'writing',
     label: 'نوشتن و تحقیق',
     subtitle: 'گفت‌وگو، نگارش، خلاصه‌سازی PDF و پژوهش سریع',
+    fallbackCategories: ['ai', 'productivity'],
     picks: [
       { slug: 'chatgpt-plus', role: 'همه‌کاره و محبوب' },
       { slug: 'claude-pro', role: 'دقیق‌ترین برای متن طولانی' },
@@ -28,6 +40,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'coding',
     label: 'برنامه‌نویسی',
     subtitle: 'تکمیل کد، دیباگ، ریفکتور و ساخت سریع‌تر محصول',
+    fallbackCategories: ['devTools', 'ai'],
     picks: [
       { slug: 'cursor-pro', role: 'بهترین IDE هوش مصنوعی' },
       { slug: 'claude-pro', role: 'بهترین تحلیل کد و معماری' },
@@ -38,6 +51,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'design',
     label: 'طراحی و تصویر',
     subtitle: 'ساخت تصویر تبلیغاتی، لوگو، رندر و ادیت حرفه‌ای',
+    fallbackCategories: ['design', 'ai'],
     picks: [
       { slug: 'leonardo-ai-pro', role: 'کنترل کامل سبک و رندر' },
       { slug: 'canva-pro', role: 'سریع‌ترین برای گرافیک و شبکه‌های اجتماعی' },
@@ -48,6 +62,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'video',
     label: 'ویدیو و محتوا',
     subtitle: 'تولید ویدیو از متن، تدوین هوشمند و زیرنویس خودکار',
+    fallbackCategories: ['media', 'design', 'ai'],
     picks: [
       { slug: 'runway-gen3-pro', role: 'استاندارد تولید ویدیو سینمایی' },
       { slug: 'capcut-pro', role: 'محبوب‌ترین برای ریلز و تیک‌تاک' },
@@ -58,6 +73,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'audio-language',
     label: 'موسیقی و زبان',
     subtitle: 'ساخت آهنگ با AI، استریم موسیقی و یادگیری زبان',
+    fallbackCategories: ['music', 'productivity'],
     picks: [
       { slug: 'suno-ai-pro', role: 'ساخت آهنگ کامل از متن' },
       { slug: 'spotify-premium', role: 'موسیقی بدون تبلیغ و آفلاین' },
@@ -66,24 +82,65 @@ const NEED_OPTIONS: NeedOption[] = [
   },
 ];
 
+function matchesBudget(price: number, budget: BudgetFilter): boolean {
+  if (budget === 'under-2m') return price < 2_000_000;
+  if (budget === '2m-to-6m') return price >= 2_000_000 && price <= 6_000_000;
+  if (budget === 'over-6m') return price > 6_000_000;
+  return true;
+}
+
+function getSpecValue(product: Product, label: string, fallback: string): string {
+  return product.specifications.find((spec) => spec.label === label)?.value ?? fallback;
+}
+
 export default function NeedFinder({ products }: { products: Product[] }) {
   const [selectedNeedId, setSelectedNeedId] = useState<string>(NEED_OPTIONS[0].id);
+  const [budget, setBudget] = useState<BudgetFilter>('all');
+  const [compareOpen, setCompareOpen] = useState(false);
 
   const selectedNeed = useMemo(
     () => NEED_OPTIONS.find((item) => item.id === selectedNeedId) ?? NEED_OPTIONS[0],
     [selectedNeedId],
   );
 
-  const recommended = useMemo(
-    () =>
-      selectedNeed.picks
-        .map((pick) => {
-          const product = products.find((item) => item.slug === pick.slug);
-          return product ? { product, role: pick.role } : null;
-        })
-        .filter((entry): entry is { product: Product; role: string } => entry !== null),
-    [products, selectedNeed],
-  );
+  const recommended = useMemo(() => {
+    const curated = selectedNeed.picks
+      .map((pick) => {
+        const product = products.find((item) => item.slug === pick.slug);
+        return product ? { product, role: pick.role } : null;
+      })
+      .filter((entry): entry is { product: Product; role: string } => entry !== null);
+
+    if (budget === 'all') return curated;
+
+    const matchingCurated = curated.filter((entry) => matchesBudget(entry.product.price, budget));
+    const usedIds = new Set(matchingCurated.map((entry) => entry.product.id));
+
+    if (matchingCurated.length < 3) {
+      const extras = products
+        .filter(
+          (item) =>
+            !usedIds.has(item.id) &&
+            selectedNeed.fallbackCategories.includes(item.category) &&
+            matchesBudget(item.price, budget),
+        )
+        .sort((a, b) => a.price - b.price)
+        .slice(0, 3 - matchingCurated.length)
+        .map((product) => ({ product, role: 'متناسب با بودجه انتخابی' }));
+      return [...matchingCurated, ...extras];
+    }
+
+    return matchingCurated;
+  }, [products, selectedNeed, budget]);
+
+  useEffect(() => {
+    if (!compareOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setCompareOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [compareOpen]);
 
   return (
     <section id="need-finder" className="need-finder-section site-container" aria-labelledby="need-finder-title">
@@ -92,7 +149,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
         <h2 id="need-finder-title">
           برای چه کاری دنبال اکانت <span className="accent-text">هوش مصنوعی</span> هستید؟
         </h2>
-        <p>هدفتان را انتخاب کنید تا ۳ گزینه برتر را با قیمت شفاف و ویژگی‌های کلیدی کنار هم ببینید.</p>
+        <p>هدفتان و در صورت نیاز بودجه‌تان را انتخاب کنید تا دقیق‌ترین گزینه‌ها را کنار هم ببینید.</p>
       </div>
 
       <div className="need-finder-goals" role="group" aria-label="انتخاب هدف استفاده">
@@ -113,44 +170,177 @@ export default function NeedFinder({ products }: { products: Product[] }) {
         })}
       </div>
 
-      <div className="need-finder-grid" aria-live="polite">
-        {recommended.map(({ product, role }) => (
-          <article key={product.id} className="need-pick-card">
-            <div className="need-pick-top">
-              <div className="catalog-logo">
-                <img src={asset(product.brandLogoPath)} width="44" height="44" alt="" loading="lazy" />
-              </div>
-              <span className="need-role-badge">{role}</span>
-            </div>
-            <div className="need-pick-body">
-              <span className="catalog-english" dir="ltr">{product.nameEn}</span>
-              <h3>{product.name}</h3>
-              <ul className="need-pick-features">
-                {product.features.slice(0, 2).map((feature) => (
-                  <li key={feature}>{feature}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="need-pick-footer">
-              <div className="need-pick-price">
-                <small>{product.duration}</small>
-                <strong>
-                  {product.price.toLocaleString('fa-IR')} <span>تومان</span>
-                </strong>
-              </div>
-              <Link href={`/products/${product.slug}`} className="site-button need-pick-cta">
-                مشاهده و انتخاب <span aria-hidden="true">←</span>
-              </Link>
-            </div>
-          </article>
+      <div className="need-budget-bar" role="group" aria-label="فیلتر بودجه">
+        <span className="need-budget-label">فیلتر بودجه:</span>
+        {BUDGET_OPTIONS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            className={`need-budget-pill ${budget === option.id ? 'is-active' : ''}`}
+            aria-pressed={budget === option.id}
+            onClick={() => setBudget(option.id)}
+          >
+            {option.label}
+          </button>
         ))}
       </div>
 
-      <div className="need-finder-more">
+      {recommended.length > 0 ? (
+        <div className="need-finder-grid" aria-live="polite">
+          {recommended.map(({ product, role }, index) => {
+            const meta = getProductDeliveryMeta(product);
+            return (
+              <article key={product.id} className={`need-pick-card ${index === 0 ? 'is-top-pick' : ''}`}>
+                {index === 0 && <span className="need-top-pick-badge">پیشنهاد اول فلوکسو</span>}
+                <div className="need-pick-top">
+                  <div className="catalog-logo">
+                    <img src={asset(product.brandLogoPath)} width="44" height="44" alt="" loading="lazy" />
+                  </div>
+                  <span className="need-role-badge">{role}</span>
+                </div>
+                <div className="need-pick-body">
+                  <span className="catalog-english" dir="ltr">{product.nameEn}</span>
+                  <h3>{product.name}</h3>
+                  <span className="need-card-activation">{meta.activationBadge} · تحویل {meta.deliveryBadge}</span>
+                  <ul className="need-pick-features">
+                    {product.features.slice(0, 2).map((feature) => (
+                      <li key={feature}>{feature}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="need-pick-footer">
+                  <div className="need-pick-price">
+                    <small>{product.duration}</small>
+                    <strong>
+                      {product.price.toLocaleString('fa-IR')} <span>تومان</span>
+                    </strong>
+                  </div>
+                  <Link href={`/products/${product.slug}`} className="site-button need-pick-cta">
+                    مشاهده و انتخاب <span aria-hidden="true">←</span>
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="catalog-empty">
+          <p>در این بازه بودجه برای «{selectedNeed.label}» گزینه‌ای ثبت نشده است.</p>
+          <button type="button" className="site-button" onClick={() => setBudget('all')}>
+            نمایش همه بودجه‌ها
+          </button>
+        </div>
+      )}
+
+      <div className="need-finder-more need-finder-actions">
+        {recommended.length >= 2 && (
+          <button
+            type="button"
+            className="need-compare-btn"
+            onClick={() => setCompareOpen(true)}
+          >
+            مقایسه این {recommended.length.toLocaleString('fa-IR')} گزینه کنار هم ⇄
+          </button>
+        )}
         <a href="#products" className="text-link">
           مقایسه همه اکانت‌ها در کاتالوگ <span aria-hidden="true">↓</span>
         </a>
       </div>
+
+      {compareOpen && recommended.length >= 2 && (
+        <div
+          className="compare-modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="need-compare-title"
+          onClick={() => setCompareOpen(false)}
+        >
+          <div className="compare-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="compare-modal-header">
+              <h3 id="need-compare-title">مقایسه سریع گزینه‌های {selectedNeed.label}</h3>
+              <button
+                type="button"
+                className="compare-close-btn"
+                aria-label="بستن مقایسه"
+                onClick={() => setCompareOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="compare-table-scroll">
+              <table className="compare-table">
+                <thead>
+                  <tr>
+                    <th scope="col">معیار</th>
+                    {recommended.map(({ product }) => (
+                      <th key={product.id} scope="col">
+                        <div className="compare-col-head">
+                          <img src={asset(product.brandLogoPath)} width="36" height="36" alt="" />
+                          <span dir="ltr">{product.nameEn}</span>
+                        </div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">قیمت روز</th>
+                    {recommended.map(({ product }) => (
+                      <td key={product.id} className="compare-price-cell">
+                        {product.price.toLocaleString('fa-IR')} تومان
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row">نقش پیشنهادی</th>
+                    {recommended.map(({ product, role }) => (
+                      <td key={product.id}>{role}</td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row">نوع فعال‌سازی</th>
+                    {recommended.map(({ product }) => (
+                      <td key={product.id}>{getSpecValue(product, 'نوع اشتراک', 'اکانت اصلی و قابل تمدید')}</td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row">گارانتی</th>
+                    {recommended.map(({ product }) => (
+                      <td key={product.id}>{getSpecValue(product, 'گارانتی', 'ضمانت بازگشت وجه تا فعال‌سازی')}</td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row">ویژگی‌های کلیدی</th>
+                    {recommended.map(({ product }) => (
+                      <td key={product.id}>
+                        <ul className="compare-feature-list">
+                          {product.features.slice(0, 3).map((feature) => (
+                            <li key={feature}>{feature}</li>
+                          ))}
+                        </ul>
+                      </td>
+                    ))}
+                  </tr>
+                  <tr>
+                    <th scope="row">انتخاب</th>
+                    {recommended.map(({ product }) => (
+                      <td key={product.id}>
+                        <Link
+                          href={`/products/${product.slug}`}
+                          className="site-button compare-select-link"
+                          onClick={() => setCompareOpen(false)}
+                        >
+                          مشاهده و سفارش
+                        </Link>
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

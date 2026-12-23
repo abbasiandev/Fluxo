@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react';
 import { GetStaticProps, GetStaticPaths } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -5,7 +6,11 @@ import GlassContainer from '../../components/GlassContainer';
 import { NavigationBar, Footer } from '@/components/Layout';
 import { blogCategories, type BlogPost } from '../../data/blog-posts';
 import { getUnifiedPosts } from '../../data/unified-posts';
+import { products, Product } from '@/data/products';
 import { asset } from '@/lib/assets';
+import { SITE_URL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
+import { loadLiveCatalog } from '@/lib/live-prices';
+import { getProductDeliveryMeta } from '@/lib/product-meta';
 export const getStaticPaths: GetStaticPaths = async () => {
   const allPosts = getUnifiedPosts();
   const paths = allPosts.map((post) => ({
@@ -57,35 +62,113 @@ export default function BlogPost({ post: initialPost }: { post: BlogPost }) {
   </div>;
 }
 
-function BlogPostContent({ 
-  post, 
-  relatedPosts, 
-  formatDate 
-}: { 
+function resolveRelatedProducts(post: BlogPost, catalog: Product[]): Product[] {
+  const bySlug = new Map(catalog.map((item) => [item.slug, item]));
+  const picked: Product[] = [];
+  const seen = new Set<number>();
+
+  const push = (item?: Product) => {
+    if (!item || seen.has(item.id) || picked.length >= 3) return;
+    seen.add(item.id);
+    picked.push(item);
+  };
+
+  (post.productSlugs ?? []).forEach((slug) => push(bySlug.get(slug)));
+
+  if (picked.length < 3) {
+    const haystack = `${post.title} ${(post.tags ?? []).join(' ')}`.toLocaleLowerCase();
+    catalog.forEach((item) => {
+      const baseName = item.nameEn.toLocaleLowerCase().split(' ')[0];
+      if (baseName.length >= 3 && haystack.includes(baseName)) {
+        push(item);
+      }
+    });
+  }
+
+  if (picked.length === 0) {
+    TOP_PRODUCT_SLUGS.slice(0, 3).forEach((slug) => push(bySlug.get(slug)));
+  }
+
+  return picked;
+}
+
+function BlogPostContent({
+  post,
+  relatedPosts,
+  formatDate,
+}: {
   post: BlogPost;
   relatedPosts: BlogPost[];
   formatDate: (date: string) => string;
 }) {
+  const [liveCatalog, setLiveCatalog] = useState<Product[]>(products);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    loadLiveCatalog(products).then(setLiveCatalog).catch(() => undefined);
+  }, []);
+
+  const relatedProducts = useMemo(() => resolveRelatedProducts(post, liveCatalog), [post, liveCatalog]);
+  const postUrl = `${SITE_URL}/blog/${post.slug}/`;
+  const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(postUrl)}&text=${encodeURIComponent(post.title)}`;
+
+  const articleLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: post.title,
+    description: post.excerpt,
+    datePublished: post.publishedAt,
+    author: { '@type': 'Organization', name: post.author.name },
+    publisher: { '@type': 'Organization', name: 'فلوکسو | Fluxo', url: SITE_URL },
+    mainEntityOfPage: postUrl,
+  };
+
+  const breadcrumbLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'خانه', item: `${SITE_URL}/` },
+      { '@type': 'ListItem', position: 2, name: 'راهنمای انتخاب', item: `${SITE_URL}/blog/` },
+      { '@type': 'ListItem', position: 3, name: post.title, item: postUrl },
+    ],
+  };
+
+  const handleCopyLink = () => {
+    navigator.clipboard?.writeText(postUrl).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }).catch(() => undefined);
+  };
+
   return (
     <>
       <Head>
-         <title>{post.title} - راهنمای فلوکسو</title>
+        <title>{post.title} - راهنمای فلوکسو</title>
         <meta name="description" content={post.excerpt} />
         <meta name="keywords" content={post.tags.join(', ')} />
         <meta name="author" content={post.author.name} />
-         <link rel="canonical" href={`https://fluxo.ir/blog/${post.slug}`} />
-        
-        <meta property="og:title" content={post.title} />
-        <meta property="og:description" content={post.excerpt} />
-        <meta property="og:type" content="article" />
-         <meta property="og:url" content={`https://fluxo.ir/blog/${post.slug}`} />
+        <link rel="canonical" href={postUrl} key="canonical" />
+
+        <meta property="og:title" content={post.title} key="og:title" />
+        <meta property="og:description" content={post.excerpt} key="og:description" />
+        <meta property="og:type" content="article" key="og:type" />
+        <meta property="og:url" content={postUrl} key="og:url" />
         <meta property="article:published_time" content={post.publishedAt} />
         <meta property="article:author" content={post.author.name} />
         <meta property="article:tag" content={post.tags.join(', ')} />
-        
+
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={post.title} />
         <meta name="twitter:description" content={post.excerpt} />
+
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(articleLd) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        />
       </Head>
       <main id="main-content" tabIndex={-1} className="blog-article-content site-container">
       <div className="relative py-8 pb-32 max-w-4xl">
@@ -159,29 +242,52 @@ function BlogPostContent({
           <FormattedArticleContent content={post.content} />
         </GlassContainer>
 
-        {/* Share Section */}
-        <GlassContainer elevation="light" className="rounded-2xl p-6 mb-8 animate-fade-up stagger-2">
-          <div className="flex items-center justify-between">
-            <span className="text-white font-medium">اشتراک‌گذاری مقاله:</span>
-            <div className="flex gap-3">
-              <button className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-gray-300 hover:text-white transition-all">
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
-                </svg>
-              </button>
-              <button className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-gray-300 hover:text-white transition-all">
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M18.77 7.46H14.5v-1.9c0-.9.6-1.1 1-1.1h3V.5h-4.33C10.24.5 9.5 3.44 9.5 5.32v2.15h-3v4h3v12h5v-12h3.85l.42-4z"/>
-                </svg>
-              </button>
-              <button className="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-gray-300 hover:text-white transition-all">
-                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M23.44 4.83c-.8.37-1.5.38-2.22.02.93-.56.98-.96 1.32-2.02-.88.52-1.86.9-2.9 1.1-.82-.88-2-1.43-3.3-1.43-2.5 0-4.55 2.04-4.55 4.54 0 .36.03.7.1 1.04-3.77-.2-7.12-2-9.36-4.75-.4.67-.6 1.45-.6 2.3 0 1.56.8 2.95 2 3.77-.74-.03-1.44-.23-2.05-.57v.06c0 2.2 1.56 4.03 3.64 4.44-.67.2-1.37.2-2.06.08.58 1.8 2.26 3.12 4.25 3.16C5.78 18.1 3.37 18.74 1 18.46c2 1.3 4.4 2.04 6.97 2.04 8.35 0 12.92-6.92 12.92-12.93 0-.2 0-.4-.02-.6.9-.63 1.96-1.22 2.56-2.14z"/>
-                </svg>
-              </button>
+        {/* Live Related Products Conversion Widget */}
+        {relatedProducts.length > 0 && (
+          <section className="blog-products-box" aria-labelledby="blog-products-title">
+            <div className="blog-products-head">
+              <span className="eyebrow">قیمت روز و سفارش سریع</span>
+              <h2 id="blog-products-title">اکانت‌های مرتبط با این راهنما</h2>
             </div>
+            <div className="blog-products-grid">
+              {relatedProducts.map((item) => {
+                const meta = getProductDeliveryMeta(item);
+                return (
+                  <Link key={item.id} href={`/products/${item.slug}`} className="blog-product-card">
+                    <div className="blog-product-top">
+                      <img src={asset(item.brandLogoPath)} width="38" height="38" alt="" loading="lazy" />
+                      <span dir="ltr">{item.nameEn}</span>
+                    </div>
+                    <h3>{item.name}</h3>
+                    <span className="blog-product-meta">{meta.activationBadge} · تحویل {meta.deliveryBadge}</span>
+                    <div className="blog-product-foot">
+                      <strong>{item.price.toLocaleString('fa-IR')} تومان</strong>
+                      <span>بررسی و سفارش ←</span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Share Section */}
+        <div className="blog-share-bar">
+          <span>اشتراک‌گذاری این راهنما:</span>
+          <div className="blog-share-actions">
+            <a
+              href={telegramShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="blog-share-btn"
+            >
+              ارسال در تلگرام ↗
+            </a>
+            <button type="button" className="blog-share-btn" onClick={handleCopyLink}>
+              {copied ? 'لینک کپی شد ✓' : 'کپی لینک مقاله'}
+            </button>
           </div>
-        </GlassContainer>
+        </div>
 
         {/* Related Posts */}
         {relatedPosts.length > 0 && (

@@ -144,3 +144,63 @@ class AdminInquiryOut(InquiryOut):
 
 class InquiryStatusUpdate(BaseModel):
     status: InquiryStatus
+
+
+ReviewStatus = Literal["pending", "approved", "rejected"]
+
+
+class ReviewCreate(BaseModel):
+    product_slug: str = Field(..., min_length=2, max_length=120)
+    author_name: str = Field(..., min_length=2, max_length=60)
+    rating: int = Field(..., ge=1, le=5)
+    comment: str = Field(..., min_length=8, max_length=800)
+    tracking_code: Optional[str] = Field(default=None, max_length=32)
+
+    @model_validator(mode="after")
+    def clean_review_fields(self):
+        self.product_slug = self.product_slug.strip().lower()
+        self.author_name = self.author_name.strip()
+        self.comment = self.comment.strip()
+        if self.tracking_code is not None:
+            cleaned = self.tracking_code.strip().upper()
+            self.tracking_code = cleaned or None
+        if len(self.author_name) < 2:
+            raise ValueError("نام نمایشی باید حداقل ۲ کاراکتر باشد")
+        if len(self.comment) < 8:
+            raise ValueError("متن دیدگاه باید حداقل ۸ کاراکتر باشد")
+        return self
+
+
+class ReviewPublicOut(BaseModel):
+    id: int
+    product_slug: str
+    author_name: str
+    rating: int
+    comment: str
+    is_verified_purchase: bool
+    admin_reply: Optional[str] = None
+    created_at: str
+
+
+class ProductReviewsOut(BaseModel):
+    product_slug: str
+    count: int
+    average_rating: float
+    reviews: list[ReviewPublicOut]
+
+
+class AdminReviewOut(ReviewPublicOut):
+    status: ReviewStatus
+    tracking_code: Optional[str] = None
+
+
+class ReviewModerationUpdate(BaseModel):
+    status: ReviewStatus
+    admin_reply: Optional[str] = Field(default=None, max_length=500)
+
+    @model_validator(mode="after")
+    def clean_reply(self):
+        if self.admin_reply is not None:
+            cleaned = self.admin_reply.strip()
+            self.admin_reply = cleaned or None
+        return self

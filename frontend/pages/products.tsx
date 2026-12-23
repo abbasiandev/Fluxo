@@ -2,6 +2,7 @@ import Head from 'next/head';
 import { useEffect, useState } from 'react';
 import { NavigationBar, Footer } from '@/components/Layout';
 import Catalog from '@/components/Products/Catalog';
+import SmartBundles from '@/components/Products/SmartBundles';
 import { products } from '@/data/products';
 import { loadLiveCatalog } from '@/lib/live-prices';
 
@@ -28,6 +29,7 @@ export default function ProductsPage() {
         <section className="catalog-section site-container" aria-label="فهرست اکانت‌ها">
           <Catalog products={liveProducts} />
         </section>
+        <SmartBundles products={liveProducts} />
       </main>
       <Footer />
     </div>

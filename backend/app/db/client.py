@@ -244,6 +244,24 @@ MIGRATIONS = [
     CREATE INDEX IF NOT EXISTS idx_preorders_phone_created
         ON preorders(customer_phone, created_at DESC)
     """,
+    """
+    CREATE TABLE IF NOT EXISTS product_reviews (
+        id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_slug         TEXT NOT NULL,
+        author_name          TEXT NOT NULL,
+        rating               INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+        comment              TEXT NOT NULL,
+        tracking_code        TEXT,
+        is_verified_purchase INTEGER NOT NULL DEFAULT 0,
+        status               TEXT NOT NULL DEFAULT 'pending',
+        admin_reply          TEXT,
+        created_at           TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_reviews_slug_status
+        ON product_reviews(product_slug, status, created_at DESC)
+    """,
 ]
 
 

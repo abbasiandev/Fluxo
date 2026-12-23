@@ -5,9 +5,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import HTMLResponse
 
 from app.core.deps import verify_admin_key
-from app.schemas.schemas import AdminInquiryOut, InquiryStatusUpdate, ProductOut, ProductPriceUpdate
+from app.schemas.schemas import (
+    AdminInquiryOut,
+    AdminReviewOut,
+    InquiryStatusUpdate,
+    ProductOut,
+    ProductPriceUpdate,
+    ReviewModerationUpdate,
+)
 from app.services.inquiry import InquiryService
 from app.services.product import ProductService
+from app.services.review import ReviewService
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -137,6 +145,16 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       </div>
       <div id="inquiries-list"><p class="muted" style="margin:0">در حال بارگذاری...</p></div>
     </div>
+    <div class="card" style="margin-top:20px">
+      <div class="header" style="margin-bottom:12px">
+        <div>
+          <h2 style="margin:0;font-size:18px">مدیریت نظرات خریداران</h2>
+          <p class="muted" style="margin:4px 0 0">فقط نظرات تاییدشده روی صفحه محصول نمایش داده می‌شوند</p>
+        </div>
+        <button id="refresh-reviews-btn" type="button" class="btn btn-ghost">بارگذاری مجدد</button>
+      </div>
+      <div id="reviews-list"><p class="muted" style="margin:0">در حال بارگذاری...</p></div>
+    </div>
   </div>
 
   <script>
@@ -155,6 +173,13 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       var listEl = document.getElementById("products-list");
       var inquiriesEl = document.getElementById("inquiries-list");
       var refreshInquiriesBtn = document.getElementById("refresh-inquiries-btn");
+      var reviewsEl = document.getElementById("reviews-list");
+      var refreshReviewsBtn = document.getElementById("refresh-reviews-btn");
+      var REVIEW_STATUS_LABELS = {
+        pending: "در انتظار تایید",
+        approved: "تایید شده",
+        rejected: "رد شده"
+      };
       var STATUS_LABELS = {
         pending: "در انتظار",
         contacted: "تماس گرفته شده",
@@ -390,11 +415,119 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           });
       }
 
+      function bindReviewRow(item) {
+        var row = document.createElement("div");
+        row.className = "row";
+
+        var info = document.createElement("div");
+        info.className = "row-info";
+        var title = document.createElement("div");
+        title.className = "row-title";
+        title.textContent = item.author_name + " (" + item.rating + "/5) · " + item.product_slug + (item.is_verified_purchase ? " [خریدار تاییدشده]" : "");
+        var body = document.createElement("div");
+        body.className = "row-meta";
+        body.style.marginBottom = "8px";
+        body.textContent = item.comment + (item.tracking_code ? " | کد: " + item.tracking_code : "");
+        var replyInput = document.createElement("input");
+        replyInput.type = "text";
+        replyInput.placeholder = "پاسخ ادمین (اختیاری)";
+        replyInput.value = item.admin_reply || "";
+        replyInput.style.marginTop = "4px";
+        info.appendChild(title);
+        info.appendChild(body);
+        info.appendChild(replyInput);
+
+        var edit = document.createElement("div");
+        edit.className = "row-edit";
+        edit.style.flexWrap = "wrap";
+        var select = document.createElement("select");
+        select.style.cssText = "padding:9px 10px;border-radius:10px;border:1px solid #334155;background:#0b1220;color:#fff;font-size:13px;";
+        var rKeys = ["pending", "approved", "rejected"];
+        for (var j = 0; j < rKeys.length; j++) {
+          var opt = document.createElement("option");
+          opt.value = rKeys[j];
+          opt.textContent = REVIEW_STATUS_LABELS[rKeys[j]];
+          if (item.status === rKeys[j]) opt.selected = true;
+          select.appendChild(opt);
+        }
+        var saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "btn btn-save";
+        saveBtn.textContent = "ذخیره";
+        var delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn btn-ghost";
+        delBtn.style.cssText = "padding:10px 12px;font-size:13px;color:#fca5a5;";
+        delBtn.textContent = "حذف";
+        var statusSpan = document.createElement("span");
+        statusSpan.style.fontSize = "12px";
+
+        saveBtn.addEventListener("click", function () {
+          saveBtn.disabled = true;
+          statusSpan.textContent = "...";
+          apiFetch("/api/v1/admin/reviews/" + item.id, {
+            method: "PATCH",
+            body: JSON.stringify({ status: select.value, admin_reply: replyInput.value || null })
+          }, 20000)
+            .then(function () {
+              statusSpan.style.color = "#6ee7b7";
+              statusSpan.textContent = "ذخیره شد";
+            })
+            .catch(function (err) {
+              statusSpan.style.color = "#fca5a5";
+              statusSpan.textContent = (err && err.message) || "خطا";
+            })
+            .finally(function () {
+              saveBtn.disabled = false;
+            });
+        });
+
+        delBtn.addEventListener("click", function () {
+          delBtn.disabled = true;
+          apiFetch("/api/v1/admin/reviews/" + item.id, { method: "DELETE" }, 20000)
+            .then(function () {
+              if (row.parentNode) row.parentNode.removeChild(row);
+            })
+            .catch(function () {
+              delBtn.disabled = false;
+              statusSpan.style.color = "#fca5a5";
+              statusSpan.textContent = "خطا در حذف";
+            });
+        });
+
+        edit.appendChild(select);
+        edit.appendChild(saveBtn);
+        edit.appendChild(delBtn);
+        edit.appendChild(statusSpan);
+        row.appendChild(info);
+        row.appendChild(edit);
+        return row;
+      }
+
+      function loadReviews() {
+        reviewsEl.innerHTML = '<p class="muted" style="margin:0">در حال بارگذاری...</p>';
+        apiFetch("/api/v1/admin/reviews", { method: "GET" }, 20000)
+          .then(function (rows) {
+            reviewsEl.innerHTML = "";
+            if (!rows || !rows.length) {
+              reviewsEl.innerHTML = '<p class="muted" style="margin:0">هنوز نظری ثبت نشده است.</p>';
+              return;
+            }
+            for (var i = 0; i < rows.length; i++) {
+              reviewsEl.appendChild(bindReviewRow(rows[i]));
+            }
+          })
+          .catch(function () {
+            reviewsEl.innerHTML = '<p class="muted" style="margin:0;color:#fca5a5">خطا در دریافت لیست نظرات</p>';
+          });
+      }
+
       function openPanel(items) {
         loginView.className = "login-wrap card hidden";
         panelView.className = "wrap";
         renderProducts(items);
         loadInquiries();
+        loadReviews();
       }
 
       function closePanel() {
@@ -403,6 +536,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         keyInput.value = "";
         listEl.innerHTML = "";
         inquiriesEl.innerHTML = "";
+        reviewsEl.innerHTML = "";
         hide(syncMsg);
         hide(loginErr);
         panelView.className = "wrap hidden";
@@ -463,6 +597,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
 
       logoutBtn.addEventListener("click", closePanel);
       if (refreshInquiriesBtn) refreshInquiriesBtn.addEventListener("click", loadInquiries);
+      if (refreshReviewsBtn) refreshReviewsBtn.addEventListener("click", loadReviews);
 
       var saved = readSaved();
       if (saved) {
@@ -503,6 +638,26 @@ def update_inquiry_status(tracking_code: str, body: InquiryStatusUpdate):
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Inquiry not found")
     return updated
+
+
+@router.get("/reviews", response_model=list[AdminReviewOut], dependencies=[Depends(verify_admin_key)])
+def list_admin_reviews():
+    return ReviewService().list_all_admin(limit=100)
+
+
+@router.patch("/reviews/{review_id}", response_model=AdminReviewOut, dependencies=[Depends(verify_admin_key)])
+def moderate_review(review_id: int, body: ReviewModerationUpdate):
+    updated = ReviewService().moderate(review_id, body.status, body.admin_reply)
+    if not updated:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Review not found")
+    return updated
+
+
+@router.delete("/reviews/{review_id}", dependencies=[Depends(verify_admin_key)])
+def delete_review(review_id: int):
+    if not ReviewService().delete(review_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Review not found")
+    return {"deleted": True}
 
 
 @router.patch("/products/{product_id}", response_model=ProductOut, dependencies=[Depends(verify_admin_key)])

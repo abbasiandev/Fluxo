@@ -278,6 +278,25 @@ export async function getMyInquiries() {
     return request<InquiryRecord[]>("/api/v1/inquiries/mine", {}, 6000);
 }
 
+export async function getProductReviews(productSlug: string) {
+    return request<ProductReviewsResponse>(
+        `/api/v1/reviews/${encodeURIComponent(productSlug)}`,
+        {},
+        5000,
+    );
+}
+
+export async function submitProductReview(payload: ReviewCreatePayload) {
+    return request<ProductReview>(
+        "/api/v1/reviews",
+        {
+            method: "POST",
+            body: JSON.stringify(payload),
+        },
+        6000,
+    );
+}
+
 export async function getMe() {
     return request<User>("/api/v1/users/me");
 }
@@ -357,4 +376,30 @@ export interface InquiryRecord {
     quoted_price: number | null;
     status: InquiryStatus;
     created_at: string;
+}
+
+export interface ProductReview {
+    id: number;
+    product_slug: string;
+    author_name: string;
+    rating: number;
+    comment: string;
+    is_verified_purchase: boolean;
+    admin_reply: string | null;
+    created_at: string;
+}
+
+export interface ProductReviewsResponse {
+    product_slug: string;
+    count: number;
+    average_rating: number;
+    reviews: ProductReview[];
+}
+
+export interface ReviewCreatePayload {
+    product_slug: string;
+    author_name: string;
+    rating: number;
+    comment: string;
+    tracking_code?: string;
 }

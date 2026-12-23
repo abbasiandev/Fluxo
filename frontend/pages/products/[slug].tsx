@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { NavigationBar, Footer } from '@/components/Layout';
 import { PurchaseModal } from '@/components/Purchase/PurchaseModal';
+import { ProductReviews } from '@/components/Products/ProductReviews';
 import { ScrollReveal } from '@/components/Animations/ScrollReveal';
 import { products, Product, getProductBySlug } from '@/data/products';
 import { asset } from '@/lib/assets';
@@ -16,6 +17,7 @@ import {
   SUPPORT_HOURS_LABEL,
   SUPPORT_URL,
 } from '@/lib/constants';
+import { getPlanVariants } from '@/lib/plan-variants';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
 import { designSystem } from '@/styles/apple-design-system';
 import { loadLiveCatalog } from '@/lib/live-prices';
@@ -31,7 +33,17 @@ interface ProductDetailPageProps {
 const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
   const router = useRouter();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
+  const [selectedVariantId, setSelectedVariantId] = useState<'1m' | '3m' | '6m'>('1m');
+  const [reviewSummary, setReviewSummary] = useState<{ count: number; average: number }>({ count: 0, average: 0 });
   const [liveProduct, setLiveProduct] = useState(product);
+  const handleReviewSummary = React.useCallback((summary: { count: number; average: number }) => {
+    setReviewSummary(summary);
+  }, []);
+
+  useEffect(() => {
+    setSelectedVariantId('1m');
+    setLiveProduct(product);
+  }, [product]);
   const [liveAlternatives, setLiveAlternatives] = useState<Product[]>(() =>
     products
       .filter((item) => item.category === product.category && item.id !== product.id)
@@ -51,13 +63,21 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
   }, [product]);
 
   const displayedProduct = liveProduct;
+  const planVariants = useMemo(() => getPlanVariants(displayedProduct), [displayedProduct]);
+  const activeVariant = useMemo(
+    () => planVariants.find((variant) => variant.id === selectedVariantId) ?? planVariants[0] ?? null,
+    [planVariants, selectedVariantId],
+  );
+  const effectivePrice = activeVariant ? activeVariant.price : displayedProduct.price;
+  const effectiveDuration = activeVariant ? activeVariant.durationLabel : displayedProduct.duration;
+
   const deliveryMeta = useMemo(() => getProductDeliveryMeta(displayedProduct), [displayedProduct]);
   const quickConsultUrl = useMemo(
     () =>
       `${SUPPORT_URL}?text=${encodeURIComponent(
-        `سلام، قبل از خرید اشتراک «${displayedProduct.name}» (${displayedProduct.nameEn}) یک سوال دارم.`,
+        `سلام، قبل از خرید اشتراک «${displayedProduct.name}» (${displayedProduct.nameEn})${activeVariant ? ` — پلن ${activeVariant.label}` : ''} یک سوال دارم.`,
       )}`,
-    [displayedProduct.name, displayedProduct.nameEn],
+    [displayedProduct.name, displayedProduct.nameEn, activeVariant],
   );
 
   const productFaqs = useMemo(
@@ -78,8 +98,8 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
     [deliveryMeta.activationBadge],
   );
 
-  const productStructuredData = useMemo(
-    () => ({
+  const productStructuredData = useMemo(() => {
+    const schema: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: `${displayedProduct.name} (${displayedProduct.nameEn})`,
@@ -91,13 +111,20 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
         '@type': 'Offer',
         url: `${SITE_URL}/products/${displayedProduct.slug}/`,
         priceCurrency: 'IRR',
-        price: Math.round(displayedProduct.price * 10),
+        price: Math.round(effectivePrice * 10),
         availability: 'https://schema.org/InStock',
         seller: { '@type': 'Organization', name: 'فلوکسو | Fluxo' },
       },
-    }),
-    [displayedProduct],
-  );
+    };
+    if (reviewSummary.count > 0 && reviewSummary.average > 0) {
+      schema.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: reviewSummary.average,
+        reviewCount: reviewSummary.count,
+      };
+    }
+    return schema;
+  }, [displayedProduct, effectivePrice, reviewSummary]);
 
   const breadcrumbStructuredData = useMemo(
     () => ({
@@ -217,19 +244,58 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                     
                     <p className="product-description">{displayedProduct.description}</p>
 
+                    {/* Plan Variant Selector */}
+                    {planVariants.length > 0 && (
+                      <div className="plan-variant-selector" role="group" aria-label="انتخاب مدت اشتراک">
+                        <span className="plan-variant-heading">انتخاب مدت اشتراک:</span>
+                        <div className="plan-variant-grid">
+                          {planVariants.map((variant) => {
+                            const active = activeVariant?.id === variant.id;
+                            return (
+                              <button
+                                key={variant.id}
+                                type="button"
+                                aria-pressed={active}
+                                className={`plan-variant-card ${active ? 'is-active' : ''}`}
+                                onClick={() => setSelectedVariantId(variant.id)}
+                              >
+                                <div className="plan-variant-top">
+                                  <strong>{variant.label}</strong>
+                                  {variant.badge && <span className="plan-variant-badge">{variant.badge}</span>}
+                                </div>
+                                <span className="plan-variant-price">
+                                  {variant.monthlyPrice.toLocaleString('fa-IR')} تومان / ماه
+                                </span>
+                                {variant.savings > 0 && (
+                                  <small className="plan-variant-saving">
+                                    صرفه‌جویی {variant.savings.toLocaleString('fa-IR')} تومان
+                                  </small>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Pricing */}
                     <div className="pricing-section">
-                      {displayedProduct.hasDiscount && displayedProduct.originalPrice && (
+                      {displayedProduct.hasDiscount && displayedProduct.originalPrice && !activeVariant?.discountPercent && (
                         <span className="original-price">
                           {displayedProduct.originalPrice.toLocaleString('fa-IR')} تومان
                         </span>
                       )}
+                      {activeVariant && activeVariant.savings > 0 && (
+                        <span className="original-price">
+                          {(displayedProduct.price * activeVariant.months).toLocaleString('fa-IR')} تومان
+                        </span>
+                      )}
                       <div className="current-price">
                         <span className="price-amount">
-                          {displayedProduct.price.toLocaleString('fa-IR')}
+                          {effectivePrice.toLocaleString('fa-IR')}
                         </span>
                         <span className="price-currency">تومان</span>
-                        <span className="price-period">/ {displayedProduct.duration}</span>
+                        <span className="price-period">/ {effectiveDuration}</span>
                       </div>
                       <p className="product-price-note">
                         اکانت رسمی و قانونی — محاسبه‌شده با نرخ روز دلار (بدون ریسک مسدودی اکانت‌های اشتراکی یا غیرقانونی)
@@ -397,6 +463,13 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
           </div>
         </section>
 
+        {/* Verified Buyer Reviews */}
+        <ProductReviews
+          productSlug={displayedProduct.slug}
+          productNameEn={displayedProduct.nameEn}
+          onSummaryChange={handleReviewSummary}
+        />
+
         {/* Product FAQ */}
         <section className="product-faq-section site-container" aria-labelledby="product-faq-title">
           <h2 id="product-faq-title" className="specs-section-title">سوالات متداول درباره {displayedProduct.nameEn}</h2>
@@ -440,8 +513,8 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
       {/* Sticky Mobile Purchase Bar */}
       <div className="product-sticky-cta" dir="rtl">
         <div className="product-sticky-info">
-          <span dir="ltr">{displayedProduct.nameEn}</span>
-          <strong>{displayedProduct.price.toLocaleString('fa-IR')} تومان</strong>
+          <span dir="ltr">{displayedProduct.nameEn}{activeVariant && activeVariant.months > 1 ? ` · ${activeVariant.months}m` : ''}</span>
+          <strong>{effectivePrice.toLocaleString('fa-IR')} تومان</strong>
         </div>
         <button
           type="button"
@@ -456,6 +529,15 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
       {isPurchaseModalOpen && (
         <PurchaseModal
           product={displayedProduct}
+          selectedPlan={
+            activeVariant
+              ? {
+                  label: activeVariant.label,
+                  durationLabel: activeVariant.durationLabel,
+                  price: activeVariant.price,
+                }
+              : undefined
+          }
           onClose={() => setIsPurchaseModalOpen(false)}
         />
       )}
