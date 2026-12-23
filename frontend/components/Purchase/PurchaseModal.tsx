@@ -10,7 +10,7 @@ import {
   validateCoupon,
 } from '@/lib/api';
 import { asset } from '@/lib/assets';
-import { DELIVERY_TIME_LABEL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
+import { DELIVERY_TIME_LABEL, MAX_DELIVERY_SLA_LABEL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
 
 interface PurchaseModalProps {
@@ -48,6 +48,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
   const [submitting, setSubmitting] = useState(false);
   const [trackingCode, setTrackingCode] = useState<string | null>(null);
   const [callbackSaved, setCallbackSaved] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [formError, setFormError] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -126,8 +127,17 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
     return `${SUPPORT_URL}?text=${encodeURIComponent(lines.join('\n'))}`;
   };
 
+  const requireTermsAccepted = () => {
+    if (!termsAccepted) {
+      setFormError('لطفاً پیش از ادامه، تیک تایید مطالعه قوانین خرید و شرایط بازگشت وجه را فعال کنید.');
+      return false;
+    }
+    return true;
+  };
+
   const handleOnlinePayment = async () => {
     setFormError('');
+    if (!requireTermsAccepted()) return;
     const cleanPhone = phoneInput.trim();
     if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
       setFormError('برای پرداخت آنلاین و دریافت کد پیگیری، لطفاً شماره موبایل معتبر وارد کنید.');
@@ -154,6 +164,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
 
   const handleTelegramOrder = async () => {
     setFormError('');
+    if (!requireTermsAccepted()) return;
     setSubmitting(true);
     let generatedCode = trackingCode;
     if (!generatedCode) {
@@ -183,6 +194,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
 
   const handleNoTelegramOrder = async () => {
     setFormError('');
+    if (!requireTermsAccepted()) return;
     const cleanPhone = phoneInput.trim();
     if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
       setFormError('برای هماهنگی پیامکی یا تماس، لطفاً شماره موبایل معتبر وارد کنید.');
@@ -279,8 +291,16 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                   <span>{activationSpec}</span>
                 </div>
                 <div className="summary-row">
+                  <span>قیمت اشتراک</span>
+                  <span>{basePrice.toLocaleString('fa-IR')} تومان</span>
+                </div>
+                <div className="summary-row">
+                  <span>هزینه تحویل دیجیتال و مالیات</span>
+                  <span>۰ تومان (رایگان)</span>
+                </div>
+                <div className="summary-row">
                   <span>زمان تحویل</span>
-                  <span>{DELIVERY_TIME_LABEL}</span>
+                  <span>{DELIVERY_TIME_LABEL} ({MAX_DELIVERY_SLA_LABEL})</span>
                 </div>
                 <div className="summary-row">
                   <span>ضمانت</span>
@@ -390,6 +410,22 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                       )}
                     </div>
                   </div>
+
+                  <label className="terms-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={termsAccepted}
+                      onChange={(event) => {
+                        setTermsAccepted(event.target.checked);
+                        if (event.target.checked && formError.includes('تیک تایید')) setFormError('');
+                      }}
+                    />
+                    <span>
+                      <Link href="/policy#terms" className="order-policy-link">قوانین خرید</Link>،{' '}
+                      <Link href="/policy#delivery" className="order-policy-link">شرایط تحویل دیجیتال</Link> و{' '}
+                      <Link href="/policy#warranty" className="order-policy-link">رویه لغو و بازگشت وجه</Link> را مطالعه کرده و می‌پذیرم.
+                    </span>
+                  </label>
 
                   {formError && <p className="order-error-msg">{formError}</p>}
 

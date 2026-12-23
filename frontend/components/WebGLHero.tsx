@@ -274,7 +274,7 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
           <a href="#products" className="flash-button secondary">مشاهده همه اکانت‌ها</a>
         </div>
         <div className="hero-trust-strip" aria-label="مزیت‌های خرید از فلوکسو">
-          <a href={ENAMAD_VERIFY_URL} target="_blank" rel="noopener noreferrer" className="hero-trust-link">
+          <a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" rel="noopener" className="hero-trust-link">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" />
               <path d="m9 12 2 2 4-4" />

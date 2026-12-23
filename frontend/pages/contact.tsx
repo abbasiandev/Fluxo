@@ -4,7 +4,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { NavigationBar, Footer } from '@/components/Layout';
 import { createInquiry } from '@/lib/api';
-import { SUPPORT_EMAIL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
+import {
+  BUSINESS_PROFILE,
+  ENAMAD_VERIFY_URL,
+  SUPPORT_EMAIL,
+  SUPPORT_HOURS_LABEL,
+  SUPPORT_URL,
+} from '@/lib/constants';
 import { TelegramIcon } from '@/components/Icons';
 
 export default function ContactPage() {
@@ -78,6 +84,51 @@ export default function ContactPage() {
             <p>پاسخگویی {SUPPORT_HOURS_LABEL} · ایمیل رسمی: <a href={`mailto:${SUPPORT_EMAIL}`} className="support-email-link" dir="ltr">{SUPPORT_EMAIL}</a></p>
           </div>
           <a className="site-button" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">باز کردن تلگرام <span aria-hidden="true">↗</span></a>
+        </section>
+
+        <section className="policy-card contact-identity-card" aria-labelledby="contact-identity-title">
+          <span className="eyebrow">مشخصات رسمی فروشنده</span>
+          <h2 id="contact-identity-title">اطلاعات تماس و هویت {BUSINESS_PROFILE.brandNameFa}</h2>
+          <div className="about-identity-grid">
+            <div className="about-identity-item">
+              <small>نام کسب‌وکار و دامنه</small>
+              <strong>{BUSINESS_PROFILE.brandNameFa} (<span dir="ltr">{BUSINESS_PROFILE.domain}</span>)</strong>
+            </div>
+            <div className="about-identity-item">
+              <small>نماد اعتماد الکترونیکی</small>
+              <strong>
+                <a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" rel="noopener" className="order-policy-link">
+                  شناسه {BUSINESS_PROFILE.enamadId} (استعلام رسمی ↗)
+                </a>
+              </strong>
+            </div>
+            {BUSINESS_PROFILE.ownerName && (
+              <div className="about-identity-item">
+                <small>صاحب امتیاز</small>
+                <strong>{BUSINESS_PROFILE.ownerName}</strong>
+              </div>
+            )}
+            {BUSINESS_PROFILE.phone && (
+              <div className="about-identity-item">
+                <small>تلفن پشتیبانی</small>
+                <strong dir="ltr">
+                  <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link">{BUSINESS_PROFILE.phone}</a>
+                </strong>
+              </div>
+            )}
+            {BUSINESS_PROFILE.address && (
+              <div className="about-identity-item">
+                <small>نشانی</small>
+                <strong>{BUSINESS_PROFILE.address}</strong>
+              </div>
+            )}
+            <div className="about-identity-item">
+              <small>ایمیل رسمی و ساعات پاسخگویی</small>
+              <strong>
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="order-policy-link" dir="ltr">{SUPPORT_EMAIL}</a> · {SUPPORT_HOURS_LABEL}
+              </strong>
+            </div>
+          </div>
         </section>
 
         <section id="no-vpn-form" className="support-form-card" aria-labelledby="support-form-title">

@@ -11,8 +11,10 @@ import { ScrollReveal } from '@/components/Animations/ScrollReveal';
 import { products, Product, getProductBySlug } from '@/data/products';
 import { asset } from '@/lib/assets';
 import {
+  BUSINESS_PROFILE,
   DELIVERY_TIME_LABEL,
   ENAMAD_VERIFY_URL,
+  MAX_DELIVERY_SLA_LABEL,
   SITE_URL,
   SUPPORT_HOURS_LABEL,
   SUPPORT_URL,
@@ -339,8 +341,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                       </div>
                       <a
                         href={ENAMAD_VERIFY_URL}
+                        referrerPolicy="origin"
                         target="_blank"
-                        rel="noopener noreferrer"
+                        rel="noopener"
                         className="trust-item trust-item-link"
                       >
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -357,24 +360,42 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
           </div>
         </section>
 
-        {/* Before You Buy Transparency Box */}
+        {/* Article 33 Pre-Purchase Transparency Box */}
         <section className="before-buy-section site-container" aria-labelledby="before-buy-title">
-          <h2 id="before-buy-title" className="specs-section-title">قبل از خرید بدانید</h2>
-          <div className="before-buy-grid">
+          <h2 id="before-buy-title" className="specs-section-title">اطلاعات ضروری پیش از خرید (شفافیت معامله)</h2>
+          <div className="before-buy-grid enamad-disclosure-grid">
             <article className="before-buy-card">
-              <span>۰۱ · فعال‌سازی و حریم خصوصی</span>
+              <span>۰۱ · هویت عرضه‌کننده</span>
+              <h3>فروشگاه اینترنتی {BUSINESS_PROFILE.brandNameFa} ({BUSINESS_PROFILE.domain})</h3>
+              <p>
+                دارای نماد اعتماد الکترونیکی شناسه <strong dir="ltr">{BUSINESS_PROFILE.enamadId}</strong>.{' '}
+                <Link href="/about" className="order-policy-link">مشاهده شناسنامه کسب‌وکار ←</Link>
+              </p>
+            </article>
+            <article className="before-buy-card">
+              <span>۰۲ · نوع خدمت و حریم خصوصی</span>
               <h3>{deliveryMeta.activationBadge}</h3>
-              <p>داده‌ها، پروژه‌ها و تاریخچه گفت‌وگوهای شما کاملاً شخصی می‌ماند و با هیچ کاربر دیگری مشترک نیست.</p>
+              <p>اشتراک دیجیتال رسمی با حفظ کامل حریم خصوصی، داده‌ها و تاریخچه گفت‌وگوهای شما (بدون اشتراک‌گذاری با دیگران).</p>
             </article>
             <article className="before-buy-card">
-              <span>۰۲ · آی‌پی و دسترسی</span>
+              <span>۰۳ · قیمت نهایی و هزینه‌های جانبی</span>
+              <h3>بدون هزینه پنهان (مالیات و ارسال: ۰ تومان)</h3>
+              <p>مبلغ نمایش‌داده‌شده در صفحه محصول، قیمت نهایی قابل پرداخت به تومان است و هیچ هزینه اضافه یا ارسال دیجیتال دریافت نمی‌شود.</p>
+            </article>
+            <article className="before-buy-card">
+              <span>۰۴ · نحوه و زمان تحویل</span>
+              <h3>تحویل {DELIVERY_TIME_LABEL} ({MAX_DELIVERY_SLA_LABEL})</h3>
+              <p>تحویل به‌صورت کاملاً الکترونیکی در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) و حداکثر ظرف {MAX_DELIVERY_SLA_LABEL} انجام می‌شود.</p>
+            </article>
+            <article className="before-buy-card">
+              <span>۰۵ · لغو، انصراف و بازگشت وجه</span>
+              <h3>ضمانت ۱۰۰٪ پیش از فعال‌سازی</h3>
+              <p>پیش از شروع فعال‌سازی، امکان لغو و استرداد کامل وجه (۴۸ تا ۷۲ ساعت کاری) وجود دارد. پس از تحویل سالم دیجیتال، انصراف سلیقه‌ای ممکن نیست؛ در صورت مغایرت یا اختلال فنی، تعویض یا عودت کامل تضمین می‌شود.</p>
+            </article>
+            <article className="before-buy-card">
+              <span>۰۶ · پیش‌نیاز فنی و پشتیبانی</span>
               <h3>{deliveryMeta.needsVpn ? 'نیاز به آی‌پی غیرایرانی' : 'دسترسی آسان'}</h3>
-              <p>{deliveryMeta.vpnNote}</p>
-            </article>
-            <article className="before-buy-card">
-              <span>۰۳ · تمدید و پشتیبانی</span>
-              <h3>پشتیبانی {SUPPORT_HOURS_LABEL}</h3>
-              <p>در تمام طول دوره پشتیبانی همراه شماست و امکان تمدید روی همان اکانت پس از پایان دوره وجود دارد.</p>
+              <p>{deliveryMeta.vpnNote} <Link href="/policy#warranty" className="order-policy-link">قوانین کامل ←</Link></p>
             </article>
           </div>
         </section>
