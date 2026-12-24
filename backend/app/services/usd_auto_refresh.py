@@ -113,14 +113,9 @@ def _run_check_and_refresh(reason: str) -> None:
             return
 
         result = sync_catalog_prices(
-            source_url=settings.price_source_url,
-            paths=[p.strip() for p in settings.price_source_paths.split(",") if p.strip()] or ["/"],
-            minimum_score=settings.price_sync_min_score,
-            minimum_matches=settings.price_sync_min_matches,
             markup_percent=settings.price_markup_percent,
             usd_rate_source_url=settings.usd_rate_source_url,
             fallback_usd_rate=fallback_rate,
-            mode=settings.price_sync_mode,
             usd_price_source_url=settings.usd_price_source_url,
         )
         invalidate_catalog_price_cache()

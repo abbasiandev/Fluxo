@@ -108,7 +108,6 @@ class PricingSyncTests(unittest.TestCase):
              patch("scripts.sync_prices.load_database_records", return_value=fake_db), \
              patch("scripts.sync_prices.apply_database_matches", side_effect=lambda m: updated_db.extend(m) or len(m)):
             res = sync_catalog_prices(
-                mode="usd",
                 markup_percent=5.0,
                 usd_rate_source_url="https://example.invalid/usd",
                 fallback_usd_rate=289_000,
@@ -128,45 +127,6 @@ class PricingSyncTests(unittest.TestCase):
         self.assertEqual(override_map["cursor-pro"], 6_067_000)
         # 10 * 288,900 * 1.05 = 3,033,450 -> 3,033,000
         self.assertEqual(override_map["suno-ai-pro"], 3_033_000)
-
-    def test_sync_catalog_prices_reference_mode_applies_markup_and_fallback(self) -> None:
-        catalog = load_catalog()
-        fake_source = [
-            PriceRecord(name="خرید اکانت ChatGPT Plus", price=5_000_000, name_en="ChatGPT Plus", slug="chatgpt-plus"),
-        ]
-        fake_db = [
-            (19, PriceRecord(name="خرید اشتراک و اکانت ChatGpt Plus", price=5_399_000)),
-        ]
-        written_overrides = []
-        updated_db = []
-
-        with patch("scripts.sync_prices.fetch_daily_usd_rate", return_value=(289_000, "live")), \
-             patch("scripts.sync_prices.fetch_source_records", return_value=fake_source), \
-             patch("scripts.sync_prices.write_database_overrides", side_effect=lambda m: written_overrides.extend(m)), \
-             patch("scripts.sync_prices.load_database_records", return_value=fake_db), \
-             patch("scripts.sync_prices.apply_database_matches", side_effect=lambda m: updated_db.extend(m) or len(m)):
-            res = sync_catalog_prices(
-                source_url="https://example.invalid",
-                paths=["/"],
-                markup_percent=5.0,
-                usd_rate_source_url="https://example.invalid/usd",
-                fallback_usd_rate=289_000,
-                mode="reference",
-            )
-
-        self.assertEqual(res["mode"], "reference")
-        self.assertEqual(res["matched"], 1)
-        self.assertEqual(res["usd_priced"], len(catalog) - 1)
-        self.assertEqual(res["total_published"], len(catalog))
-        self.assertEqual(res["usd_rate"], 289_000)
-        self.assertEqual(res["usd_rate_source"], "live")
-        self.assertEqual(res["markup_percent"], 5.0)
-        self.assertEqual(res["backend_products_updated"], 1)
-
-        override_map = {m.catalog.slug: m.source.price for m in written_overrides}
-        self.assertEqual(override_map["chatgpt-plus"], 5_250_000)
-        self.assertEqual(override_map["cursor-pro"], 6_069_000)
-        self.assertEqual(updated_db[0].source.price, 5_250_000)
 
 
 if __name__ == "__main__":

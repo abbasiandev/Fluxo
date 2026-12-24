@@ -884,14 +884,9 @@ def sync_prices_from_private_source():
 
     try:
         return sync_catalog_prices(
-            source_url=settings.price_source_url,
-            paths=[part.strip() for part in settings.price_source_paths.split(",") if part.strip()],
-            minimum_score=settings.price_sync_min_score,
-            minimum_matches=settings.price_sync_min_matches,
             markup_percent=settings.price_markup_percent,
             usd_rate_source_url=settings.usd_rate_source_url,
             fallback_usd_rate=settings.usd_to_toman_rate,
-            mode=settings.price_sync_mode,
             usd_price_source_url=settings.usd_price_source_url,
         )
     except ValueError:

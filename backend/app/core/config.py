@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=str(_ENV_FILE),
         env_file_encoding="utf-8",
+        extra="ignore",
     )
 
     # Telegram
@@ -35,12 +36,7 @@ class Settings(BaseSettings):
     debug: bool = False
     admin_secret: str = ""
 
-    # Private catalog synchronization. Keep source URLs on the server only.
-    price_sync_mode: str = "usd"
-    price_source_url: str = ""
-    price_source_paths: str = "/"
-    price_sync_min_score: float = 0.62
-    price_sync_min_matches: int = 1
+    # USD-based dynamic catalog pricing.
     price_markup_percent: float = 12.0
     usd_to_toman_rate: int = 295000
     usd_rate_source_url: str = (
