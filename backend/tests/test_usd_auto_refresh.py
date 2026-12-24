@@ -38,7 +38,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
             time.sleep(0.05)
             return 288900, "live"
 
-        # 20 * 288900 * 1.05 = 6,066,900 -> matches existing price within min_delta
+        # 20 * 288900 * 1.05 = 6,066,900 -> + 16,000 Zarinpal fee -> ceil 6,083,000
         with (
             patch.object(settings, "price_markup_percent", 5.0),
             patch.object(settings, "usd_auto_check_interval_seconds", 900),
@@ -49,7 +49,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
             patch.object(
                 product_mod.ProductService,
                 "list_catalog_price_overrides",
-                return_value=({"chatgpt-plus": 6067000.0}, "2026-12-23"),
+                return_value=({"chatgpt-plus": 6083000.0}, "2026-12-23"),
             ),
         ):
             with ThreadPoolExecutor(max_workers=10) as pool:
@@ -71,7 +71,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
             patch.object(
                 product_mod.ProductService,
                 "list_catalog_price_overrides",
-                return_value=({"chatgpt-plus": 6067000.0}, "2026-12-23"),
+                return_value=({"chatgpt-plus": 6083000.0}, "2026-12-23"),
             ),
             patch.object(product_mod.ProductService, "list_active", return_value=[]),
             patch("app.db.client.run_migrations"),
@@ -107,6 +107,43 @@ class UsdAutoRefreshTests(unittest.TestCase):
         status = refresh_mod.get_usd_refresh_status()
         self.assertEqual(status["last_status"], "refreshed")
         self.assertEqual(status["last_synced_rate"], 295000)
+
+    def test_ensure_live_catalog_prices_single_flight_and_admin_panel_clean(self) -> None:
+        fetch_calls = 0
+        lock = threading.Lock()
+
+        def fake_fetch(**_kwargs):
+            nonlocal fetch_calls
+            with lock:
+                fetch_calls += 1
+            time.sleep(0.05)
+            return 292000, "live"
+
+        with (
+            patch.object(settings, "price_markup_percent", 18.0),
+            patch.object(settings, "usd_auto_check_interval_seconds", 30),
+            patch.object(settings, "usd_auto_refresh_min_delta_toman", 100),
+            patch("scripts.sync_prices.fetch_daily_usd_rate", side_effect=fake_fetch),
+            patch("app.services.usd_auto_refresh._persist_matches_async") as mock_persist,
+        ):
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                results = list(pool.map(lambda _: refresh_mod.ensure_live_catalog_prices(), range(8)))
+            time.sleep(0.05)
+
+        self.assertEqual(fetch_calls, 1)
+        self.assertTrue(all(len(r[0]) == 79 and r[2] == 292000 and r[3] == "live" for r in results))
+        # 20 * 292,000 * 1.18 = 6,891,200 + 16,000 = 6,907,200 -> ceil 6,908,000
+        self.assertEqual(results[0][0]["chatgpt-plus"], 6908000.0)
+        # 30 * 292,000 * 1.18 = 10,336,800 + 16,000 = 10,352,800 -> ceil 10,353,000
+        self.assertEqual(results[0][0]["grok-ai"], 10353000.0)
+        mock_persist.assert_called_once()
+
+        from app.api.v1.endpoints.admin import _ADMIN_PANEL_HTML
+
+        self.assertIn("پنل مدیریت فلوکسو", _ADMIN_PANEL_HTML)
+        self.assertNotIn("مدیریت قیمت‌ها", _ADMIN_PANEL_HTML)
+        self.assertNotIn("sync-btn", _ADMIN_PANEL_HTML)
+        self.assertNotIn("products-list", _ADMIN_PANEL_HTML)
 
 
 if __name__ == "__main__":

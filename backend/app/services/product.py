@@ -22,6 +22,16 @@ def invalidate_catalog_price_cache() -> None:
         _CATEGORIES_CACHE = None
 
 
+def set_catalog_price_cache(prices: dict[str, float], updated_at: str | None) -> None:
+    """Immediately publish newly computed live prices into RAM cache."""
+    global _CATALOG_CACHE_VALUE, _CATALOG_CACHE_EXPIRES_AT
+    ttl = max(0, int(getattr(settings, "catalog_price_cache_ttl_seconds", 30)))
+    with _CATALOG_CACHE_LOCK:
+        _CATALOG_CACHE_VALUE = (dict(prices), updated_at)
+        _CATALOG_CACHE_EXPIRES_AT = time.monotonic() + ttl
+        _ACTIVE_PRODUCTS_CACHE.clear()
+
+
 def _row_to_product(row) -> ProductOut:
     cols = [
         "id", "name", "description", "category", "price", "duration_days",

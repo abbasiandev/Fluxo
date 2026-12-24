@@ -36,17 +36,20 @@ class Settings(BaseSettings):
     debug: bool = False
     admin_secret: str = ""
 
-    # USD-based dynamic catalog pricing.
-    price_markup_percent: float = 12.0
+    # USD-based dynamic catalog pricing (includes FX conversion buffer + Zarinpal gateway fee).
+    price_markup_percent: float = 18.0
+    zarinpal_fee_percent: float = 0.5
+    zarinpal_fee_fixed_toman: int = 500
+    zarinpal_fee_cap_toman: int = 16000
     usd_to_toman_rate: int = 295000
     usd_rate_source_url: str = (
         "https://apiv2.nobitex.ir/v3/orderbook/USDTIRT,"
         "https://api.tgju.org/v1/market/indicator/summary-table-data/price_dollar_rl"
     )
     usd_price_source_url: str = ""
-    usd_auto_check_interval_seconds: int = 900
-    usd_auto_refresh_min_delta_toman: int = 500
-    catalog_price_cache_ttl_seconds: int = 300
+    usd_auto_check_interval_seconds: int = 30
+    usd_auto_refresh_min_delta_toman: int = 100
+    catalog_price_cache_ttl_seconds: int = 30
 
     # SMS.ir
     sms_ir_api_key: str = ""

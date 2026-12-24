@@ -4,17 +4,21 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.schemas.schemas import ProductOut
 from app.services.product import ProductService
-from app.services.usd_auto_refresh import maybe_trigger_usd_refresh
+from app.services.usd_auto_refresh import ensure_live_catalog_prices
 
 router = APIRouter(prefix="/products", tags=["products"])
 
 
 @router.get("/catalog-prices")
 def catalog_prices(response: Response):
-    prices, updated_at = ProductService().list_catalog_price_overrides()
-    maybe_trigger_usd_refresh(reason="visit")
-    response.headers["Cache-Control"] = "public, max-age=60, stale-while-revalidate=300"
-    return {"prices": prices, "updated_at": updated_at}
+    prices, updated_at, usd_rate, usd_rate_source = ensure_live_catalog_prices()
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return {
+        "prices": prices,
+        "updated_at": updated_at,
+        "usd_rate": usd_rate,
+        "usd_rate_source": usd_rate_source,
+    }
 
 
 @router.get("", response_model=List[ProductOut])

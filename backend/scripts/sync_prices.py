@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -266,7 +267,10 @@ def _resolve_usd_pricing() -> Path:
 
 USD_PRICING_FILE = _resolve_usd_pricing()
 DEFAULT_USD_TO_TOMAN_RATE = 295000
-DEFAULT_MARKUP_PERCENT = 12.0
+DEFAULT_MARKUP_PERCENT = 18.0
+ZARINPAL_FEE_PERCENT = 0.5
+ZARINPAL_FEE_FIXED_TOMAN = 500
+ZARINPAL_FEE_CAP_TOMAN = 16_000
 
 
 def round_toman(value: float) -> int:
@@ -274,6 +278,50 @@ def round_toman(value: float) -> int:
 
     rounded = int(round(value / 1000.0) * 1000)
     return max(1000, rounded)
+
+
+def ceil_toman(value: float) -> int:
+    """Round a Toman amount UP to the next 1,000 Toman to prevent under-pricing."""
+
+    if value <= 0:
+        return 0
+    return max(1000, int(math.ceil(value / 1000.0) * 1000))
+
+
+def calculate_zarinpal_fee(
+    amount_toman: float,
+    fee_percent: float = ZARINPAL_FEE_PERCENT,
+    fixed_toman: int = ZARINPAL_FEE_FIXED_TOMAN,
+    cap_toman: int = ZARINPAL_FEE_CAP_TOMAN,
+) -> int:
+    """Calculate the official Zarinpal transaction fee (0.5% + 500 Toman, capped at 16,000)."""
+
+    if amount_toman <= 0:
+        return 0
+    raw_fee = int(round(amount_toman * (fee_percent / 100.0))) + int(fixed_toman)
+    return min(int(cap_toman), raw_fee)
+
+
+def compute_final_toman_price(
+    usd_base: float,
+    usd_rate: int,
+    markup_percent: float = DEFAULT_MARKUP_PERCENT,
+    fee_percent: float = ZARINPAL_FEE_PERCENT,
+    fixed_toman: int = ZARINPAL_FEE_FIXED_TOMAN,
+    cap_toman: int = ZARINPAL_FEE_CAP_TOMAN,
+) -> int:
+    """Compute zero-loss Toman selling price: USD * FX * (1 + markup) + Zarinpal fee, rounded up."""
+
+    if usd_base <= 0 or usd_rate <= 0:
+        return 0
+    subtotal = usd_base * usd_rate * (1.0 + markup_percent / 100.0)
+    gateway_fee = calculate_zarinpal_fee(
+        subtotal,
+        fee_percent=fee_percent,
+        fixed_toman=fixed_toman,
+        cap_toman=cap_toman,
+    )
+    return ceil_toman(subtotal + gateway_fee)
 
 
 def apply_markup(price: int, markup_percent: float = DEFAULT_MARKUP_PERCENT) -> int:
@@ -420,7 +468,7 @@ def fetch_daily_usd_rate(
             "Accept": "application/json,text/plain,*/*",
         }
         live_rates: list[int] = []
-        with httpx.Client(headers=headers, follow_redirects=True, timeout=6.0) as client:
+        with httpx.Client(headers=headers, follow_redirects=True, timeout=3.0) as client:
             for url in urls:
                 try:
                     response = client.get(url)
@@ -452,7 +500,11 @@ def build_usd_fallback_matches(
         usd_base = pricing_map.get(item.slug)
         if not usd_base or usd_base <= 0:
             continue
-        computed = round_toman(usd_base * usd_rate * (1.0 + markup_percent / 100.0))
+        computed = compute_final_toman_price(
+            usd_base=usd_base,
+            usd_rate=usd_rate,
+            markup_percent=markup_percent,
+        )
         generated.append(
             ProductMatch(
                 catalog=item,

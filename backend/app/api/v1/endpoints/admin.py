@@ -22,6 +22,7 @@ from app.services.inquiry import InquiryService
 from app.services.product import ProductService
 from app.services.renewal import RenewalService
 from app.services.review import ReviewService
+from app.services.usd_auto_refresh import get_usd_refresh_status
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -37,7 +38,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="data:," />
-  <title>مدیریت قیمت‌ها | فلوکسو</title>
+  <title>پنل مدیریت فلوکسو</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -116,7 +117,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
 </head>
 <body>
   <div id="login-view" class="login-wrap card">
-    <h1>مدیریت قیمت‌ها</h1>
+    <h1>پنل مدیریت فلوکسو</h1>
     <p class="muted">کلید ادمین (<code>ADMIN_SECRET</code>) را وارد کنید</p>
     <form id="login-form">
       <label for="admin-key">کلید ادمین</label>
@@ -130,17 +131,14 @@ _ADMIN_PANEL_HTML = """<!doctype html>
     <div class="card">
       <div class="header">
         <div>
-          <h1>مدیریت قیمت‌ها</h1>
-          <p class="muted" style="margin:0">به‌روزرسانی خودکار یا دستی بلافاصله روی سایت اعمال می‌شود</p>
+          <h1>پنل مدیریت فلوکسو</h1>
+          <p id="fx-status-pill" class="muted" style="margin:6px 0 0">قیمت‌ها به‌صورت کاملاً خودکار بر اساس نرخ لحظه‌ای دلار محاسبه می‌شوند.</p>
         </div>
         <div class="actions">
-          <button id="sync-btn" type="button" class="btn btn-sync">به‌روزرسانی قیمت‌ها</button>
           <button id="logout-btn" type="button" class="btn btn-ghost">خروج</button>
         </div>
       </div>
-      <div id="sync-msg" class="msg hidden"></div>
     </div>
-    <div id="products-list"></div>
     <div class="card" style="margin-top:20px">
       <div class="header" style="margin-bottom:12px">
         <div>
@@ -204,10 +202,8 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       var keyInput = document.getElementById("admin-key");
       var loginBtn = document.getElementById("login-btn");
       var loginErr = document.getElementById("login-error");
-      var syncBtn = document.getElementById("sync-btn");
+      var fxStatusPill = document.getElementById("fx-status-pill");
       var logoutBtn = document.getElementById("logout-btn");
-      var syncMsg = document.getElementById("sync-msg");
-      var listEl = document.getElementById("products-list");
       var inquiriesEl = document.getElementById("inquiries-list");
       var refreshInquiriesBtn = document.getElementById("refresh-inquiries-btn");
       var reviewsEl = document.getElementById("reviews-list");
@@ -307,78 +303,12 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           });
       }
 
-      function bindSaveRow(p) {
-        var row = document.createElement("div");
-        row.className = "row";
-
-        var info = document.createElement("div");
-        info.className = "row-info";
-        var title = document.createElement("div");
-        title.className = "row-title";
-        title.textContent = p.name;
-        var meta = document.createElement("div");
-        meta.className = "row-meta";
-        meta.textContent = p.category + " — قیمت فعلی: " + formatPrice(p.price) + " تومان";
-        info.appendChild(title);
-        info.appendChild(meta);
-
-        var edit = document.createElement("div");
-        edit.className = "row-edit";
-        var input = document.createElement("input");
-        input.type = "text";
-        input.inputMode = "numeric";
-        input.value = String(p.price);
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn btn-save";
-        btn.textContent = "ذخیره";
-        var statusSpan = document.createElement("span");
-        statusSpan.style.fontSize = "12px";
-
-        btn.addEventListener("click", function () {
-          var num = Number(input.value.replace(/[^\\d]/g, ""));
-          if (!num || num <= 0) {
-            statusSpan.style.color = "#fca5a5";
-            statusSpan.textContent = "عدد نامعتبر";
-            return;
-          }
-          btn.disabled = true;
-          btn.textContent = "...";
-          statusSpan.textContent = "";
-          apiFetch("/api/v1/admin/products/" + p.id, { method: "PATCH", body: JSON.stringify({ price: num }) }, 20000)
-            .then(function (updated) {
-              meta.textContent = updated.category + " — قیمت فعلی: " + formatPrice(updated.price) + " تومان";
-              input.value = String(updated.price);
-              statusSpan.style.color = "#6ee7b7";
-              statusSpan.textContent = "ذخیره شد";
-            })
-            .catch(function (err) {
-              statusSpan.style.color = "#fca5a5";
-              statusSpan.textContent = (err && err.message) || "خطا";
-            })
-            .finally(function () {
-              btn.disabled = false;
-              btn.textContent = "ذخیره";
-            });
-        });
-
-        edit.appendChild(input);
-        edit.appendChild(btn);
-        edit.appendChild(statusSpan);
-        row.appendChild(info);
-        row.appendChild(edit);
-        return row;
-      }
-
-      function renderProducts(items) {
-        listEl.innerHTML = "";
-        if (!items || !items.length) {
-          listEl.innerHTML = '<div class="card"><p class="muted" style="margin:0;text-align:center">محصولی یافت نشد</p></div>';
-          return;
-        }
-        for (var i = 0; i < items.length; i++) {
-          listEl.appendChild(bindSaveRow(items[i]));
-        }
+      function renderFxStatus(info) {
+        if (!fxStatusPill || !info) return;
+        var parts = ["قیمت‌گذاری لحظه‌ای خودکار فعال است"];
+        if (info.last_live_rate) parts.push("آخرین نرخ دلار: " + formatPrice(info.last_live_rate) + " تومان");
+        if (info.markup_percent !== undefined) parts.push("حاشیه سود/تبدیل: " + info.markup_percent + "٪ + کارمزد زرین‌پال");
+        fxStatusPill.textContent = parts.join(" | ");
       }
 
       function bindInquiryRow(item) {
@@ -650,10 +580,10 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           });
       }
 
-      function openPanel(items) {
+      function openPanel(statusInfo) {
         loginView.className = "login-wrap card hidden";
         panelView.className = "wrap";
-        renderProducts(items);
+        renderFxStatus(statusInfo);
         loadInquiries();
         loadReviews();
         loadCoupons();
@@ -664,12 +594,10 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         adminKey = "";
         writeSaved("");
         keyInput.value = "";
-        listEl.innerHTML = "";
         inquiriesEl.innerHTML = "";
         reviewsEl.innerHTML = "";
         couponsEl.innerHTML = "";
         renewalsEl.innerHTML = "";
-        hide(syncMsg);
         hide(couponMsg);
         hide(renewalsMsg);
         hide(loginErr);
@@ -688,10 +616,10 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         adminKey = val;
         loginBtn.disabled = true;
         loginBtn.textContent = "در حال بررسی...";
-        apiFetch("/api/v1/admin/products", { method: "GET" }, 20000)
-          .then(function (items) {
+        apiFetch("/api/v1/admin/pricing-status", { method: "GET" }, 20000)
+          .then(function (statusInfo) {
             writeSaved(val);
-            openPanel(items);
+            openPanel(statusInfo);
           })
           .catch(function (err) {
             adminKey = "";
@@ -703,29 +631,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           .finally(function () {
             loginBtn.disabled = false;
             loginBtn.textContent = "ورود به پنل ادمین";
-          });
-      });
-
-      syncBtn.addEventListener("click", function () {
-        syncBtn.disabled = true;
-        syncBtn.textContent = "در حال به‌روزرسانی... (تا ۱ دقیقه صبر کنید)";
-        hide(syncMsg);
-        apiFetch("/api/v1/admin/prices/sync", { method: "POST", body: "{}" }, 120000)
-          .then(function (result) {
-            return apiFetch("/api/v1/admin/products", { method: "GET" }, 20000).then(function (items) {
-              renderProducts(items);
-              showOk(
-                syncMsg,
-                "به‌روزرسانی انجام شد: " + (result.total_published || result.matched) + " قیمت کاتالوگ و " + result.backend_products_updated + " محصول دیتابیس آپدیت شد (نرخ دلار: " + formatPrice(result.usd_rate || 0) + " تومان، منبع نرخ: " + (result.usd_rate_source || "نامشخص") + "، حاشیه سود: " + (result.markup_percent || 0) + "٪)."
-              );
-            });
-          })
-          .catch(function (err) {
-            showErr(syncMsg, (err && err.message) || "به‌روزرسانی قیمت‌ها ناموفق بود");
-          })
-          .finally(function () {
-            syncBtn.disabled = false;
-            syncBtn.textContent = "به‌روزرسانی قیمت‌ها";
           });
       });
 
@@ -780,7 +685,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       var saved = readSaved();
       if (saved) {
         adminKey = saved;
-        apiFetch("/api/v1/admin/products", { method: "GET" }, 20000)
+        apiFetch("/api/v1/admin/pricing-status", { method: "GET" }, 20000)
           .then(openPanel)
           .catch(closePanel);
       }
@@ -798,6 +703,17 @@ def admin_panel_page():
         content=_ADMIN_PANEL_HTML,
         headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
     )
+
+
+@router.get("/pricing-status", dependencies=[Depends(verify_admin_key)])
+def get_admin_pricing_status():
+    return {
+        **get_usd_refresh_status(),
+        "markup_percent": settings.price_markup_percent,
+        "zarinpal_fee_percent": settings.zarinpal_fee_percent,
+        "zarinpal_fee_fixed_toman": settings.zarinpal_fee_fixed_toman,
+        "zarinpal_fee_cap_toman": settings.zarinpal_fee_cap_toman,
+    }
 
 
 @router.get("/products", response_model=list[ProductOut], dependencies=[Depends(verify_admin_key)])

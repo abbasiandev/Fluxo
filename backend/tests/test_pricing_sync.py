@@ -8,6 +8,9 @@ from scripts.sync_prices import (
     _extract_usd_rate_from_payload,
     apply_markup,
     build_usd_fallback_matches,
+    calculate_zarinpal_fee,
+    ceil_toman,
+    compute_final_toman_price,
     fetch_daily_usd_rate,
     fetch_usd_pricing_map,
     load_catalog,
@@ -27,7 +30,16 @@ class PricingSyncTests(unittest.TestCase):
         usd_map = load_usd_pricing_map()
         missing = [item.slug for item in catalog if item.slug not in usd_map]
         self.assertEqual(missing, [], f"Missing slugs in usd_pricing.json: {missing}")
-        self.assertTrue(all(value > 0 for value in usd_map.values()))
+        self.assertTrue(all(value >= 4.99 for value in usd_map.values()))
+
+    def test_zarinpal_fee_and_zero_loss_formula(self) -> None:
+        self.assertEqual(calculate_zarinpal_fee(0), 0)
+        self.assertEqual(calculate_zarinpal_fee(1_000_000), 5_500)
+        self.assertEqual(calculate_zarinpal_fee(3_000_000), 15_500)
+        self.assertEqual(calculate_zarinpal_fee(10_000_000), 16_000)
+        self.assertEqual(ceil_toman(6_066_100), 6_067_000)
+        # 20 * 288,900 * 1.18 = 6,818,040 -> fee 16,000 -> 6,834,040 -> ceil 6,835,000
+        self.assertEqual(compute_final_toman_price(20.0, 288_900, 18.0), 6_835_000)
 
     def test_extract_usd_rate_converts_rial_to_toman(self) -> None:
         tgju_payload = {"data": [["2,895,000", "2,881,000", "2,909,000"]]}
@@ -122,11 +134,11 @@ class PricingSyncTests(unittest.TestCase):
         self.assertGreaterEqual(res["backend_products_updated"], 2)
 
         override_map = {m.catalog.slug: m.source.price for m in written_overrides}
-        # 20 * 288,900 * 1.05 = 6,066,900 -> 6,067,000
-        self.assertEqual(override_map["chatgpt-plus"], 6_067_000)
-        self.assertEqual(override_map["cursor-pro"], 6_067_000)
-        # 10 * 288,900 * 1.05 = 3,033,450 -> 3,033,000
-        self.assertEqual(override_map["suno-ai-pro"], 3_033_000)
+        # 20 * 288,900 * 1.05 = 6,066,900 -> fee 16,000 -> 6,082,900 -> ceil 6,083,000
+        self.assertEqual(override_map["chatgpt-plus"], 6_083_000)
+        self.assertEqual(override_map["cursor-pro"], 6_083_000)
+        # 10 * 288,900 * 1.05 = 3,033,450 -> fee 15,667 -> 3,049,117 -> ceil 3,050,000
+        self.assertEqual(override_map["suno-ai-pro"], 3_050_000)
 
 
 if __name__ == "__main__":

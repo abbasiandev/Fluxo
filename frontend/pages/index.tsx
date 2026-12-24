@@ -10,7 +10,11 @@ import SmartBundles from '@/components/Products/SmartBundles';
 import { ArticleCard, type ArticlePreview } from '@/components/Articles/ArticleCard';
 import { products } from '@/data/products';
 import { SITE_URL, SUPPORT_HOURS_LABEL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
-import { loadLiveCatalog } from '@/lib/live-prices';
+import {
+  applyCatalogPriceOverrides,
+  getCachedLivePrices,
+  loadLiveCatalog,
+} from '@/lib/live-prices';
 
 const HOME_FAQS = [
   {
@@ -79,35 +83,20 @@ export const getStaticProps: GetStaticProps<{ featuredArticles: ArticlePreview[]
 };
 
 export default function HomePage({ featuredArticles }: { featuredArticles: ArticlePreview[] }) {
-  const [liveProducts, setLiveProducts] = useState(products);
+  const [liveProducts, setLiveProducts] = useState(() => {
+    const cached = getCachedLivePrices();
+    return cached ? applyCatalogPriceOverrides(products, cached) : products;
+  });
 
   useEffect(() => {
     let cancelled = false;
-    const run = () => {
-      if (cancelled) return;
-      loadLiveCatalog(products)
-        .then((updated) => {
-          if (!cancelled) startTransition(() => setLiveProducts(updated));
-        })
-        .catch(() => undefined);
-    };
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    let idleId: number | undefined;
-    let timerId: ReturnType<typeof setTimeout> | undefined;
-    if (typeof w.requestIdleCallback === 'function') {
-      idleId = w.requestIdleCallback(run, { timeout: 1200 });
-    } else {
-      timerId = setTimeout(run, 600);
-    }
+    loadLiveCatalog(products)
+      .then((updated) => {
+        if (!cancelled) startTransition(() => setLiveProducts(updated));
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
-      if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
-        w.cancelIdleCallback(idleId);
-      }
-      if (timerId !== undefined) clearTimeout(timerId);
     };
   }, []);
 

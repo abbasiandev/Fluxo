@@ -29,16 +29,6 @@ export function getToken() {
     return _token;
 }
 
-let _adminKey: string | null = null;
-
-export function setAdminKey(key: string) {
-    _adminKey = key;
-}
-
-export function getAdminKey() {
-    return _adminKey;
-}
-
 export class ApiError extends Error {
     readonly status: number | null;
     readonly retryAfter: number | null;
@@ -138,21 +128,6 @@ async function request<T>(
     }
 }
 
-async function adminRequest<T>(
-    path: string,
-    options: RequestInit = {},
-    timeoutMs = 15000,
-): Promise<T> {
-    if (!_adminKey) throw new Error("کلید ادمین وارد نشده");
-    return request<T>(path, {
-        ...options,
-        headers: {
-            ...(options.headers as Record<string, string>),
-            "X-Admin-Key": _adminKey,
-        },
-    }, timeoutMs);
-}
-
 export async function loginWithTelegram(initData: string) {
     return request<{ access_token: string; user: User }>(
         "/api/v1/auth/telegram",
@@ -214,8 +189,15 @@ export async function getProducts(category?: string) {
 }
 
 export async function getCatalogPriceOverrides() {
-    return request<{ prices: Record<string, number>; updated_at: string | null }>(
-        "/api/v1/products/catalog-prices"
+    return request<{
+        prices: Record<string, number>;
+        updated_at: string | null;
+        usd_rate?: number | null;
+        usd_rate_source?: string;
+    }>(
+        "/api/v1/products/catalog-prices",
+        { cache: "no-store" },
+        4500,
     );
 }
 
@@ -225,27 +207,6 @@ export async function getCategories() {
 
 export async function getProduct(id: number) {
     return request<Product>(`/api/v1/products/${id}`);
-}
-
-export async function getAdminProducts() {
-    return adminRequest<Product[]>("/api/v1/admin/products");
-}
-
-export async function updateProductPrice(id: number, price: number) {
-    return adminRequest<Product>(`/api/v1/admin/products/${id}`, {
-        method: "PATCH",
-        body: JSON.stringify({price}),
-    });
-}
-
-export async function syncCatalogPrices() {
-    return adminRequest<{
-        matched: number;
-        catalog_products: number;
-        source_products: number;
-        backend_products_updated: number;
-        updated_at: string;
-    }>("/api/v1/admin/prices/sync", {method: "POST", body: JSON.stringify({})}, 120000);
 }
 
 export async function createOrder(product_id: number) {

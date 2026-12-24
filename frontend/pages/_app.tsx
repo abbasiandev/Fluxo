@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 import { asset } from "@/lib/assets";
 import { AuthProvider } from "@/context/AuthContext";
 import { FloatingSupport } from "@/components/Layout/FloatingSupport";
+import { LivePriceGate } from "@/components/Layout/LivePriceGate";
 import { RouteProgressBar } from "@/components/Layout/RouteProgressBar";
 import { BUSINESS_PROFILE, SITE_URL } from "@/lib/constants";
 import "@/styles/globals.css";
@@ -36,7 +37,6 @@ export default function App({ Component, pageProps }: AppProps) {
   const rawPath = (router.asPath || "/").split("#")[0].split("?")[0];
   const normalizedPath = rawPath === "/" ? "/" : `${rawPath.replace(/\/+$/, "")}/`;
   const canonicalUrl = `${SITE_URL}${normalizedPath}`;
-  const showFloatingSupport = router.pathname !== "/admin";
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
@@ -120,12 +120,13 @@ export default function App({ Component, pageProps }: AppProps) {
       </Head>
 
       <RouteProgressBar />
+      <LivePriceGate />
       <a className="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
       <AuthProvider>
         <div className="route-content-layer">
           <Component {...pageProps} />
         </div>
-        {showFloatingSupport && <FloatingSupport />}
+        <FloatingSupport />
       </AuthProvider>
     </>
   );
