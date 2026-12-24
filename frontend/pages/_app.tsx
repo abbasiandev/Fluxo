@@ -39,6 +39,7 @@ export default function App({ Component, pageProps }: AppProps) {
   const router = useRouter();
   const pricePage = ["/", "/products", "/products/[slug]"].includes(router.pathname);
   useEffect(() => {
+    document.documentElement.removeAttribute('data-entry-error');
     (window as Window & { __FLUXO_HYDRATED__?: boolean }).__FLUXO_HYDRATED__ = true;
   }, []);
   const rawPath = (router.asPath || "/").split("#")[0].split("?")[0];

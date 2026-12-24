@@ -1,6 +1,6 @@
 // Only fingerprinted Next assets and public, query-free HTML are reusable.
-const STATIC = 'fluxo-static-v6';
-const PAGES = 'fluxo-pages-v7';
+const STATIC = 'fluxo-static-v7';
+const PAGES = 'fluxo-pages-v8';
 const PUBLIC = /^\/(?:products(?:\/[\w-]+)?|blog(?:\/[\w-]+)?|about|contact|terms|policy)?\/?$/;
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil((async () => {

@@ -17,6 +17,40 @@ export default function Document() {
           (function () {
             var path = location.pathname;
             if (path !== '/' && path !== '/products' && !path.startsWith('/products/')) return;
+            // This recovery path must work even if React has not downloaded.
+            var attempts = 0;
+            var timerId;
+            function recover() {
+              if (window.__fluxoEntryStarted || window.__FLUXO_HYDRATED__) return;
+              if (document.readyState === 'loading') {
+                clearTimeout(timerId);
+                timerId = setTimeout(recover, 250);
+                return;
+              }
+              var entry = document.querySelector('script[data-fluxo-entry]');
+              if (!entry) return;
+              clearTimeout(timerId);
+              if (attempts >= 1) {
+                document.documentElement.setAttribute('data-entry-error', '');
+                return;
+              }
+              attempts++;
+              var replacement = document.createElement('script');
+              replacement.src = entry.src.split('?')[0] + '?retry=' + Date.now();
+              replacement.setAttribute('data-fluxo-entry', '');
+              timerId = setTimeout(recover, 12000);
+              document.head.appendChild(replacement);
+            }
+            window.addEventListener('error', function (event) {
+              if (event.target instanceof HTMLScriptElement && event.target.hasAttribute('data-fluxo-entry')) recover();
+            }, true);
+            document.addEventListener('click', function (event) {
+              if (!event.target.closest || !event.target.closest('[data-retry-entry]')) return;
+              document.documentElement.removeAttribute('data-entry-error');
+              attempts = 0;
+              recover();
+            });
+            timerId = setTimeout(recover, 12000);
             var controller = new AbortController();
             var timer = setTimeout(function () { controller.abort(); }, 10000);
             window.__priceStart = performance.now();

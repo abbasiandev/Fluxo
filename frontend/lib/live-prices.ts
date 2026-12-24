@@ -21,23 +21,32 @@ export function fetchPrices(): Promise<Record<string, number>> {
   if (cached) return Promise.resolve(cached);
   if (inFlightPromise) return inFlightPromise;
   const win = window as Window & {
+    __priceStart?: number;
     __priceRequest?: Promise<{prices: Record<string, number>} | null>;
     __FLUXO_PRICES_MS__?: number;
   };
-  const early = win.__priceRequest;
+  const early = win.__priceStart !== undefined && performance.now() - win.__priceStart < 30000
+    ? win.__priceRequest : undefined;
   delete win.__priceRequest;
   const started = performance.now();
-  inFlightPromise = (early || getCatalogPriceOverrides())
-    .then(result => {
-      if (!result?.prices) return {};
-      const { prices } = result;
-      const valid = Object.fromEntries(Object.entries(prices).filter(([, value]) => Number.isFinite(value) && value > 0));
-      if (!Object.keys(snapshot).every(slug => valid[slug] > 0)) return {};
-      resolvedPrices = valid;
-      expiresAt = Date.now() + 30000;
-      return valid;
-    })
-    .catch(() => ({}))
+  async function confirmPrices(): Promise<Record<string, number>> {
+    // One bounded retry, including a failed pre-hydration request. Never navigate.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) await new Promise(resolve => setTimeout(resolve, 450));
+      try {
+        const result = await (attempt === 0 && early ? early : getCatalogPriceOverrides());
+        if (!result?.prices) continue;
+        const valid = Object.fromEntries(Object.entries(result.prices)
+          .filter(([, value]) => Number.isFinite(value) && value > 0));
+        if (!Object.keys(snapshot).every(slug => valid[slug] > 0)) continue;
+        resolvedPrices = valid;
+        expiresAt = Date.now() + 30000;
+        return valid;
+      } catch { /* Show the in-place retry button after the final attempt. */ }
+    }
+    return {};
+  }
+  inFlightPromise = confirmPrices()
     .finally(() => {
       if (!early) win.__FLUXO_PRICES_MS__ = performance.now() - started;
       inFlightPromise = null;

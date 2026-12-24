@@ -12,12 +12,12 @@ export function LivePriceGate({ failed, retry }: { failed: boolean; retry: () =>
           <p className="live-price-title">دریافت قیمت‌ها ناموفق بود</p>
           <button autoFocus className="site-button" onClick={retry}>تلاش دوباره برای دریافت قیمت</button>
         </> : <>
+        <button type="button" className="entry-retry site-button" data-retry-entry="">تلاش دوباره برای اتصال به سایت</button>
         <div className="live-price-spinner" aria-hidden="true" />
         <p className="live-price-title">در حال به‌روزرسانی قیمت‌ها</p>
         <div className="live-price-track" aria-hidden="true">
           <div className="live-price-bar" />
         </div>
-        <a className="reload" href="">بارگذاری مجدد صفحه</a>
         </>}
       </div>
 
@@ -43,8 +43,9 @@ export function LivePriceGate({ failed, retry }: { failed: boolean; retry: () =>
         :global([data-theme="light"]) .live-price-gate {
           background: rgba(248, 250, 252, 0.34);
         }
-        .reload { position: absolute; bottom: 4px; font-size: 12px; visibility: hidden; animation: reveal 0s 12s forwards; }
-        @keyframes reveal { to { visibility: visible; } }
+        .entry-retry { display: none; }
+        :global(html[data-entry-error]) .entry-retry { display: block; }
+        :global(html[data-entry-error]) .entry-retry ~ * { display: none; }
         .live-price-card {
           position: relative;
           overflow: hidden;

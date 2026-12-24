@@ -31,6 +31,30 @@ async function run(){
         if(req.method()!=='GET'||u.origin!==base||u.pathname.startsWith('/api/'))return route.fulfill({status:204});
         return route.continue();
       });
+      if (process.env.RECOVERY) {
+        for (const failCount of [1,2,0]) {
+          const page=await ctx.newPage();
+          page.setDefaultTimeout(6000);
+          let scripts=0,documents=0;
+          page.on('request',r=>{ if(r.isNavigationRequest()) documents++ });
+          await page.route('**/chunks/entry-*.js*',async r=>{
+            scripts++;
+            if (!failCount && scripts===1) await new Promise(resolve=>setTimeout(resolve,14000));
+            return scripts<=failCount?r.abort():r.continue();
+          });
+          await page.goto(base+'/products/chatgpt-plus/',{waitUntil:'commit'});
+          if (failCount===2) await page.locator('[data-retry-entry]').click();
+          await page.waitForSelector('.purchase-button:enabled',{timeout:18000});
+          if (!failCount) await page.waitForLoadState('load');
+          assert.equal(await page.locator('#fluxo-live-price-gate').count(),0);
+          assert.equal(documents,1);
+          assert.equal(scripts,failCount?failCount+1:2);
+          console.log({mobile,documents,scripts});
+          await page.close();
+        }
+        await ctx.close();
+        continue;
+      }
       if (process.env.SEAL) {
         const page=await ctx.newPage();
         let requests=0;
