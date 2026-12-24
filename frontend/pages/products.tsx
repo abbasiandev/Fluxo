@@ -8,7 +8,7 @@ import { products } from '@/data/products';
 import { applyCatalogPriceOverrides } from '@/lib/live-prices';
 
 export default function ProductsPage() {
-  const { prices, retry } = usePrices();
+  const { prices } = usePrices();
   const liveProducts = useMemo(() => prices ? applyCatalogPriceOverrides(products, prices) : products, [prices]);
 
   return (
@@ -18,7 +18,6 @@ export default function ProductsPage() {
          <meta name="description" content="اکانت‌های هوش مصنوعی فلوکسو را بر اساس کاربرد، قابلیت، مدت و قیمت جست‌وجو و مقایسه کنید." />
       </Head>
       <NavigationBar />
-      {prices && !Object.keys(prices).length && <button className="retry-prices" onClick={retry}>تلاش دوباره برای دریافت قیمت‌ها</button>}
       <main id="main-content" tabIndex={-1} className="catalog-page">
         <section className="catalog-page-hero site-container" aria-labelledby="catalog-page-title">
            <span className="eyebrow">۰۱ · کاتالوگ فلوکسو</span>

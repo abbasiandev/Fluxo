@@ -112,7 +112,6 @@ async function request<T>(
             signal: controller.signal,
         });
 
-        clearTimeout(timeoutId);
         const elapsedMs = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started);
 
         if (!res.ok) {
@@ -127,9 +126,8 @@ async function request<T>(
             reportSlowApi(method, path, elapsedMs, res.status);
         }
         if (res.status === 204) return undefined as T;
-        return res.json();
+        return await res.json();
     } catch (error: unknown) {
-        clearTimeout(timeoutId);
         const elapsedMs = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started);
         if (error instanceof ApiError) throw error;
         if (error instanceof DOMException && error.name === 'AbortError') {
@@ -139,6 +137,8 @@ async function request<T>(
         const msg = error instanceof Error ? error.message : 'خطا در ارتباط با سرور';
         reportApiError(path, `${method} Network error (${elapsedMs}ms): ${msg}`);
         throw new ApiError(msg);
+    } finally {
+        clearTimeout(timeoutId);
     }
 }
 

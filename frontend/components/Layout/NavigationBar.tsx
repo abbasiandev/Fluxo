@@ -317,7 +317,7 @@ export function NavigationBar() {
                           </div>
                         </div>
                         <span className="quick-search-price">
-                          {searchPrices[item.slug] ? searchPrices[item.slug].toLocaleString('fa-IR') + ' تومان' : 'مشاهده قیمت'}
+                          {(searchPrices[item.slug] ?? item.price).toLocaleString('fa-IR') + ' تومان'}
                         </span>
                       </Link>
                     </li>

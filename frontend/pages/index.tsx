@@ -80,7 +80,7 @@ export const getStaticProps: GetStaticProps<{ featuredArticles: ArticlePreview[]
 };
 
 export default function HomePage({ featuredArticles }: { featuredArticles: ArticlePreview[] }) {
-  const { prices, retry } = usePrices();
+  const { prices } = usePrices();
   const liveProducts = useMemo(() => prices ? applyCatalogPriceOverrides(products, prices) : products, [prices]);
 
   const featuredProducts = useMemo(
@@ -109,7 +109,6 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
         />
       </Head>
       <NavigationBar />
-      {prices && !Object.keys(prices).length && <button className="retry-prices" onClick={retry}>تلاش دوباره برای دریافت قیمت‌ها</button>}
       <main id="main-content" tabIndex={-1}>
         <WebGLHero featuredProducts={featuredProducts} />
 

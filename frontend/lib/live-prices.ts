@@ -1,81 +1,45 @@
+import snapshot from "@/data/price-overrides.json";
 import { Product } from "@/data/products";
 import { getCatalogPriceOverrides } from "@/lib/api";
 
-const SESSION_CACHE_KEY = "fluxo_live_prices_v1";
-const SESSION_CACHE_TTL_MS = 30 * 60 * 1000;
-
+// Only share a just-confirmed response across immediate client navigations.
 let expiresAt = 0;
 let resolvedPrices: Record<string, number> | null = null;
 let inFlightPromise: Promise<Record<string, number>> | null = null;
 
-function readSessionPrices(): Record<string, number> | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(SESSION_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { prices?: Record<string, number>; ts?: number };
-    if (
-      !parsed?.prices ||
-      typeof parsed.prices !== "object" ||
-      !parsed.ts ||
-      Date.now() - parsed.ts >= SESSION_CACHE_TTL_MS
-    ) {
-      return null;
-    }
-    if (Object.keys(parsed.prices).length === 0) return null;
-    expiresAt = parsed.ts + SESSION_CACHE_TTL_MS;
-    return parsed.prices;
-  } catch {
-    return null;
-  }
-}
-
-function writeSessionPrices(prices: Record<string, number>): void {
-  if (typeof window === "undefined" || Object.keys(prices).length === 0) return;
-  try {
-    window.sessionStorage.setItem(
-      SESSION_CACHE_KEY,
-      JSON.stringify({ prices, ts: Date.now() }),
-    );
-  } catch {
-    /* sessionStorage optional */
-  }
-}
-
-export function getCachedLivePrices(): Record<string, number> | null {
-  if (resolvedPrices && Date.now() < expiresAt) return resolvedPrices;
-  const fromSession = readSessionPrices();
-  if (fromSession) {
-    resolvedPrices = fromSession;
-    return resolvedPrices;
-  }
-  return null;
+export function getCachedLivePrices() {
+  return Date.now() < expiresAt ? resolvedPrices : null;
 }
 
 export function invalidatePrices() {
   resolvedPrices = null;
   expiresAt = 0;
-  try { window.sessionStorage.removeItem(SESSION_CACHE_KEY); } catch { /* storage optional */ }
 }
 
 export function fetchPrices(): Promise<Record<string, number>> {
   const cached = getCachedLivePrices();
   if (cached) return Promise.resolve(cached);
   if (inFlightPromise) return inFlightPromise;
+  const win = window as Window & {
+    __priceRequest?: Promise<{prices: Record<string, number>} | null>;
+    __FLUXO_PRICES_MS__?: number;
+  };
+  const early = win.__priceRequest;
+  delete win.__priceRequest;
   const started = performance.now();
-  inFlightPromise = getCatalogPriceOverrides()
-    .then(({ prices }) => {
+  inFlightPromise = (early || getCatalogPriceOverrides())
+    .then(result => {
+      if (!result?.prices) return {};
+      const { prices } = result;
       const valid = Object.fromEntries(Object.entries(prices).filter(([, value]) => Number.isFinite(value) && value > 0));
-      if (Object.keys(valid).length) {
-        resolvedPrices = valid;
-        expiresAt = Date.now() + SESSION_CACHE_TTL_MS;
-        writeSessionPrices(valid);
-      }
+      if (!Object.keys(snapshot).every(slug => valid[slug] > 0)) return {};
+      resolvedPrices = valid;
+      expiresAt = Date.now() + 30000;
       return valid;
     })
     .catch(() => ({}))
     .finally(() => {
-      (window as Window & { __FLUXO_PRICES_MS__?: number }).__FLUXO_PRICES_MS__ = performance.now() - started;
+      if (!early) win.__FLUXO_PRICES_MS__ = performance.now() - started;
       inFlightPromise = null;
     });
   return inFlightPromise;

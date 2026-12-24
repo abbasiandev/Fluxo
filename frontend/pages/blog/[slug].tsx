@@ -318,7 +318,7 @@ function BlogPostContent({
                     <h3>{item.name}</h3>
                     <span className="blog-product-meta">{meta.activationBadge} · تحویل {meta.deliveryBadge}</span>
                     <div className="blog-product-foot">
-                      <strong>{prices[item.slug] ? prices[item.slug].toLocaleString('fa-IR') + ' تومان' : 'مشاهده قیمت'}</strong>
+                      <strong>{(prices[item.slug] ?? item.price).toLocaleString('fa-IR') + ' تومان'}</strong>
                       <span>بررسی و سفارش ←</span>
                     </div>
                   </Link>

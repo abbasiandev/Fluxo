@@ -51,13 +51,13 @@ export function SmartBundles({ products }: { products: Product[] }) {
               ))}
             </ul>
 
-            {bundle.items.every(item => prices?.[item.slug]) ? <div className="bundle-price-box">
+            <div className="bundle-price-box">
               <div>
                 <del>{bundle.originalTotal.toLocaleString('fa-IR')} تومان</del>
                 <strong>{bundle.bundlePrice.toLocaleString('fa-IR')} <span>تومان</span></strong>
               </div>
               <small>صرفه‌جویی {bundle.savings.toLocaleString('fa-IR')} تومان</small>
-            </div> : <div className="bundle-price-box">{prices ? "قیمت در دسترس نیست" : "دریافت قیمت…"}</div>}
+            </div>
 
             <button
               type="button"

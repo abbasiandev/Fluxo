@@ -53,6 +53,7 @@ async function run(){
             if(target)await page.waitForURL(base+target,{timeout:3000});
             if (!process.env.BASELINE) await page.waitForFunction(()=>window.__FLUXO_HYDRATED__,null,{timeout:5000});
             await page.waitForTimeout(process.env.SAMPLE?310:160);
+            if (!process.env.BASELINE) await page.waitForSelector('#fluxo-live-price-gate',{state:'detached',timeout:3500});
             const stats=await page.evaluate(()=>({text:document.body.innerText.trim().length,gate:!!document.querySelector('#fluxo-live-price-gate'),width:document.documentElement.scrollWidth-innerWidth,lcp:window.lcp,dom:document.getElementsByTagName('*').length,ready:performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd}));
             if(!stats.text||stats.width>2||(!process.env.BASELINE&&stats.gate))errors.push('layout');
             if(!process.env.BASELINE && counts.get(page)!==Number(url==='/'||url.startsWith('/products/')))errors.push('prices '+counts.get(page));
@@ -83,7 +84,14 @@ async function flows(ctx,base,mobile){
   });
   await page.goto(base+'/products/');
   await page.waitForFunction(()=>window.__FLUXO_HYDRATED__);
+  const gate=page.locator('#fluxo-live-price-gate');
   const cards=page.locator('.catalog-card');
+  await gate.waitFor({state:'visible'});
+  assert.match(await cards.first().locator('.live-amount').innerText(),/[۰-۹]/);
+  await page.waitForTimeout(3100);
+  assert.ok(await gate.isVisible(),'gate vanished before price confirmation');
+  await gate.waitFor({state:'detached'});
+  assert.equal(await cards.first().locator('.live-amount').innerText(),(1234567).toLocaleString('fa-IR'));
   assert.equal(await cards.count(),12);
   await page.locator('.catalog-section .guides-more-link button').click();
   assert.ok(await cards.count()>12);
@@ -91,7 +99,9 @@ async function flows(ctx,base,mobile){
   await page.waitForFunction(()=>document.querySelectorAll('.catalog-card').length<12);
   await page.locator('.compare-toggle-btn').first().click();
   await page.locator('.catalog-card-link').first().click();
-  await page.waitForSelector('.purchase-button:disabled');
+  await page.waitForSelector('.purchase-button:enabled');
+  await page.waitForTimeout(550);
+  assert.equal(await page.locator('.route-progress-bar.is-active').count(),0,'route bar stuck');
   await page.waitForSelector('.purchase-button:enabled');
   assert.equal(requests,1);
   await page.goBack();
@@ -100,10 +110,11 @@ async function flows(ctx,base,mobile){
   for (mode of ['fail','offline']){
     await page.goto(base+'/products/chatgpt-plus/');
     await page.getByText('تلاش دوباره برای دریافت قیمت',{exact:false}).first().waitFor({state:'attached'});
-    const retry=page.locator('.purchase-button');
+    const retry=gate.locator('button');
     const prev=mode;
     mode='ok';
     await retry.click();
+    await gate.waitFor({state:'detached'});
     await page.waitForFunction(()=>document.querySelector('.purchase-button').innerText.includes('ثبت سفارش'));
     console.log({mobile,recovered:prev});
   }

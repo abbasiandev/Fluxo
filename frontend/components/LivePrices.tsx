@@ -1,3 +1,4 @@
+import { LivePriceGate } from './Layout/LivePriceGate';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { fetchPrices, getCachedLivePrices, invalidatePrices } from '@/lib/live-prices';
 
@@ -21,12 +22,18 @@ export function LivePrices({ children }: { children: ReactNode }) {
     window.addEventListener('online', load);
     return () => { active = false; window.removeEventListener('online', load); };
   }, [attempt]);
-  return <Context.Provider value={{ prices, retry: () => { invalidatePrices(); setAttempt(n => n + 1); } }}>
-    {children}
+  const retry = () => {
+    invalidatePrices();
+    setPrices(null);
+    setAttempt(n => n + 1);
+  };
+  const pending = !prices || !Object.keys(prices).length;
+  return <Context.Provider value={{ prices, retry }}>
+    {pending && <LivePriceGate failed={prices !== null} retry={retry} />}
+    <div ref={node => { if (node) node.inert = pending; }} style={{ display: 'contents' }}>{children}</div>
   </Context.Provider>;
 }
 
-export function Amount({ value, slug }: { value: number; slug: string }) {
-  const { prices } = usePrices();
-  return <span className="live-amount">{prices?.[slug] ? value.toLocaleString('fa-IR') : prices ? 'ناموجود' : '…'}</span>;
+export function Amount({ value }: { value: number; slug: string }) {
+  return <span className="live-amount">{value.toLocaleString('fa-IR')}</span>;
 }
