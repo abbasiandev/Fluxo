@@ -26,8 +26,8 @@ const BUNDLE_DEFINITIONS: BundleDefinition[] = [
   {
     id: 'bundle-developer',
     title: 'پک برنامه‌نویس حرفه‌ای',
-    subtitle: 'کدنویسی سریع‌تر در IDE همراه با عمیق‌ترین تحلیل معماری و دیباگ',
-    productSlugs: ['cursor-pro', 'claude-pro'],
+    subtitle: 'کدنویسی سریع‌تر در Cursor IDE همراه با دستیار همه‌کاره ChatGPT Plus برای دیباگ و معماری',
+    productSlugs: ['cursor-pro', 'chatgpt-plus'],
     discountPercent: 3,
     highlightBadge: 'محبوب‌ترین پک فنی',
   },

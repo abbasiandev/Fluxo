@@ -76,7 +76,7 @@ class PricingSyncTests(unittest.TestCase):
             merged, src = fetch_usd_pricing_map("https://example.invalid/usd-prices.json")
         self.assertEqual(src, "remote")
         self.assertEqual(merged["chatgpt-plus"], 21.0)
-        self.assertIn("claude-pro", merged)
+        self.assertIn("cursor-pro", merged)
 
         with patch("scripts.sync_prices.httpx.Client.get", side_effect=httpx.ConnectError("offline")):
             fallback_map, src = fetch_usd_pricing_map("https://example.invalid/usd-prices.json")
@@ -98,7 +98,7 @@ class PricingSyncTests(unittest.TestCase):
         catalog = load_catalog()
         fake_db = [
             (19, PriceRecord(name="خرید اشتراک و اکانت ChatGpt5 و ChatGpt Plus ارزان (آنی)", price=5_399_000)),
-            (44, PriceRecord(name="خرید اکانت Claude Ai کلاد پرو روی ایمیل شما", price=4_599_000)),
+            (44, PriceRecord(name="خرید اکانت Cursor Pro کرسر پرو روی ایمیل شما", price=4_599_000)),
         ]
         written_overrides = []
         updated_db = []
@@ -125,7 +125,7 @@ class PricingSyncTests(unittest.TestCase):
         override_map = {m.catalog.slug: m.source.price for m in written_overrides}
         # 20 * 288,900 * 1.05 = 6,066,900 -> 6,067,000
         self.assertEqual(override_map["chatgpt-plus"], 6_067_000)
-        self.assertEqual(override_map["claude-pro"], 6_067_000)
+        self.assertEqual(override_map["cursor-pro"], 6_067_000)
         # 10 * 288,900 * 1.05 = 3,033,450 -> 3,033,000
         self.assertEqual(override_map["suno-ai-pro"], 3_033_000)
 
@@ -165,7 +165,7 @@ class PricingSyncTests(unittest.TestCase):
 
         override_map = {m.catalog.slug: m.source.price for m in written_overrides}
         self.assertEqual(override_map["chatgpt-plus"], 5_250_000)
-        self.assertEqual(override_map["claude-pro"], 6_069_000)
+        self.assertEqual(override_map["cursor-pro"], 6_069_000)
         self.assertEqual(updated_db[0].source.price, 5_250_000)
 
 

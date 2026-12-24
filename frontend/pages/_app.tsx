@@ -80,7 +80,7 @@ export default function App({ Component, pageProps }: AppProps) {
         />
         <meta
           name="keywords"
-          content="خرید اکانت هوش مصنوعی, مقایسه اکانت AI, ChatGPT, Claude, Gemini, Cursor, Leonardo AI"
+          content="خرید اکانت هوش مصنوعی, مقایسه اکانت AI, ChatGPT, Gemini, Cursor, Grok, Leonardo AI"
         />
         <meta name="author" content="فلوکسو" />
         <link rel="canonical" href={canonicalUrl} key="canonical" />

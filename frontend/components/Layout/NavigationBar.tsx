@@ -288,7 +288,7 @@ export function NavigationBar() {
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="نام ابزار را بنویسید (مثلاً Claude، ChatGPT، Cursor)..."
+                placeholder="نام ابزار را بنویسید (مثلاً ChatGPT، Cursor، Gemini)..."
                 aria-label="نام ابزار برای جست‌وجو"
               />
               <button type="button" className="quick-search-close" onClick={() => setSearchOpen(false)} aria-label="بستن جست‌وجو">

@@ -161,7 +161,7 @@ export default function ContactPage() {
                   placeholder={
                     intent === 'request_tool'
                       ? 'مثلاً اکانت Perplexity Pro یا ابزار خاص دیگری که در کاتالوگ نیست...'
-                      : 'مثلاً برای برنامه‌نویسی بین Cursor و Claude Pro مردد هستم...'
+                      : 'مثلاً برای برنامه‌نویسی بین Cursor و ChatGPT Plus مردد هستم...'
                   }
                   value={message}
                   onChange={(event) => setMessage(event.target.value)}

@@ -30,7 +30,7 @@ export interface Product {
 // The catalog contains related digital services as well as AI accounts. Keep the
 // AI-first storefront explicit so visitors can start with the products Fluxo is
 // positioned around without losing access to the wider inventory.
-const AI_PRODUCT_IDS = new Set([1, 2, 3, 4, 7, 11, 12, 15, 19, 25, 28, 29, 30, 31, 32, 43, 49, 52, 53, 55, 58, 60, 64, 65, 68, 71, 74, 76]);
+const AI_PRODUCT_IDS = new Set([1, 2, 3, 4, 7, 11, 12, 15, 19, 25, 28, 30, 31, 32, 43, 49, 52, 53, 55, 58, 60, 64, 65, 68, 71, 74, 76]);
 
 export function isAiProduct(product: Product): boolean {
   return AI_PRODUCT_IDS.has(product.id);
@@ -1100,44 +1100,6 @@ const catalogProducts: Product[] = [
       }
     ],
     "popular": false
-  },
-  {
-    "id": 29,
-    "name": "اکانت کلود پرو Claude 3.5 Sonnet (Claude Pro)",
-    "nameEn": "Claude Pro (Anthropic)",
-    "slug": "claude-pro",
-    "brandLogoPath": asset('/brands/anthropic.svg'),
-    "category": "ai",
-    "price": 4599000.0,
-    "originalPrice": null,
-    "hasDiscount": false,
-    "duration": "۱ ماه (قابل تمدید)",
-    "description": "هوش مصنوعی بی‌رقیب شرکت Anthropic؛ برترین مدل برای برنامه‌نویسی، معماری کد، استدلال منطقی و پیش‌نمایش کدهای زنده با Artifacts.",
-    "features": [
-      "دسترسی اولویت‌دار به مدل خارق‌العاده Claude 3.5 Sonnet",
-      "پنجره متنی عظیم ۲۰۰ هزار توکنی برای تحلیل سورس‌کد",
-      "قابلیت زنده Artifacts برای اجرای وب و کدهای React",
-      "پاسخ‌های بدون توهم، فوق‌العاده دقیق و با لحن طبیعی"
-    ],
-    "specifications": [
-      {
-        "label": "نوع اشتراک",
-        "value": "اکانت قانونی و اختصاصی / روی ایمیل شما"
-      },
-      {
-        "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
-      },
-      {
-        "label": "پشتیبانی",
-        "value": "پشتیبانی فلوکسو در تلگرام"
-      },
-      {
-        "label": "گارانتی",
-        "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
-      }
-    ],
-    "popular": true
   },
   {
     "id": 30,

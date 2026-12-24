@@ -29,7 +29,7 @@ def _infer_baseline_rate(
 ) -> Optional[int]:
     if not overrides or not usd_map:
         return None
-    for slug in ("chatgpt-plus", "claude-pro", "cursor-pro", "spotify-premium"):
+    for slug in ("chatgpt-plus", "gemini-advanced", "cursor-pro", "spotify-premium"):
         price = overrides.get(slug)
         usd_base = usd_map.get(slug)
         if price and usd_base and usd_base > 0:

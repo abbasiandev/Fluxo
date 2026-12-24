@@ -32,7 +32,7 @@ const NEED_OPTIONS: NeedOption[] = [
     fallbackCategories: ['ai', 'productivity'],
     picks: [
       { slug: 'chatgpt-plus', role: 'همه‌کاره و محبوب' },
-      { slug: 'claude-pro', role: 'دقیق‌ترین برای متن طولانی' },
+      { slug: 'grok-ai', role: 'سریع، تحلیلی و متصل به وب زنده' },
       { slug: 'gemini-advanced', role: 'اقتصادی و متصل به گوگل' },
     ],
   },
@@ -43,7 +43,7 @@ const NEED_OPTIONS: NeedOption[] = [
     fallbackCategories: ['devTools', 'ai'],
     picks: [
       { slug: 'cursor-pro', role: 'بهترین IDE هوش مصنوعی' },
-      { slug: 'claude-pro', role: 'بهترین تحلیل کد و معماری' },
+      { slug: 'chatgpt-plus', role: 'تحلیل کد، دیباگ و طراحی معماری' },
       { slug: 'microsoft-copilot-pro', role: 'هماهنگ با اکوسیستم مایکروسافت' },
     ],
   },

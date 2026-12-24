@@ -2,7 +2,7 @@ import type { Product } from '@/data/products';
 
 export const TOP_VARIANT_SLUGS = new Set([
   'chatgpt-plus',
-  'claude-pro',
+  'grok-ai',
   'gemini-advanced',
   'cursor-pro',
   'leonardo-ai-pro',

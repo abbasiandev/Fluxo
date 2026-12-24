@@ -54,7 +54,6 @@ KEEP_SVG = {
 SOURCES: dict[str, tuple] = {
     # --- AI & LobeHub Official Vectors ---
     "openai": ("keep",),
-    "anthropic": ("lobehub", "claude-color.svg"),
     "gemini": ("lobehub", "gemini-color.svg"),
     "gemma": ("lobehub", "gemma-color.svg"),
     "notebooklm": ("lobehub", "notebooklm.svg"),
