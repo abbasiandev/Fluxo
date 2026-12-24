@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'fluxo-static-v2';
-const PAGE_CACHE = 'fluxo-pages-v2';
+const STATIC_CACHE = 'fluxo-static-v3';
+const PAGE_CACHE = 'fluxo-pages-v3';
 const ALLOWED_CACHES = new Set([STATIC_CACHE, PAGE_CACHE]);
 
 const BYPASS_PREFIXES = [

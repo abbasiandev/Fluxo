@@ -1,6 +1,10 @@
 import { Product } from "@/data/products";
 import { getCatalogPriceOverrides } from "@/lib/api";
 
+interface FluxoWindow extends Window {
+  __FLUXO_PRICE_FETCH__?: Promise<Record<string, number>>;
+}
+
 let resolvedPrices: Record<string, number> | null = null;
 let inFlightPromise: Promise<Record<string, number>> | null = null;
 
@@ -9,21 +13,54 @@ export function getCachedLivePrices(): Record<string, number> | null {
 }
 
 export async function waitForInitialLivePrices(
-  timeoutMs = 4500,
+  timeoutMs = 2400,
 ): Promise<Record<string, number>> {
   if (resolvedPrices) return resolvedPrices;
 
   if (!inFlightPromise) {
-    inFlightPromise = getCatalogPriceOverrides()
-      .then(({ prices }) => {
-        const clean = prices || {};
-        resolvedPrices = clean;
-        return clean;
-      })
-      .catch(() => ({}))
-      .finally(() => {
-        inFlightPromise = null;
-      });
+    const win = typeof window !== "undefined" ? (window as FluxoWindow) : null;
+    const bootstrapPromise = win?.__FLUXO_PRICE_FETCH__;
+    if (win && bootstrapPromise) {
+      delete win.__FLUXO_PRICE_FETCH__;
+      inFlightPromise = bootstrapPromise
+        .then((prices) => {
+          const clean = prices && typeof prices === "object" ? prices : {};
+          if (Object.keys(clean).length > 0) {
+            resolvedPrices = clean;
+            return clean;
+          }
+          return getCatalogPriceOverrides()
+            .then(({ prices: fallbackPrices }) => {
+              const fb = fallbackPrices || {};
+              if (Object.keys(fb).length > 0) resolvedPrices = fb;
+              return fb;
+            })
+            .catch(() => ({}));
+        })
+        .catch(() =>
+          getCatalogPriceOverrides()
+            .then(({ prices: fallbackPrices }) => {
+              const fb = fallbackPrices || {};
+              if (Object.keys(fb).length > 0) resolvedPrices = fb;
+              return fb;
+            })
+            .catch(() => ({})),
+        )
+        .finally(() => {
+          inFlightPromise = null;
+        });
+    } else {
+      inFlightPromise = getCatalogPriceOverrides()
+        .then(({ prices }) => {
+          const clean = prices || {};
+          if (Object.keys(clean).length > 0) resolvedPrices = clean;
+          return clean;
+        })
+        .catch(() => ({}))
+        .finally(() => {
+          inFlightPromise = null;
+        });
+    }
   }
 
   let timer: ReturnType<typeof setTimeout> | undefined;

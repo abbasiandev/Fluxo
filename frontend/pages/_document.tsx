@@ -16,6 +16,11 @@ export default function Document() {
       </Head>
       <body>
         <Main />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var w=window;if(w.__FLUXO_GATE_BOOTSTRAPPED__)return;w.__FLUXO_GATE_BOOTSTRAPPED__=true;var postFetchTimer=null;var dismissed=false;function dismiss(){if(dismissed)return;dismissed=true;w.__FLUXO_GATE_DISMISSED__=true;if(postFetchTimer){clearTimeout(postFetchTimer);postFetchTimer=null;}var el=document.getElementById('fluxo-live-price-gate');if(el){el.style.opacity='0';el.style.visibility='hidden';el.style.pointerEvents='none';}}var hardTimer=setTimeout(dismiss,2800);w.__FLUXO_DISMISS_GATE__=dismiss;w.__FLUXO_CLEAR_GATE_TIMER__=function(){clearTimeout(hardTimer);if(postFetchTimer){clearTimeout(postFetchTimer);postFetchTimer=null;}};try{var ctrl=typeof AbortController!=='undefined'?new AbortController():null;var abortTimer=ctrl?setTimeout(function(){try{ctrl.abort();}catch(e){}},2300):null;w.__FLUXO_PRICE_FETCH__=fetch('/api/v1/products/catalog-prices',{method:'GET',cache:'no-store',credentials:'omit',signal:ctrl?ctrl.signal:undefined}).then(function(r){if(abortTimer)clearTimeout(abortTimer);if(!r||!r.ok)return{};return r.json().then(function(d){return d&&d.prices&&typeof d.prices==='object'?d.prices:{};}).catch(function(){return{};});}).catch(function(){if(abortTimer)clearTimeout(abortTimer);return{};}).then(function(prices){if(!w.__FLUXO_HYDRATED__&&!dismissed){postFetchTimer=setTimeout(dismiss,500);}return prices;});}catch(e){w.__FLUXO_PRICE_FETCH__=Promise.resolve({});if(!w.__FLUXO_HYDRATED__){postFetchTimer=setTimeout(dismiss,500);}}})();`,
+          }}
+        />
         <NextScript />
       </body>
     </Html>
