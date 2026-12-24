@@ -294,6 +294,43 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       white-space: pre-wrap;
       word-break: break-word;
     }
+    .diag-box {
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 10px 0 14px;
+      font-size: 13px;
+      line-height: 1.75;
+    }
+    .diag-box ul { margin: 6px 0 0; padding-right: 18px; }
+    .diag-box li { margin-bottom: 4px; color: #fef3c7; }
+    .wf-bar {
+      display: flex;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #020617;
+      border: 1px solid #1e293b;
+      margin: 6px 0;
+    }
+    .wf-seg { height: 100%; min-width: 2px; }
+    .wf-redir { background: #a855f7; }
+    .wf-dns { background: #38bdf8; }
+    .wf-net { background: #f59e0b; }
+    .wf-srv { background: #ef4444; }
+    .wf-dl { background: #10b981; }
+    .wf-render { background: #6366f1; }
+    .wf-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+    .wf-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-left: 4px; vertical-align: middle; }
     .hidden { display: none !important; }
     @media (max-width: 600px) {
       body { padding: 10px; }
@@ -420,13 +457,29 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       </div>
       <div id="tel-msg" class="msg hidden"></div>
 
+      <div id="tel-diag-box" class="diag-box hidden"></div>
+
+      <div class="tel-subhead">تفکیک مرحله‌به‌مرحله سرعت (Waterfall — میلی‌ثانیه)</div>
+      <div class="wf-legend">
+        <span><i class="wf-dot wf-redir"></i>Redirect</span>
+        <span><i class="wf-dot wf-dns"></i>DNS</span>
+        <span><i class="wf-dot wf-net"></i>TCP+TLS</span>
+        <span><i class="wf-dot wf-srv"></i>انتظار سرور/آروان</span>
+        <span><i class="wf-dot wf-dl"></i>دانلود HTML</span>
+        <span><i class="wf-dot wf-render"></i>رندر (FCP/LCP)</span>
+      </div>
+      <div id="tel-vitals-box"><p class="muted">در حال بارگذاری...</p></div>
+
+      <div class="tel-subhead">کندترین فایل‌ها و منابع بارگذاری‌شده (Top Slowest Resources)</div>
+      <div id="tel-resources-box"><p class="muted">در حال بارگذاری...</p></div>
+
+      <div class="tel-subhead">ریز گزارش ۲۰ بازدید اخیر (قابل باز کردن برای دیدن کندترین فایل‌های هر بازدید)</div>
+      <div id="tel-traces-box"><p class="muted">در حال بارگذاری...</p></div>
+
       <div class="tel-subhead">آمار بازدید روزانه (۱۴ روز اخیر)</div>
       <div id="tel-visits-box"><p class="muted">در حال بارگذاری...</p></div>
 
-      <div class="tel-subhead">سرعت واقعی کاربران (موبایل و دسکتاپ — میلی‌ثانیه)</div>
-      <div id="tel-vitals-box"><p class="muted">در حال بارگذاری...</p></div>
-
-      <div class="tel-subhead">گزارش کرش‌ها و خطاهای سایت و سرور</div>
+      <div class="tel-subhead">گزارش کرش‌ها و APIهای کند/خطادار</div>
       <div id="tel-errors-box"><p class="muted">در حال بارگذاری...</p></div>
     </section>
 
@@ -490,8 +543,11 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       var badgeErrors = document.getElementById("badge-errors");
 
       var telSourceNote = document.getElementById("tel-source-note");
+      var telDiagBox = document.getElementById("tel-diag-box");
       var telVisitsBox = document.getElementById("tel-visits-box");
       var telVitalsBox = document.getElementById("tel-vitals-box");
+      var telResourcesBox = document.getElementById("tel-resources-box");
+      var telTracesBox = document.getElementById("tel-traces-box");
       var telErrorsBox = document.getElementById("tel-errors-box");
       var telMsg = document.getElementById("tel-msg");
       var refreshTelBtn = document.getElementById("refresh-tel-btn");
@@ -1147,6 +1203,28 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         if (kpiTodayVisitors) kpiTodayVisitors.textContent = formatPrice(todayUnique);
         setBadge(badgeErrors, Number(data.total_error_groups || 0));
 
+        // 0. Auto Bottleneck Diagnosis
+        if (telDiagBox) {
+          telDiagBox.innerHTML = "";
+          var diags = data.diagnosis || [];
+          if (diags.length) {
+            telDiagBox.classList.remove("hidden");
+            var dh = document.createElement("strong");
+            dh.style.color = "#fcd34d";
+            dh.textContent = "تشخیص خودکار گلوگاه سرعت:";
+            telDiagBox.appendChild(dh);
+            var dul = document.createElement("ul");
+            for (var di = 0; di < diags.length; di++) {
+              var dli = document.createElement("li");
+              dli.textContent = diags[di];
+              dul.appendChild(dli);
+            }
+            telDiagBox.appendChild(dul);
+          } else {
+            telDiagBox.classList.add("hidden");
+          }
+        }
+
         // 1. Daily visits table
         telVisitsBox.innerHTML = "";
         var visits = data.daily_visits || [];
@@ -1184,7 +1262,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           telVisitsBox.appendChild(vWrap);
         }
 
-        // 2. Real-user speed vitals table
+        // 2. Real-user phase-by-phase speed table
         telVitalsBox.innerHTML = "";
         var vData = data.vitals || {};
         var sRows = [
@@ -1208,7 +1286,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           st.className = "tel-table";
           var sHead = document.createElement("thead");
           var shTr = document.createElement("tr");
-          ["بخش / مسیر", "نمونه", "TTFB (میانگین/P90)", "FCP (میانگین/P90)", "LCP (میانگین/P90)", "Load", "قیمت API"].forEach(function (h) {
+          ["مسیر", "نمونه", "Redirect", "SW", "DNS", "TCP+TLS", "انتظار سرور", "دانلود", "TTFB (میانگین/P90)", "FCP", "LCP", "Load", "قیمت API"].forEach(function (h) {
             var th = document.createElement("th");
             th.textContent = h;
             shTr.appendChild(th);
@@ -1220,19 +1298,35 @@ _ADMIN_PANEL_HTML = """<!doctype html>
             if (!obj || (obj.avg === null && obj.p90 === null)) return "-";
             return fmtMs(obj.avg) + " / " + fmtMs(obj.p90);
           }
+          function avgTxt(obj) {
+            if (!obj || obj.avg === null || obj.avg === undefined) return "-";
+            return fmtMs(obj.avg);
+          }
           for (var si = 0; si < sRows.length; si++) {
             var sr = sRows[si];
             if (!sr.stats || !sr.stats.samples) continue;
             var str = document.createElement("tr");
-            var t0 = document.createElement("td"); t0.textContent = sr.label;
-            if (sr.label.charAt(0) === "/") t0.className = "num";
-            var t1 = document.createElement("td"); t1.textContent = formatPrice(sr.stats.samples);
-            var t2 = document.createElement("td"); t2.className = "num"; t2.textContent = pairTxt(sr.stats.ttfb_ms);
-            var t3 = document.createElement("td"); t3.className = "num"; t3.textContent = pairTxt(sr.stats.fcp_ms);
-            var t4 = document.createElement("td"); t4.className = "num"; t4.textContent = pairTxt(sr.stats.lcp_ms);
-            var t5 = document.createElement("td"); t5.className = "num"; t5.textContent = fmtMs(sr.stats.load_total_ms && sr.stats.load_total_ms.avg);
-            var t6 = document.createElement("td"); t6.className = "num"; t6.textContent = fmtMs(sr.stats.prices_api_ms && sr.stats.prices_api_ms.avg);
-            str.appendChild(t0); str.appendChild(t1); str.appendChild(t2); str.appendChild(t3); str.appendChild(t4); str.appendChild(t5); str.appendChild(t6);
+            var cells = [
+              { txt: sr.label, num: sr.label.charAt(0) === "/" },
+              { txt: formatPrice(sr.stats.samples), num: false },
+              { txt: avgTxt(sr.stats.redirect_ms), num: true },
+              { txt: avgTxt(sr.stats.sw_ms), num: true },
+              { txt: avgTxt(sr.stats.dns_ms), num: true },
+              { txt: avgTxt(sr.stats.tcp_tls_ms), num: true },
+              { txt: avgTxt(sr.stats.server_wait_ms), num: true },
+              { txt: avgTxt(sr.stats.download_ms), num: true },
+              { txt: pairTxt(sr.stats.ttfb_ms), num: true },
+              { txt: avgTxt(sr.stats.fcp_ms), num: true },
+              { txt: avgTxt(sr.stats.lcp_ms), num: true },
+              { txt: avgTxt(sr.stats.load_total_ms), num: true },
+              { txt: avgTxt(sr.stats.prices_api_ms), num: true }
+            ];
+            for (var ci = 0; ci < cells.length; ci++) {
+              var td = document.createElement("td");
+              if (cells[ci].num) td.className = "num";
+              td.textContent = cells[ci].txt;
+              str.appendChild(td);
+            }
             sBody.appendChild(str);
           }
           st.appendChild(sBody);
@@ -1240,7 +1334,153 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           telVitalsBox.appendChild(sWrap);
         }
 
-        // 3. Crash Reporter list
+        // 3. Top Slowest Resources
+        if (telResourcesBox) {
+          telResourcesBox.innerHTML = "";
+          var topRes = data.top_slow_resources || [];
+          if (!topRes.length) {
+            var noR = document.createElement("p");
+            noR.className = "muted";
+            noR.textContent = "هنوز آمار فایل‌های کند ثبت نشده است (پس از بازدید جدید ثبت می‌شود).";
+            telResourcesBox.appendChild(noR);
+          } else {
+            var rWrap = document.createElement("div");
+            rWrap.className = "tel-table-wrap";
+            var rt = document.createElement("table");
+            rt.className = "tel-table";
+            var rHead = document.createElement("thead");
+            var rhTr = document.createElement("tr");
+            ["فایل / منبع", "نوع", "تعداد", "میانگین", "P90", "حداکثر", "انتظار سرور", "حجم"].forEach(function (h) {
+              var th = document.createElement("th");
+              th.textContent = h;
+              rhTr.appendChild(th);
+            });
+            rHead.appendChild(rhTr);
+            rt.appendChild(rHead);
+            var rBody = document.createElement("tbody");
+            for (var rri = 0; rri < topRes.length; rri++) {
+              var itemR = topRes[rri];
+              var rtr = document.createElement("tr");
+              var rCells = [
+                { txt: itemR.name, num: true },
+                { txt: itemR.initiator || "-", num: true },
+                { txt: formatPrice(itemR.count), num: false },
+                { txt: fmtMs(itemR.avg_ms), num: true },
+                { txt: fmtMs(itemR.p90_ms), num: true },
+                { txt: fmtMs(itemR.max_ms), num: true },
+                { txt: fmtMs(itemR.avg_wait_ms), num: true },
+                { txt: itemR.avg_kb ? (formatPrice(itemR.avg_kb) + " KB") : "-", num: true }
+              ];
+              for (var rci = 0; rci < rCells.length; rci++) {
+                var rtd = document.createElement("td");
+                if (rCells[rci].num) rtd.className = "num";
+                rtd.textContent = rCells[rci].txt;
+                rtr.appendChild(rtd);
+              }
+              rBody.appendChild(rtr);
+            }
+            rt.appendChild(rBody);
+            rWrap.appendChild(rt);
+            telResourcesBox.appendChild(rWrap);
+          }
+        }
+
+        // 4. Recent 20 Individual Visit Waterfalls
+        if (telTracesBox) {
+          telTracesBox.innerHTML = "";
+          var traces = data.recent_traces || [];
+          if (!traces.length) {
+            var noT = document.createElement("p");
+            noT.className = "muted";
+            noT.textContent = "هنوز ریزبازدیدی ثبت نشده است.";
+            telTracesBox.appendChild(noT);
+          } else {
+            for (var ti = 0; ti < traces.length; ti++) {
+              var tr = traces[ti];
+              var tCard = document.createElement("div");
+              tCard.className = "row";
+              var tTop = document.createElement("div");
+              tTop.className = "row-top";
+              var tLeft = document.createElement("div");
+              tLeft.className = "row-title";
+              var tRoute = document.createElement("span");
+              tRoute.dir = "ltr";
+              tRoute.textContent = tr.route || "/";
+              tLeft.appendChild(tRoute);
+              tLeft.appendChild(makePill(tr.is_mobile ? "موبایل" : "دسکتاپ", tr.is_mobile ? "info" : "muted"));
+              if (tr.connection_type) tLeft.appendChild(makePill(tr.connection_type, "muted"));
+              if (tr.protocol) tLeft.appendChild(makePill(tr.protocol, "muted"));
+              tTop.appendChild(tLeft);
+
+              var totalTone = (tr.lcp_ms || tr.ttfb_ms || 0) > 4000 ? "bad" : ((tr.lcp_ms || tr.ttfb_ms || 0) > 2500 ? "warn" : "ok");
+              tTop.appendChild(makePill("TTFB " + fmtMs(tr.ttfb_ms) + " · LCP " + fmtMs(tr.lcp_ms) + " · Load " + fmtMs(tr.load_total_ms), totalTone));
+              tCard.appendChild(tTop);
+
+              // Visual proportional waterfall bar
+              var segs = [
+                { cls: "wf-redir", val: tr.redirect_ms || 0, lbl: "Redirect" },
+                { cls: "wf-dns", val: tr.dns_ms || 0, lbl: "DNS" },
+                { cls: "wf-net", val: (tr.tcp_ms || 0) + (tr.tls_ms || 0), lbl: "TCP+TLS" },
+                { cls: "wf-srv", val: tr.server_wait_ms || 0, lbl: "ServerWait" },
+                { cls: "wf-dl", val: tr.download_ms || 0, lbl: "Download" },
+                { cls: "wf-render", val: Math.max(0, (tr.lcp_ms || tr.fcp_ms || 0) - (tr.ttfb_ms || 0)), lbl: "Render" }
+              ];
+              var segSum = 0;
+              for (var sgi = 0; sgi < segs.length; sgi++) segSum += segs[sgi].val;
+              if (segSum > 0) {
+                var wf = document.createElement("div");
+                wf.className = "wf-bar";
+                for (var sgj = 0; sgj < segs.length; sgj++) {
+                  if (segs[sgj].val <= 0) continue;
+                  var segEl = document.createElement("div");
+                  segEl.className = "wf-seg " + segs[sgj].cls;
+                  segEl.style.width = ((segs[sgj].val / segSum) * 100).toFixed(1) + "%";
+                  segEl.title = segs[sgj].lbl + ": " + segs[sgj].val + " ms";
+                  wf.appendChild(segEl);
+                }
+                tCard.appendChild(wf);
+              }
+
+              var tMeta = document.createElement("div");
+              tMeta.className = "meta-line";
+              var mParts = [];
+              if (tr.device) mParts.push("دستگاه: " + tr.device);
+              if (tr.nav_type) mParts.push("نوع: " + tr.nav_type);
+              if (tr.rtt_ms !== null && tr.rtt_ms !== undefined) mParts.push("RTT: " + tr.rtt_ms + "ms");
+              if (tr.downlink_mbps) mParts.push("سرعت لینک: " + tr.downlink_mbps + "Mbps");
+              if (tr.transfer_kb) mParts.push("حجم کل: " + formatPrice(tr.transfer_kb) + " KB");
+              mParts.push("Redirect=" + fmtMs(tr.redirect_ms) + " | SW=" + fmtMs(tr.sw_ms) + " | DNS=" + fmtMs(tr.dns_ms) + " | TCP=" + fmtMs(tr.tcp_ms) + " | TLS=" + fmtMs(tr.tls_ms) + " | ServerWait=" + fmtMs(tr.server_wait_ms) + " | DL=" + fmtMs(tr.download_ms) + " | PricesAPI=" + fmtMs(tr.prices_api_ms));
+              if (tr.created_at) mParts.push(tr.created_at);
+              tMeta.textContent = mParts.join(" · ");
+              tCard.appendChild(tMeta);
+
+              if (tr.slow_resources && tr.slow_resources.length) {
+                var tDet = document.createElement("details");
+                tDet.className = "err-stack";
+                var tSum = document.createElement("summary");
+                tSum.textContent = "مشاهده " + formatPrice(tr.slow_resources.length) + " فایل کند این بازدید";
+                var tPre = document.createElement("pre");
+                var lines = [];
+                for (var sri = 0; sri < tr.slow_resources.length; sri++) {
+                  var srItem = tr.slow_resources[sri];
+                  lines.push(
+                    srItem.duration_ms + "ms" +
+                    (srItem.wait_ms !== null && srItem.wait_ms !== undefined ? (" (wait " + srItem.wait_ms + "ms)") : "") +
+                    (srItem.size_kb ? (" [" + srItem.size_kb + " KB]") : "") +
+                    "  [" + (srItem.initiator || "res") + "]  " + srItem.name
+                  );
+                }
+                tPre.textContent = lines.join("\\n");
+                tDet.appendChild(tSum);
+                tDet.appendChild(tPre);
+                tCard.appendChild(tDet);
+              }
+              telTracesBox.appendChild(tCard);
+            }
+          }
+        }
+
+        // 5. Crash & Slow API Reporter list
         telErrorsBox.innerHTML = "";
         var errs = data.errors || [];
         if (!errs.length) {
@@ -1255,6 +1495,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           frontend_js: "JS فرانت‌اند",
           frontend_promise: "Promise فرانت‌اند",
           frontend_api: "خطای API / تایم‌اوت",
+          frontend_slow_api: "API کند (>1.5s)",
           backend_500: "کرش سرور (500)"
         };
         for (var ei = 0; ei < errs.length; ei++) {
@@ -1265,13 +1506,13 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           top.className = "row-top";
           var left = document.createElement("div");
           left.className = "row-title";
-          left.appendChild(makePill(SRC_LABELS[er.source] || er.source, er.source === "backend_500" ? "bad" : "warn"));
+          left.appendChild(makePill(SRC_LABELS[er.source] || er.source, er.source === "backend_500" || er.source === "frontend_api" ? "bad" : "warn"));
           var rtSpan = document.createElement("span");
           rtSpan.dir = "ltr";
           rtSpan.textContent = er.route;
           left.appendChild(rtSpan);
           top.appendChild(left);
-          top.appendChild(makePill("تکرار: " + formatPrice(er.count), "bad"));
+          top.appendChild(makePill("تکرار: " + formatPrice(er.count), er.source === "frontend_slow_api" ? "warn" : "bad"));
           card.appendChild(top);
 
           var msgDiv = document.createElement("div");
@@ -1304,8 +1545,11 @@ _ADMIN_PANEL_HTML = """<!doctype html>
 
       function loadTelemetry() {
         hide(telMsg);
+        if (telDiagBox) telDiagBox.classList.add("hidden");
         telVisitsBox.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
         telVitalsBox.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
+        if (telResourcesBox) telResourcesBox.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
+        if (telTracesBox) telTracesBox.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
         telErrorsBox.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
         apiFetch("/api/v1/admin/telemetry/summary?days=14", { method: "GET" }, 20000)
           .then(renderTelemetrySummary)

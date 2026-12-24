@@ -413,6 +413,40 @@ MIGRATIONS = [
         PRIMARY KEY (visit_date, visitor_hash)
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS telemetry_traces (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        route               TEXT NOT NULL,
+        is_mobile           INTEGER NOT NULL DEFAULT 0,
+        device              TEXT,
+        connection_type     TEXT,
+        protocol            TEXT,
+        nav_type            TEXT,
+        rtt_ms              INTEGER,
+        downlink_mbps       REAL,
+        transfer_kb         INTEGER,
+        redirect_ms         INTEGER,
+        sw_ms               INTEGER,
+        dns_ms              INTEGER,
+        tcp_ms              INTEGER,
+        tls_ms              INTEGER,
+        server_wait_ms      INTEGER,
+        download_ms         INTEGER,
+        dom_parse_ms        INTEGER,
+        ttfb_ms             INTEGER,
+        fcp_ms              INTEGER,
+        lcp_ms              INTEGER,
+        dom_interactive_ms  INTEGER,
+        load_total_ms       INTEGER,
+        prices_api_ms       INTEGER,
+        slow_resources_json TEXT,
+        created_at          TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_traces_created
+        ON telemetry_traces(created_at DESC)
+    """,
 ]
 
 

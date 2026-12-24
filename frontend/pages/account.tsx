@@ -6,9 +6,7 @@ import { NavigationBar, Footer } from '@/components/Layout';
 import { PhoneAuth } from '@/components/Auth/PhoneAuth';
 import {
   createSupportTicket,
-  getMyInquiries,
-  getMyTickets,
-  getOrders,
+  getAccountDashboard,
   InquiryRecord,
   Order,
   replyToTicket,
@@ -117,12 +115,18 @@ export default function AccountPage({ productNames }: { productNames: Record<num
     }
     let cancelled = false;
     setDataLoading(true);
-    Promise.allSettled([getOrders(), getMyInquiries(), getMyTickets()])
-      .then(([ordersRes, inquiriesRes, ticketsRes]) => {
+    getAccountDashboard()
+      .then((dash) => {
         if (cancelled) return;
-        setOrders(ordersRes.status === 'fulfilled' ? ordersRes.value : []);
-        setInquiries(inquiriesRes.status === 'fulfilled' ? inquiriesRes.value : []);
-        setTickets(ticketsRes.status === 'fulfilled' ? ticketsRes.value : []);
+        setOrders(dash.orders || []);
+        setInquiries(dash.inquiries || []);
+        setTickets(dash.tickets || []);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setOrders([]);
+        setInquiries([]);
+        setTickets([]);
       })
       .finally(() => {
         if (!cancelled) setDataLoading(false);

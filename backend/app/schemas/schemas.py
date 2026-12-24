@@ -444,13 +444,33 @@ class RenewalDispatchOut(BaseModel):
     items: list[RenewalOut]
 
 
-TelemetryErrorSource = Literal["frontend_js", "frontend_promise", "frontend_api", "backend_500"]
+TelemetryErrorSource = Literal[
+    "frontend_js",
+    "frontend_promise",
+    "frontend_api",
+    "frontend_slow_api",
+    "backend_500",
+]
 TelemetryBeaconKind = Literal["pageview", "vitals", "error"]
+
+
+class AccountDashboardOut(BaseModel):
+    orders: list[OrderOut] = Field(default_factory=list)
+    inquiries: list[InquiryOut] = Field(default_factory=list)
+    tickets: list[TicketOut] = Field(default_factory=list)
+
+
+class SlowResourceIn(BaseModel):
+    name: str = Field(..., min_length=1, max_length=220)
+    initiator: Optional[str] = Field(default=None, max_length=32)
+    duration_ms: int = Field(..., ge=0, le=120000)
+    wait_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    size_kb: Optional[int] = Field(default=None, ge=0, le=50000)
 
 
 class TelemetryErrorIn(BaseModel):
     source: TelemetryErrorSource = "frontend_js"
-    route: str = Field(default="/", max_length=180)
+    route: str = Field(default="/", max_length=200)
     message: str = Field(..., min_length=1, max_length=500)
     stack: Optional[str] = Field(default=None, max_length=1600)
     device: Optional[str] = Field(default=None, max_length=120)
@@ -460,17 +480,32 @@ class TelemetryErrorIn(BaseModel):
 class TelemetryVitalsIn(BaseModel):
     route: str = Field(default="/", max_length=180)
     is_mobile: bool = False
+    device: Optional[str] = Field(default=None, max_length=120)
     connection_type: Optional[str] = Field(default=None, max_length=32)
+    protocol: Optional[str] = Field(default=None, max_length=24)
+    nav_type: Optional[str] = Field(default=None, max_length=24)
+    rtt_ms: Optional[int] = Field(default=None, ge=0, le=60000)
+    downlink_mbps: Optional[float] = Field(default=None, ge=0, le=10000)
+    transfer_kb: Optional[int] = Field(default=None, ge=0, le=100000)
+    redirect_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    sw_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    dns_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    tcp_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    tls_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    server_wait_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    download_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    dom_parse_ms: Optional[int] = Field(default=None, ge=0, le=120000)
     ttfb_ms: Optional[int] = Field(default=None, ge=0, le=120000)
     fcp_ms: Optional[int] = Field(default=None, ge=0, le=120000)
     lcp_ms: Optional[int] = Field(default=None, ge=0, le=120000)
     dom_interactive_ms: Optional[int] = Field(default=None, ge=0, le=120000)
     load_total_ms: Optional[int] = Field(default=None, ge=0, le=120000)
     prices_api_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    slow_resources: list[SlowResourceIn] = Field(default_factory=list, max_length=8)
 
 
 class TelemetryBeaconIn(BaseModel):
     kind: TelemetryBeaconKind
-    route: str = Field(default="/", max_length=180)
+    route: str = Field(default="/", max_length=200)
     vitals: Optional[TelemetryVitalsIn] = None
     error: Optional[TelemetryErrorIn] = None

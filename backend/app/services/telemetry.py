@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
+import re
 import threading
 import time
 from collections import deque
@@ -15,16 +17,36 @@ logger = logging.getLogger(__name__)
 
 _LOCK = threading.Lock()
 _MAX_MEM_ERRORS = 200
-_MAX_MEM_VITALS = 500
+_MAX_MEM_TRACES = 300
 _MAX_MEM_DAYS = 30
 _MAX_HASHES_PER_DAY = 20000
 
 _MEM_ERRORS: dict[str, dict[str, Any]] = {}
-_MEM_VITALS: deque[dict[str, Any]] = deque(maxlen=_MAX_MEM_VITALS)
+_MEM_TRACES: deque[dict[str, Any]] = deque(maxlen=_MAX_MEM_TRACES)
 _MEM_DAILY_VISITS: dict[str, dict[str, int]] = {}
 _MEM_VISITOR_HASHES: dict[str, set[str]] = {}
 _last_prune_mono = 0.0
-_last_vitals_trim_mono = 0.0
+_last_traces_trim_mono = 0.0
+
+_DYNAMIC_CODE_RE = re.compile(r"^(?:FLX|TKT)-[A-Z0-9]{4,}$", re.IGNORECASE)
+_DIGITS_RE = re.compile(r"^\d+$")
+
+_WATERFALL_METRICS = (
+    "redirect_ms",
+    "sw_ms",
+    "dns_ms",
+    "tcp_ms",
+    "tls_ms",
+    "server_wait_ms",
+    "download_ms",
+    "dom_parse_ms",
+    "ttfb_ms",
+    "fcp_ms",
+    "lcp_ms",
+    "dom_interactive_ms",
+    "load_total_ms",
+    "prices_api_ms",
+)
 
 
 def _today_utc() -> str:
@@ -46,6 +68,16 @@ def normalize_route(route: Optional[str]) -> str:
         return "/products/[slug]"
     if parts[0] == "blog" and len(parts) >= 2:
         return "/blog/[slug]"
+    if parts[0] == "api" and len(parts) >= 2:
+        cleaned = []
+        for seg in parts[:5]:
+            if _DYNAMIC_CODE_RE.match(seg):
+                cleaned.append("{code}")
+            elif _DIGITS_RE.match(seg):
+                cleaned.append("{id}")
+            else:
+                cleaned.append(seg)
+        return ("/" + "/".join(cleaned))[:140]
     return ("/" + "/".join(parts[:3]))[:120]
 
 
@@ -68,16 +100,25 @@ def _percentile(values: list[int], pct: float) -> Optional[int]:
 
 
 def _aggregate_vitals(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    metrics = ("ttfb_ms", "fcp_ms", "lcp_ms", "dom_interactive_ms", "load_total_ms", "prices_api_ms")
-
     def summarize(items: list[dict[str, Any]]) -> dict[str, Any]:
         out: dict[str, Any] = {"samples": len(items)}
-        for m in metrics:
+        for m in _WATERFALL_METRICS:
             vals = [int(x[m]) for x in items if isinstance(x.get(m), (int, float)) and x[m] >= 0]
             out[m] = {
                 "avg": int(round(sum(vals) / len(vals))) if vals else None,
                 "p90": _percentile(vals, 0.90),
             }
+        # Combined TCP + TLS helper for compact UI columns
+        net_vals = []
+        for x in items:
+            tcp = x.get("tcp_ms")
+            tls = x.get("tls_ms")
+            if isinstance(tcp, (int, float)) or isinstance(tls, (int, float)):
+                net_vals.append(int((tcp or 0) + (tls or 0)))
+        out["tcp_tls_ms"] = {
+            "avg": int(round(sum(net_vals) / len(net_vals))) if net_vals else None,
+            "p90": _percentile(net_vals, 0.90),
+        }
         return out
 
     mobile_rows = [r for r in rows if r.get("is_mobile")]
@@ -100,6 +141,104 @@ def _aggregate_vitals(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _aggregate_slow_resources(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    grouped: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        resources = r.get("slow_resources") or []
+        if not isinstance(resources, list):
+            continue
+        for item in resources:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("name") or "").strip()[:180]
+            dur = item.get("duration_ms")
+            if not name or not isinstance(dur, (int, float)) or dur < 0:
+                continue
+            g = grouped.setdefault(
+                name,
+                {
+                    "name": name,
+                    "initiator": item.get("initiator") or "other",
+                    "durations": [],
+                    "waits": [],
+                    "sizes": [],
+                },
+            )
+            g["durations"].append(int(dur))
+            if isinstance(item.get("wait_ms"), (int, float)) and item["wait_ms"] >= 0:
+                g["waits"].append(int(item["wait_ms"]))
+            if isinstance(item.get("size_kb"), (int, float)) and item["size_kb"] >= 0:
+                g["sizes"].append(int(item["size_kb"]))
+
+    summary = []
+    for g in grouped.values():
+        durs = g["durations"]
+        waits = g["waits"]
+        sizes = g["sizes"]
+        summary.append(
+            {
+                "name": g["name"],
+                "initiator": g["initiator"],
+                "count": len(durs),
+                "avg_ms": int(round(sum(durs) / len(durs))),
+                "p90_ms": _percentile(durs, 0.90),
+                "max_ms": max(durs),
+                "avg_wait_ms": int(round(sum(waits) / len(waits))) if waits else None,
+                "avg_kb": int(round(sum(sizes) / len(sizes))) if sizes else None,
+            }
+        )
+    summary.sort(key=lambda x: (x["avg_ms"], x["max_ms"]), reverse=True)
+    return summary[:15]
+
+
+def _build_diagnosis(vitals: dict[str, Any], top_resources: list[dict[str, Any]], errors: list[dict[str, Any]]) -> list[str]:
+    overall = vitals.get("overall") or {}
+    if not overall.get("samples"):
+        return ["هنوز نمونه تفصیلی سرعت ثبت نشده است؛ پس از باز کردن سایت روی گوشی یا دسکتاپ، تحلیل خودکار اینجا نمایش داده می‌شود."]
+
+    findings: list[str] = []
+    ttfb_avg = (overall.get("ttfb_ms") or {}).get("avg") or 0
+    srv_avg = (overall.get("server_wait_ms") or {}).get("avg") or 0
+    dns_avg = (overall.get("dns_ms") or {}).get("avg") or 0
+    net_avg = (overall.get("tcp_tls_ms") or {}).get("avg") or 0
+    redir_avg = (overall.get("redirect_ms") or {}).get("avg") or 0
+    sw_avg = (overall.get("sw_ms") or {}).get("avg") or 0
+    dl_avg = (overall.get("download_ms") or {}).get("avg") or 0
+    lcp_avg = (overall.get("lcp_ms") or {}).get("avg") or 0
+    load_avg = (overall.get("load_total_ms") or {}).get("avg") or 0
+
+    phases = [
+        ("انتظار سرور / آروان (Server Wait)", srv_avg),
+        ("اتصال شبکه TCP + TLS", net_avg),
+        ("جست‌وجوی DNS اینترنت کاربر", dns_avg),
+        ("ریدایرکت (301/308)", redir_avg),
+        ("راه‌اندازی Service Worker", sw_avg),
+        ("دانلود بدنه HTML", dl_avg),
+    ]
+    dom_name, dom_val = max(phases, key=lambda p: p[1])
+    if dom_val > 0:
+        findings.append(f"بیشترین سهم تأخیر تا اولین بایت مربوط به «{dom_name}» با میانگین {dom_val:,} ms است.")
+    elif ttfb_avg > 1500:
+        findings.append(f"میانگین TTFB بالاست ({ttfb_avg:,} ms)؛ احتمالاً کش HTML آروان‌کلاد روی BYPASS است یا مسیر اینترنت کاربر به لبه آروان کند بوده.")
+
+    if redir_avg >= 200:
+        findings.append(f"ریدایرکت اضافی ({redir_avg:,} ms میانگین) دیده شد — بررسی آدرس بدون اسلش یا www→apex توصیه می‌شود.")
+    if lcp_avg and ttfb_avg and (lcp_avg - ttfb_avg) > 1200:
+        findings.append(f"فاصله FCP/LCP تا TTFB حدود {lcp_avg - ttfb_avg:,} ms است (کندی دانلود CSS/فونت یا رندر فرانت‌اند).")
+    if load_avg and lcp_avg and (load_avg - lcp_avg) > 2500:
+        findings.append(f"پایان Load حدود {load_avg - lcp_avg:,} ms بعد از LCP تمام شده — معمولاً به‌خاطر منبع خارجی کند (مثل لوگوی enamad.ir) یا فایل سنگین.")
+    if top_resources:
+        slowest = top_resources[0]
+        findings.append(
+            f"کندترین فایل/درخواست مشاهده‌شده: «{slowest['name']}» (میانگین {slowest['avg_ms']:,} ms، حداکثر {slowest['max_ms']:,} ms در {slowest['count']} نمونه)."
+        )
+    slow_api_errs = [e for e in errors if e.get("source") in ("frontend_api", "frontend_slow_api")]
+    if slow_api_errs:
+        top_api = slow_api_errs[0]
+        findings.append(f"کندی/خطای API ثبت‌شده روی «{top_api['route']}»: {top_api['message']}")
+    return findings
+
+
 def _persist_pageview_bg(visit_date: str, visitor_hash: str) -> None:
     global _last_prune_mono
     try:
@@ -107,12 +246,10 @@ def _persist_pageview_bg(visit_date: str, visitor_hash: str) -> None:
             "INSERT OR IGNORE INTO daily_visitor_hashes (visit_date, visitor_hash) VALUES (?, ?)",
             [visit_date, visitor_hash],
         )
-        # Re-check whether this is a newly seen visitor today
         is_new = 0
         if ins.rows:
             is_new = 1
         else:
-            # Turso HTTP execute for INSERT OR IGNORE returns empty rows; check count via CHANGES()
             try:
                 chg = execute("SELECT changes()")
                 if chg.rows and int(chg.rows[0].values[0] or 0) > 0:
@@ -130,13 +267,11 @@ def _persist_pageview_bg(visit_date: str, visitor_hash: str) -> None:
             """,
             [visit_date, is_new, is_new],
         )
-        # Sync exact unique count from daily_visitor_hashes periodically if needed
         now_m = time.monotonic()
         if (now_m - _last_prune_mono) > 3600:
             _last_prune_mono = now_m
             cutoff = (datetime.now(timezone.utc) - timedelta(days=3)).strftime("%Y-%m-%d")
             execute("DELETE FROM daily_visitor_hashes WHERE visit_date < ?", [cutoff])
-            # Reconcile today's unique_visitors count from hashes table
             execute(
                 """
                 UPDATE daily_visits
@@ -151,40 +286,59 @@ def _persist_pageview_bg(visit_date: str, visitor_hash: str) -> None:
         logger.debug("Telemetry pageview Turso persist failed", exc_info=True)
 
 
-def _persist_vitals_bg(record: dict[str, Any]) -> None:
-    global _last_vitals_trim_mono
+def _persist_trace_bg(record: dict[str, Any]) -> None:
+    global _last_traces_trim_mono
     try:
+        res_json = json.dumps(record.get("slow_resources") or [], ensure_ascii=False)
         execute(
             """
-            INSERT INTO telemetry_vitals (
-                route, is_mobile, connection_type,
-                ttfb_ms, fcp_ms, lcp_ms, dom_interactive_ms, load_total_ms, prices_api_ms
+            INSERT INTO telemetry_traces (
+                route, is_mobile, device, connection_type, protocol, nav_type,
+                rtt_ms, downlink_mbps, transfer_kb,
+                redirect_ms, sw_ms, dns_ms, tcp_ms, tls_ms, server_wait_ms, download_ms, dom_parse_ms,
+                ttfb_ms, fcp_ms, lcp_ms, dom_interactive_ms, load_total_ms, prices_api_ms,
+                slow_resources_json
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             [
                 record["route"],
                 1 if record["is_mobile"] else 0,
+                record["device"],
                 record["connection_type"],
+                record["protocol"],
+                record["nav_type"],
+                record["rtt_ms"],
+                record["downlink_mbps"],
+                record["transfer_kb"],
+                record["redirect_ms"],
+                record["sw_ms"],
+                record["dns_ms"],
+                record["tcp_ms"],
+                record["tls_ms"],
+                record["server_wait_ms"],
+                record["download_ms"],
+                record["dom_parse_ms"],
                 record["ttfb_ms"],
                 record["fcp_ms"],
                 record["lcp_ms"],
                 record["dom_interactive_ms"],
                 record["load_total_ms"],
                 record["prices_api_ms"],
+                res_json,
             ],
         )
         now_m = time.monotonic()
-        if (now_m - _last_vitals_trim_mono) > 1800:
-            _last_vitals_trim_mono = now_m
+        if (now_m - _last_traces_trim_mono) > 1800:
+            _last_traces_trim_mono = now_m
             execute(
                 """
-                DELETE FROM telemetry_vitals
-                WHERE id NOT IN (SELECT id FROM telemetry_vitals ORDER BY id DESC LIMIT 2000)
+                DELETE FROM telemetry_traces
+                WHERE id NOT IN (SELECT id FROM telemetry_traces ORDER BY id DESC LIMIT 1500)
                 """
             )
     except Exception:
-        logger.debug("Telemetry vitals Turso persist failed", exc_info=True)
+        logger.debug("Telemetry trace Turso persist failed", exc_info=True)
 
 
 def _persist_error_bg(record: dict[str, Any]) -> None:
@@ -235,7 +389,6 @@ class TelemetryService:
             if vhash not in seen and len(seen) < _MAX_HASHES_PER_DAY:
                 seen.add(vhash)
                 day["unique_visitors"] = len(seen)
-            # Prune old in-memory days
             if len(_MEM_DAILY_VISITS) > _MAX_MEM_DAYS:
                 for old_day in sorted(_MEM_DAILY_VISITS.keys())[:-_MAX_MEM_DAYS]:
                     _MEM_DAILY_VISITS.pop(old_day, None)
@@ -250,26 +403,42 @@ class TelemetryService:
             ).start()
 
     def record_vitals(self, payload: TelemetryVitalsIn, *, persist_async: bool = True) -> None:
+        slow_res = [r.model_dump() for r in (payload.slow_resources or [])][:8]
         record = {
             "route": normalize_route(payload.route),
             "is_mobile": bool(payload.is_mobile),
+            "device": (payload.device or "")[:120] or None,
             "connection_type": (payload.connection_type or "")[:32] or None,
+            "protocol": (payload.protocol or "")[:24] or None,
+            "nav_type": (payload.nav_type or "")[:24] or None,
+            "rtt_ms": payload.rtt_ms,
+            "downlink_mbps": payload.downlink_mbps,
+            "transfer_kb": payload.transfer_kb,
+            "redirect_ms": payload.redirect_ms,
+            "sw_ms": payload.sw_ms,
+            "dns_ms": payload.dns_ms,
+            "tcp_ms": payload.tcp_ms,
+            "tls_ms": payload.tls_ms,
+            "server_wait_ms": payload.server_wait_ms,
+            "download_ms": payload.download_ms,
+            "dom_parse_ms": payload.dom_parse_ms,
             "ttfb_ms": payload.ttfb_ms,
             "fcp_ms": payload.fcp_ms,
             "lcp_ms": payload.lcp_ms,
             "dom_interactive_ms": payload.dom_interactive_ms,
             "load_total_ms": payload.load_total_ms,
             "prices_api_ms": payload.prices_api_ms,
+            "slow_resources": slow_res,
             "created_at": _now_iso(),
         }
         with _LOCK:
-            _MEM_VITALS.append(record)
+            _MEM_TRACES.append(record)
 
         if persist_async:
             threading.Thread(
-                target=_persist_vitals_bg,
+                target=_persist_trace_bg,
                 args=(record,),
-                name="telemetry-vitals",
+                name="telemetry-trace",
                 daemon=True,
             ).start()
 
@@ -360,29 +529,96 @@ class TelemetryService:
                 for r in errors_rs.rows
             ]
 
-            vitals_rs = execute(
+            traces_rs = execute(
                 """
-                SELECT route, is_mobile, connection_type,
-                       ttfb_ms, fcp_ms, lcp_ms, dom_interactive_ms, load_total_ms, prices_api_ms
-                FROM telemetry_vitals
+                SELECT route, is_mobile, device, connection_type, protocol, nav_type,
+                       rtt_ms, downlink_mbps, transfer_kb,
+                       redirect_ms, sw_ms, dns_ms, tcp_ms, tls_ms, server_wait_ms, download_ms, dom_parse_ms,
+                       ttfb_ms, fcp_ms, lcp_ms, dom_interactive_ms, load_total_ms, prices_api_ms,
+                       slow_resources_json, created_at
+                FROM telemetry_traces
                 ORDER BY id DESC
-                LIMIT 500
+                LIMIT 300
                 """
             )
-            vitals_rows = [
-                {
-                    "route": r.values[0],
-                    "is_mobile": bool(r.values[1]),
-                    "connection_type": r.values[2],
-                    "ttfb_ms": r.values[3],
-                    "fcp_ms": r.values[4],
-                    "lcp_ms": r.values[5],
-                    "dom_interactive_ms": r.values[6],
-                    "load_total_ms": r.values[7],
-                    "prices_api_ms": r.values[8],
-                }
-                for r in vitals_rs.rows
-            ]
+            trace_rows: list[dict[str, Any]] = []
+            for r in traces_rs.rows:
+                v = r.values
+                try:
+                    slow_res = json.loads(v[23]) if v[23] else []
+                except Exception:
+                    slow_res = []
+                trace_rows.append(
+                    {
+                        "route": v[0],
+                        "is_mobile": bool(v[1]),
+                        "device": v[2],
+                        "connection_type": v[3],
+                        "protocol": v[4],
+                        "nav_type": v[5],
+                        "rtt_ms": v[6],
+                        "downlink_mbps": v[7],
+                        "transfer_kb": v[8],
+                        "redirect_ms": v[9],
+                        "sw_ms": v[10],
+                        "dns_ms": v[11],
+                        "tcp_ms": v[12],
+                        "tls_ms": v[13],
+                        "server_wait_ms": v[14],
+                        "download_ms": v[15],
+                        "dom_parse_ms": v[16],
+                        "ttfb_ms": v[17],
+                        "fcp_ms": v[18],
+                        "lcp_ms": v[19],
+                        "dom_interactive_ms": v[20],
+                        "load_total_ms": v[21],
+                        "prices_api_ms": v[22],
+                        "slow_resources": slow_res if isinstance(slow_res, list) else [],
+                        "created_at": str(v[24]),
+                    }
+                )
+
+            if not trace_rows:
+                vitals_rs = execute(
+                    """
+                    SELECT route, is_mobile, connection_type,
+                           ttfb_ms, fcp_ms, lcp_ms, dom_interactive_ms, load_total_ms, prices_api_ms, created_at
+                    FROM telemetry_vitals
+                    ORDER BY id DESC
+                    LIMIT 200
+                    """
+                )
+                for r in vitals_rs.rows:
+                    v = r.values
+                    trace_rows.append(
+                        {
+                            "route": v[0],
+                            "is_mobile": bool(v[1]),
+                            "device": None,
+                            "connection_type": v[2],
+                            "protocol": None,
+                            "nav_type": None,
+                            "rtt_ms": None,
+                            "downlink_mbps": None,
+                            "transfer_kb": None,
+                            "redirect_ms": None,
+                            "sw_ms": None,
+                            "dns_ms": None,
+                            "tcp_ms": None,
+                            "tls_ms": None,
+                            "server_wait_ms": None,
+                            "download_ms": None,
+                            "dom_parse_ms": None,
+                            "ttfb_ms": v[3],
+                            "fcp_ms": v[4],
+                            "lcp_ms": v[5],
+                            "dom_interactive_ms": v[6],
+                            "load_total_ms": v[7],
+                            "prices_api_ms": v[8],
+                            "slow_resources": [],
+                            "created_at": str(v[9]),
+                        }
+                    )
             source = "turso"
         except Exception:
             logger.warning("Telemetry Turso read failed; falling back to memory ring buffers", exc_info=True)
@@ -400,7 +636,7 @@ class TelemetryService:
                     key=lambda x: x["last_seen_at"],
                     reverse=True,
                 )[:50]
-                vitals_rows = list(_MEM_VITALS)
+                trace_rows = list(reversed(_MEM_TRACES))
             source = "memory_fallback"
 
         today_row = next((d for d in daily_visits if d["date"] == today), None)
@@ -413,6 +649,10 @@ class TelemetryService:
                 "pageviews": mem_today["pageviews"] if mem_today else 0,
             }
 
+        vitals_agg = _aggregate_vitals(trace_rows)
+        top_resources = _aggregate_slow_resources(trace_rows)
+        diagnosis = _build_diagnosis(vitals_agg, top_resources, errors)
+
         return {
             "source": source,
             "today": today_row,
@@ -420,7 +660,10 @@ class TelemetryService:
             "total_error_groups": len(errors),
             "total_error_events": sum(int(e.get("count") or 1) for e in errors),
             "errors": errors,
-            "vitals": _aggregate_vitals(vitals_rows),
+            "vitals": vitals_agg,
+            "top_slow_resources": top_resources,
+            "recent_traces": trace_rows[:20],
+            "diagnosis": diagnosis,
         }
 
     def clear_errors(self) -> int:
@@ -437,6 +680,6 @@ class TelemetryService:
 def reset_telemetry_memory_for_tests() -> None:
     with _LOCK:
         _MEM_ERRORS.clear()
-        _MEM_VITALS.clear()
+        _MEM_TRACES.clear()
         _MEM_DAILY_VISITS.clear()
         _MEM_VISITOR_HASHES.clear()

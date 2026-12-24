@@ -23,16 +23,46 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
   const handleStateChange = React.useCallback((state: SceneState) => setSceneState(state), []);
 
   useEffect(() => {
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const connection = (navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }).connection;
+    const eff = connection?.effectiveType;
+    const isSlowNet = eff === 'slow-2g' || eff === '2g' || eff === '3g';
     if (
-      process.env.NEXT_PUBLIC_DISABLE_WEBGL !== '1' &&
-      window.innerWidth >= 1024 &&
-      !connection?.saveData &&
-      (!navigator.hardwareConcurrency || navigator.hardwareConcurrency > 4) &&
-      supportsWebGL()
+      process.env.NEXT_PUBLIC_DISABLE_WEBGL === '1' ||
+      window.innerWidth < 1024 ||
+      connection?.saveData ||
+      isSlowNet ||
+      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+      !supportsWebGL()
     ) {
-      setShouldLoad3D(true);
+      return;
     }
+
+    let cancelled = false;
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | undefined;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(() => {
+          if (!cancelled) setShouldLoad3D(true);
+        }, { timeout: 2500 });
+      } else {
+        setShouldLoad3D(true);
+      }
+    }, 2200);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
+        w.cancelIdleCallback(idleId);
+      }
+    };
   }, []);
 
   return (

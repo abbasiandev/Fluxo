@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 import logging
+import time
 import traceback
 
 from fastapi import FastAPI, Request, Response
@@ -66,8 +67,12 @@ if settings.metrics_enabled:
 
 @app.middleware("http")
 async def crash_capture_middleware(request: Request, call_next):
+    started = time.perf_counter()
     try:
-        return await call_next(request)
+        response = await call_next(request)
+        elapsed_ms = int(round((time.perf_counter() - started) * 1000))
+        response.headers["X-Backend-Ms"] = str(elapsed_ms)
+        return response
     except Exception as exc:
         try:
             tb = traceback.format_exc()[-1500:]

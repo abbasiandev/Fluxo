@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'fluxo-static-v4';
-const PAGE_CACHE = 'fluxo-pages-v4';
+const STATIC_CACHE = 'fluxo-static-v5';
+const PAGE_CACHE = 'fluxo-pages-v5';
 const ALLOWED_CACHES = new Set([STATIC_CACHE, PAGE_CACHE]);
 
 const BYPASS_PREFIXES = [
@@ -7,8 +7,6 @@ const BYPASS_PREFIXES = [
   '/admin',
   '/webhook',
   '/health',
-  '/account',
-  '/login',
   '/payment-result',
   '/sw.js',
 ];
@@ -69,7 +67,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(PAGE_CACHE);
-        const cached = await cache.match(request);
+        const cached = await cache.match(request, { ignoreSearch: true });
         const networkPromise = fetch(request)
           .then((response) => {
             if (response && response.ok && response.type === 'basic') {
@@ -79,16 +77,11 @@ self.addEventListener('fetch', (event) => {
           })
           .catch(() => cached);
 
-        if (!cached) {
-          return networkPromise;
+        if (cached) {
+          event.waitUntil(networkPromise.catch(() => undefined));
+          return cached;
         }
-
-        const timeoutPromise = new Promise((resolve) => {
-          setTimeout(() => resolve(cached), 2500);
-        });
-
-        const winner = await Promise.race([networkPromise, timeoutPromise]);
-        return winner || cached;
+        return networkPromise;
       })(),
     );
   }

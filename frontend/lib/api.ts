@@ -1,5 +1,5 @@
 import { SITE_URL } from "@/lib/constants";
-import { reportApiError } from "@/lib/telemetry";
+import { reportApiError, reportSlowApi } from "@/lib/telemetry";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 const DEFAULT_API = SITE_URL;
@@ -103,6 +103,8 @@ async function request<T>(
     // Add timeout to prevent hanging
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    const method = (options.method || "GET").toUpperCase();
+    const started = typeof performance !== "undefined" ? performance.now() : Date.now();
 
     try {
         const res = await fetch(resolveUrl(path), {
@@ -111,24 +113,31 @@ async function request<T>(
         });
 
         clearTimeout(timeoutId);
+        const elapsedMs = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started);
 
         if (!res.ok) {
             const body = await res.json().catch(() => null);
             const message = formatValidationError(body) ?? res.statusText ?? "خطا در ارتباط با سرور";
-            if (res.status >= 500) reportApiError(path, `HTTP ${res.status}: ${message}`);
+            if (res.status >= 500) {
+                reportApiError(path, `${method} HTTP ${res.status} (${elapsedMs}ms): ${message}`);
+            }
             throw new ApiError(message, res.status, parseRetryAfter(res.headers.get("Retry-After")));
+        }
+        if (elapsedMs >= 1500) {
+            reportSlowApi(method, path, elapsedMs, res.status);
         }
         if (res.status === 204) return undefined as T;
         return res.json();
     } catch (error: unknown) {
         clearTimeout(timeoutId);
+        const elapsedMs = Math.round((typeof performance !== "undefined" ? performance.now() : Date.now()) - started);
         if (error instanceof ApiError) throw error;
         if (error instanceof DOMException && error.name === 'AbortError') {
-            reportApiError(path, "Request timeout");
+            reportApiError(path, `${method} Request timeout after ${elapsedMs}ms (limit ${timeoutMs}ms)`);
             throw new ApiError('زمان اتصال به سرور به پایان رسید');
         }
         const msg = error instanceof Error ? error.message : 'خطا در ارتباط با سرور';
-        reportApiError(path, msg);
+        reportApiError(path, `${method} Network error (${elapsedMs}ms): ${msg}`);
         throw new ApiError(msg);
     }
 }
@@ -222,7 +231,11 @@ export async function createOrder(product_id: number) {
 }
 
 export async function getOrders() {
-    return request<Order[]>("/api/v1/orders");
+    return request<Order[]>("/api/v1/orders", {}, 15000);
+}
+
+export async function getAccountDashboard() {
+    return request<AccountDashboard>("/api/v1/users/me/dashboard", {}, 15000);
 }
 
 export async function createInquiry(payload: InquiryCreatePayload) {
@@ -232,18 +245,18 @@ export async function createInquiry(payload: InquiryCreatePayload) {
             method: "POST",
             body: JSON.stringify(payload),
         },
-        4500,
+        15000,
     );
 }
 
 export async function trackInquiry(code: string, phone?: string) {
     const params = new URLSearchParams({ code: code.trim() });
     if (phone && phone.trim()) params.set("phone", phone.trim());
-    return request<InquiryRecord>(`/api/v1/inquiries/track?${params.toString()}`, {}, 6000);
+    return request<InquiryRecord>(`/api/v1/inquiries/track?${params.toString()}`, {}, 15000);
 }
 
 export async function getMyInquiries() {
-    return request<InquiryRecord[]>("/api/v1/inquiries/mine", {}, 6000);
+    return request<InquiryRecord[]>("/api/v1/inquiries/mine", {}, 15000);
 }
 
 export async function createSupportTicket(payload: TicketCreatePayload) {
@@ -253,12 +266,12 @@ export async function createSupportTicket(payload: TicketCreatePayload) {
             method: "POST",
             body: JSON.stringify(payload),
         },
-        8000,
+        15000,
     );
 }
 
 export async function getMyTickets() {
-    return request<TicketRecord[]>("/api/v1/tickets/mine", {}, 6000);
+    return request<TicketRecord[]>("/api/v1/tickets/mine", {}, 15000);
 }
 
 export async function replyToTicket(ticketCode: string, message: string) {
@@ -268,13 +281,13 @@ export async function replyToTicket(ticketCode: string, message: string) {
             method: "POST",
             body: JSON.stringify({ message }),
         },
-        8000,
+        15000,
     );
 }
 
 export async function trackSupportTicket(code: string, phone: string) {
     const params = new URLSearchParams({ code: code.trim(), phone: phone.trim() });
-    return request<TicketRecord>(`/api/v1/tickets/track?${params.toString()}`, {}, 6000);
+    return request<TicketRecord>(`/api/v1/tickets/track?${params.toString()}`, {}, 15000);
 }
 
 export async function getProductReviews(productSlug: string) {
@@ -369,7 +382,7 @@ export async function requestOnlinePayment(payload: PaymentRequestPayload) {
 }
 
 export async function getMe() {
-    return request<User>("/api/v1/users/me");
+    return request<User>("/api/v1/users/me", {}, 15000);
 }
 
 export async function getWallet() {
@@ -482,6 +495,12 @@ export interface TicketCreatePayload {
     message: string;
     tracking_code?: string;
     customer_phone?: string;
+}
+
+export interface AccountDashboard {
+    orders: Order[];
+    inquiries: InquiryRecord[];
+    tickets: TicketRecord[];
 }
 
 export interface ProductReview {
