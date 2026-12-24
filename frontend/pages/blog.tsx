@@ -3,7 +3,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import GlassContainer from '../components/GlassContainer';
 import { NavigationBar, Footer } from '@/components/Layout';
-import { SUPPORT_URL } from '@/lib/constants';
+import { SITE_URL, SUPPORT_URL } from '@/lib/constants';
 import { blogCategories, type BlogPost } from '../data/blog-posts';
 import { getUnifiedPosts } from '../data/unified-posts';
 
@@ -65,10 +65,10 @@ function BlogContent({
           <title>راهنمای انتخاب اکانت هوش مصنوعی | فلوکسو</title>
           <meta name="description" content="راهنماها و مقایسه‌های فلوکسو برای انتخاب سریع‌تر اکانت هوش مصنوعی مناسب کار شما." />
         <meta name="keywords" content="بلاگ هوش مصنوعی, راهنمای ChatGPT, آموزش AI, مقایسه هوش مصنوعی, راهنمای Cursor, نکات AI" />
-         <link rel="canonical" href="https://fluxo.ir/blog" />
+         <link rel="canonical" href={`${SITE_URL}/blog`} />
           <meta property="og:title" content="راهنمای انتخاب اکانت هوش مصنوعی | فلوکسو" />
           <meta property="og:description" content="راهنماها و مقایسه‌های فلوکسو برای انتخاب سریع‌تر اکانت هوش مصنوعی مناسب کار شما." />
-         <meta property="og:url" content="https://fluxo.ir/blog" />
+         <meta property="og:url" content={`${SITE_URL}/blog`} />
         <meta property="og:type" content="website" />
       </Head>
        <div className="blog-page-content site-container">

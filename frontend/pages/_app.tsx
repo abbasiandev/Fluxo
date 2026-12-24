@@ -4,22 +4,24 @@ import { useRouter } from "next/router";
 import { asset } from "@/lib/assets";
 import { AuthProvider } from "@/context/AuthContext";
 import { FloatingSupport } from "@/components/Layout/FloatingSupport";
-import { SITE_URL, SUPPORT_PHONE, SUPPORT_URL } from "@/lib/constants";
+import { BUSINESS_PROFILE, SITE_URL } from "@/lib/constants";
 import "@/styles/globals.css";
 import "@/styles/rive-redesign.css";
 
 const ORGANIZATION_LD = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "فلوکسو | Fluxo",
-  alternateName: "Fluxo",
+  name: `${BUSINESS_PROFILE.brandNameFa} | ${BUSINESS_PROFILE.brandNameEn}`,
+  alternateName: BUSINESS_PROFILE.brandNameEn,
   url: SITE_URL,
-  sameAs: [SUPPORT_URL],
+  email: BUSINESS_PROFILE.email,
+  sameAs: [BUSINESS_PROFILE.telegramUrl],
   contactPoint: [
     {
       "@type": "ContactPoint",
       contactType: "customer support",
-      telephone: `+98${SUPPORT_PHONE.replace(/^0/, "")}`,
+      telephone: BUSINESS_PROFILE.phoneE164,
+      email: BUSINESS_PROFILE.email,
       url: `${SITE_URL}/contact/`,
       availableLanguage: ["fa", "en"],
       areaServed: "IR",

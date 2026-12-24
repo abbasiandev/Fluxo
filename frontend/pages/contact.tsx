@@ -4,13 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { NavigationBar, Footer } from '@/components/Layout';
 import { createInquiry } from '@/lib/api';
-import {
-  BUSINESS_PROFILE,
-  ENAMAD_VERIFY_URL,
-  SUPPORT_HOURS_LABEL,
-  SUPPORT_URL,
-  SUPPORT_USERNAME,
-} from '@/lib/constants';
+import { BUSINESS_PROFILE, ROUTES } from '@/lib/constants';
 import { TelegramIcon } from '@/components/Icons';
 
 export default function ContactPage() {
@@ -62,16 +56,16 @@ export default function ContactPage() {
   return (
     <div className="rive-page" dir="rtl">
       <Head>
-        <title>پشتیبانی و مشاوره | فلوکسو</title>
+        <title>{`تماس با ما و پشتیبانی | ${BUSINESS_PROFILE.brandNameFa}`}</title>
         <meta
           name="description"
-          content="گفت‌وگو با پشتیبانی رسمی فلوکسو در تلگرام، تماس تلفنی یا ثبت درخواست مشاوره و سفارش ابزار ناموجود بدون نیاز به فیلترشکن."
+          content={`گفت‌وگو با پشتیبانی رسمی ${BUSINESS_PROFILE.brandNameFa} در تلگرام، تماس تلفنی، ایمیل رسمی ${BUSINESS_PROFILE.email} یا ثبت درخواست مشاوره و سفارش ابزار ناموجود.`}
         />
       </Head>
       <NavigationBar />
       <main id="main-content" tabIndex={-1} className="support-page site-container">
         <section className="support-hero" aria-labelledby="support-title">
-          <span className="eyebrow">پشتیبانی رسمی فلوکسو · {SUPPORT_HOURS_LABEL}</span>
+          <span className="eyebrow">پشتیبانی رسمی {BUSINESS_PROFILE.brandNameFa} · {BUSINESS_PROFILE.supportHours}</span>
           <h1 id="support-title">انتخاب سخت نیست؛<br /><span className="accent-text">سؤال درست را بپرسید.</span></h1>
           <p>اگر بین چند اکانت هوش مصنوعی مردد هستید، ابزار ناموجودی می‌خواهید یا به تلگرام دسترسی ندارید، همین‌جا با ما در ارتباط باشید.</p>
         </section>
@@ -81,9 +75,9 @@ export default function ContactPage() {
           <div>
             <span className="eyebrow">سریع‌ترین کانال ارتباطی</span>
             <h2 id="support-card-title">گفت‌وگو در تلگرام</h2>
-            <p>پاسخگویی {SUPPORT_HOURS_LABEL} · پشتیبانی مستقیم در تلگرام (<a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="support-email-link" dir="ltr">@{SUPPORT_USERNAME}</a>)</p>
+            <p>پاسخگویی {BUSINESS_PROFILE.supportHours} · پشتیبانی مستقیم در تلگرام (<a href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer" className="support-email-link" dir="ltr">@{BUSINESS_PROFILE.telegramUsername}</a>)</p>
           </div>
-          <a className="site-button" href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">باز کردن تلگرام <span aria-hidden="true">↗</span></a>
+          <a className="site-button" href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer">باز کردن تلگرام <span aria-hidden="true">↗</span></a>
         </section>
 
         <section className="policy-card contact-identity-card" aria-labelledby="contact-identity-title">
@@ -97,7 +91,7 @@ export default function ContactPage() {
             <div className="about-identity-item">
               <small>نماد اعتماد الکترونیکی</small>
               <strong>
-                <a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" rel="noopener" className="order-policy-link">
+                <a href={BUSINESS_PROFILE.enamadVerifyUrl} referrerPolicy="origin" target="_blank" className="order-policy-link">
                   شناسه {BUSINESS_PROFILE.enamadId} · معتبر تا {BUSINESS_PROFILE.enamadValidUntil} ↗
                 </a>
               </strong>
@@ -105,18 +99,24 @@ export default function ContactPage() {
             <div className="about-identity-item">
               <small>تلفن پشتیبانی</small>
               <strong dir="ltr">
-                <a href={`tel:${BUSINESS_PROFILE.phone.replace(/\s+/g, '')}`} className="order-policy-link">{BUSINESS_PROFILE.phone}</a>
+                <a href={BUSINESS_PROFILE.phoneHref} className="order-policy-link">{BUSINESS_PROFILE.phone}</a>
+              </strong>
+            </div>
+            <div className="about-identity-item">
+              <small>پست الکترونیکی رسمی</small>
+              <strong dir="ltr">
+                <a href={BUSINESS_PROFILE.emailHref} className="order-policy-link">{BUSINESS_PROFILE.email}</a>
               </strong>
             </div>
             <div className="about-identity-item">
               <small>پشتیبانی رسمی تلگرام</small>
               <strong dir="ltr">
-                <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="order-policy-link">@{SUPPORT_USERNAME} ↗</a>
+                <a href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer" className="order-policy-link">@{BUSINESS_PROFILE.telegramUsername} ↗</a>
               </strong>
             </div>
             <div className="about-identity-item">
               <small>ساعات پاسخگویی</small>
-              <strong>{SUPPORT_HOURS_LABEL}</strong>
+              <strong>{BUSINESS_PROFILE.supportHours}</strong>
             </div>
           </div>
         </section>
@@ -125,7 +125,7 @@ export default function ContactPage() {
           <div className="support-form-head">
             <span className="eyebrow">مشاوره و درخواست بدون فیلترشکن</span>
             <h2 id="support-form-title">ثبت پیام برای تماس یا پیامک</h2>
-            <p>بدون نیاز به تلگرام، درخواست خود را ثبت کنید تا در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) با شما ارتباط بگیریم.</p>
+            <p>بدون نیاز به تلگرام، درخواست خود را ثبت کنید تا در ساعات پاسخگویی ({BUSINESS_PROFILE.supportHours}) با شما ارتباط بگیریم.</p>
           </div>
 
           <div className="support-intent-tabs" role="group" aria-label="نوع درخواست">
@@ -149,7 +149,7 @@ export default function ContactPage() {
             <div className="support-form-success" role="status">
               <strong>پیام شما ثبت شد ✓</strong>
               <p>کد پیگیری: <b dir="ltr">{trackingCode}</b></p>
-              <p>تیم فلوکسو در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) با شما تماس می‌گیرد.</p>
+              <p>تیم {BUSINESS_PROFILE.brandNameFa} در ساعات پاسخگویی ({BUSINESS_PROFILE.supportHours}) با شما تماس می‌گیرد.</p>
               <button type="button" className="compare-clear-btn" onClick={() => setTrackingCode(null)}>ثبت پیام جدید</button>
             </div>
           ) : (
@@ -190,7 +190,7 @@ export default function ContactPage() {
           <article><span>۰۲</span><h2>پاسخ شفاف بگیرید</h2><p>بر اساس بودجه و نیاز واقعی، بهترین گزینه و نوع فعال‌سازی را معرفی می‌کنیم.</p></article>
           <article><span>۰۳</span><h2>با خیال راحت سفارش دهید</h2><p>تمام سفارش‌ها دارای کد پیگیری، ضمانت بازگشت وجه تا فعال‌سازی و اینماد رسمی هستند.</p></article>
         </section>
-        <Link className="text-link support-back-link" href="/products">بازگشت به کاتالوگ اکانت‌ها <span aria-hidden="true">←</span></Link>
+        <Link className="text-link support-back-link" href={ROUTES.products}>بازگشت به کاتالوگ اکانت‌ها <span aria-hidden="true">←</span></Link>
       </main>
       <Footer />
     </div>

@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import Logo from './Logo';
-import { SUPPORT_URL } from '@/lib/constants';
+import { ROUTES, SUPPORT_URL } from '@/lib/constants';
 
 const Footer: React.FC = () => {
   const footerLinks = {
@@ -25,8 +25,8 @@ const Footer: React.FC = () => {
       { label: 'وضعیت سرویس', href: '/status' },
     ],
     legal: [
-      { label: 'قوانین و مقررات', href: '/terms' },
-      { label: 'حریم خصوصی', href: '/privacy' },
+      { label: 'قوانین و مقررات', href: ROUTES.terms },
+      { label: 'حریم خصوصی', href: ROUTES.privacy },
       { label: 'قوانین استفاده', href: '/usage' },
       { label: 'سیاست بازگشت', href: '/refund' },
     ],
@@ -135,12 +135,12 @@ const Footer: React.FC = () => {
             </div>
             
             <div className="flex flex-wrap justify-center gap-6 text-sm text-gray-400">
-              <Link href="/terms">
+              <Link href={ROUTES.terms}>
                 <span className="hover:text-white transition-colors cursor-pointer">
                   قوانین و مقررات
                 </span>
               </Link>
-              <Link href="/privacy">
+              <Link href={ROUTES.privacy}>
                 <span className="hover:text-white transition-colors cursor-pointer">
                   حریم خصوصی
                 </span>

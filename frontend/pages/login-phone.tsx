@@ -7,6 +7,7 @@ import Logo from '../components/Logo';
 import { ApiError, sendOtp } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { normalizeDigits, normalizeIranianPhone, normalizeOtp } from '@/lib/phone';
+import { ROUTES } from '@/lib/constants';
 
 export default function LoginPhone() {
   const router = useRouter();
@@ -295,7 +296,7 @@ export default function LoginPhone() {
 
                 <p className="text-center text-xs text-gray-400 mt-6 leading-relaxed">
                    با ورود به فلوکسو،{' '}
-                  <Link href="/terms" className="text-blue-400 hover:text-blue-300">قوانین و مقررات</Link>
+                  <Link href={ROUTES.terms} className="text-blue-400 hover:text-blue-300">قوانین و مقررات</Link>
                   {' '}را می‌پذیرید
                 </p>
               </>

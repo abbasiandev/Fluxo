@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { ApiError, sendOtp } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { normalizeIranianPhone, normalizeOtp } from '@/lib/phone';
+import { ROUTES } from '@/lib/constants';
 
 interface PhoneAuthProps {
   onSuccess: (phoneNumber: string) => void;
@@ -247,8 +248,8 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
 
             <p className="privacy-note">
               با ورود به سایت، شما{' '}
-              <a href="/terms">شرایط و قوانین</a> استفاده از سرویس‌های فلوکسو و{' '}
-              <a href="/privacy">قوانین حریم خصوصی</a> آن را می‌پذیرید
+              <a href={ROUTES.terms}>قوانین و مقررات</a> استفاده از سرویس‌های فلوکسو و{' '}
+              <a href={ROUTES.privacy}>قوانین حریم خصوصی</a> آن را می‌پذیرید
             </p>
           </form>
         )}

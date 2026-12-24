@@ -1,5 +1,7 @@
+import { SITE_URL } from "@/lib/constants";
+
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
-const DEFAULT_API = "https://fluxo.ir";
+const DEFAULT_API = SITE_URL;
 
 function isLocalDev(): boolean {
     return (

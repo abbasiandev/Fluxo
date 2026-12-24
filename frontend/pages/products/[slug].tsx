@@ -346,7 +346,6 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                         href={ENAMAD_VERIFY_URL}
                         referrerPolicy="origin"
                         target="_blank"
-                        rel="noopener"
                         className="trust-item trust-item-link"
                       >
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">

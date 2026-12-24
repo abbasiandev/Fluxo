@@ -11,7 +11,7 @@ import {
   validateCoupon,
 } from '@/lib/api';
 import { asset } from '@/lib/assets';
-import { DELIVERY_MODE_LABEL, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
+import { DELIVERY_MODE_LABEL, ROUTES, SUPPORT_HOURS_LABEL, SUPPORT_URL } from '@/lib/constants';
 import { useAuth } from '@/context/AuthContext';
 
 interface PurchaseModalProps {
@@ -489,9 +489,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                       }}
                     />
                     <span>
-                      <Link href="/policy#terms" className="order-policy-link">قوانین خرید</Link>،{' '}
-                      <Link href="/policy#delivery" className="order-policy-link">شرایط تحویل دیجیتال</Link> و{' '}
-                      <Link href="/policy#warranty" className="order-policy-link">رویه لغو و بازگشت وجه</Link> را مطالعه کرده و می‌پذیرم.
+                      <Link href={ROUTES.terms} className="order-policy-link">قوانین و مقررات</Link>،{' '}
+                      <Link href={`${ROUTES.policy}#delivery`} className="order-policy-link">شرایط تحویل دیجیتال</Link> و{' '}
+                      <Link href={`${ROUTES.policy}#warranty`} className="order-policy-link">رویه لغو و بازگشت وجه</Link> را مطالعه کرده و می‌پذیرم.
                     </span>
                   </label>
 
@@ -541,7 +541,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
 
               <p className="security-note">
                 اطلاعات شما فقط برای فعال‌سازی و پیگیری سفارش استفاده می‌شود.{' '}
-                <Link href="/policy" className="order-policy-link">شرایط ضمانت و بازگشت وجه</Link>
+                <Link href={ROUTES.terms} className="order-policy-link">قوانین و مقررات و بازگشت وجه</Link>
               </p>
             </div>
           ) : (

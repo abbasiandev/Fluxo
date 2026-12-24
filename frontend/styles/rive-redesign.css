@@ -259,9 +259,9 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 .footer-list { list-style: none; margin: 0; padding: 0; font-size: 13px; line-height: 2.3; }
 .footer-list li { min-height: 40px; }
 .footer-unavailable small { font-size: 10px; margin-inline-start: 6px; color: var(--site-muted); }
-.footer-enamad { display: flex; justify-content: center; align-items: center; margin-top: 24px; min-height: 120px; }
-.footer-enamad a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; }
-.footer-enamad img { display: block; width: 180px; height: 110px; object-fit: contain; background: #fff; border-radius: 10px; padding: 6px; }
+.footer-enamad { display: flex; justify-content: center; align-items: center; margin-top: 24px; min-height: 125px; }
+.footer-enamad a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; background: transparent; }
+.footer-enamad img { display: block; width: auto; height: auto; max-width: 140px; max-height: 140px; object-fit: contain; background: transparent; border-radius: 8px; padding: 0; }
 .footer-payments { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; font-size: 12px; }
 .footer-payments p { flex-basis: 100%; margin: 0; }
 .footer-payments img { background: #fff; border-radius: 6px; padding: 4px; }
@@ -1715,91 +1715,29 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   .home-article-grid { grid-template-columns: 1fr; gap: 16px; }
 }
 
-/* === Enamad Compliance: Official Badge, About Identity, Article 33 Disclosures & Terms Checkbox === */
+/* === Enamad Compliance: Official Badge, About Identity, Article 33 & 37 Disclosures & Terms Checkbox === */
 .footer-enamad {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 148px;
-}
-.footer-enamad-official {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  min-height: 125px;
 }
 .footer-enamad a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  padding: 6px;
-}
-.footer-enamad.is-loaded .footer-enamad-official a {
-  background: #ffffff;
-}
-.footer-enamad.is-loading .footer-enamad-official a {
-  background: var(--site-raised);
-  border: 1px solid var(--site-line);
-}
-.footer-enamad.is-fallback .footer-enamad-official {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
+  background: transparent;
+  padding: 0;
 }
 .footer-enamad img {
   display: block;
-  width: 125px;
-  height: 136px;
+  width: auto;
+  height: auto;
+  max-width: 140px;
+  max-height: 140px;
   object-fit: contain;
   background: transparent;
   border-radius: 8px;
-}
-.footer-enamad.is-loaded img {
-  background: #ffffff;
-}
-.footer-enamad-fallback {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 152px;
-  min-height: 148px;
-  padding: 14px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(244, 213, 72, 0.45);
-  background: var(--site-raised);
-  color: var(--site-ink);
-  text-decoration: none;
-  text-align: center;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-.footer-enamad-fallback:hover {
-  border-color: var(--site-accent-text);
-  transform: translateY(-2px);
-}
-.footer-enamad-fallback svg {
-  width: 34px;
-  height: 34px;
-  color: var(--site-accent-text);
-}
-.footer-enamad-fallback strong {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--site-ink);
-}
-.footer-enamad-fallback span {
-  font-size: 11px;
-  color: var(--site-muted);
-}
-.footer-enamad-fallback small {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--site-accent-text);
 }
 
 .about-identity-card,
