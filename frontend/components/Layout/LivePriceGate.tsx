@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/router";
 import { waitForInitialLivePrices } from "@/lib/live-prices";
 
 interface FluxoGateWindow extends Window {
@@ -8,23 +9,50 @@ interface FluxoGateWindow extends Window {
   __FLUXO_DISMISS_GATE__?: () => void;
 }
 
+const PRICE_GATE_ROUTES = new Set(["/", "/products", "/products/[slug]"]);
+
 export const LivePriceGate: React.FC = () => {
-  const [phase, setPhase] = useState<"loading" | "fading" | "done">("loading");
+  const router = useRouter();
+  const isPricePage = PRICE_GATE_ROUTES.has(router.pathname);
+  const [phase, setPhase] = useState<"loading" | "fading" | "done">(
+    isPricePage ? "loading" : "done",
+  );
 
   useEffect(() => {
     const win = window as FluxoGateWindow;
     win.__FLUXO_HYDRATED__ = true;
 
-    if (win.__FLUXO_GATE_DISMISSED__) {
+    if (!isPricePage || win.__FLUXO_GATE_DISMISSED__) {
+      win.__FLUXO_CLEAR_GATE_TIMER__?.();
       setPhase("done");
       return;
+    }
+
+    try {
+      const warmAt = Number(window.sessionStorage.getItem("fluxo_prices_warm") || "0");
+      if (warmAt > 0 && Date.now() - warmAt < 60000) {
+        win.__FLUXO_CLEAR_GATE_TIMER__?.();
+        win.__FLUXO_GATE_DISMISSED__ = true;
+        setPhase("done");
+        return;
+      }
+    } catch {
+      /* sessionStorage optional */
     }
 
     let active = true;
     let fadeTimer: number | undefined;
     let rafId: number | undefined;
 
-    waitForInitialLivePrices(2400).finally(() => {
+    waitForInitialLivePrices(2400).then((prices) => {
+      if (prices && Object.keys(prices).length > 0) {
+        try {
+          window.sessionStorage.setItem("fluxo_prices_warm", String(Date.now()));
+        } catch {
+          /* sessionStorage optional */
+        }
+      }
+    }).finally(() => {
       if (!active) return;
       win.__FLUXO_CLEAR_GATE_TIMER__?.();
       win.__FLUXO_GATE_DISMISSED__ = true;
@@ -43,9 +71,9 @@ export const LivePriceGate: React.FC = () => {
       if (fadeTimer !== undefined) window.clearTimeout(fadeTimer);
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [isPricePage]);
 
-  if (phase === "done") return null;
+  if (!isPricePage || phase === "done") return null;
 
   return (
     <div

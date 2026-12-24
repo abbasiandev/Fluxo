@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import { startTransition, useEffect, useState } from 'react';
 import { NavigationBar, Footer } from '@/components/Layout';
 import Catalog from '@/components/Products/Catalog';
@@ -7,12 +8,14 @@ import { products } from '@/data/products';
 import { loadLiveCatalog } from '@/lib/live-prices';
 
 export default function ProductsPage() {
+  const router = useRouter();
   const [liveProducts, setLiveProducts] = useState(products);
 
   useEffect(() => {
     let cancelled = false;
     const run = () => {
       if (cancelled) return;
+      router.prefetch('/products/chatgpt-plus').catch(() => undefined);
       loadLiveCatalog(products)
         .then((updated) => {
           if (!cancelled) startTransition(() => setLiveProducts(updated));
@@ -26,9 +29,9 @@ export default function ProductsPage() {
     let idleId: number | undefined;
     let timerId: ReturnType<typeof setTimeout> | undefined;
     if (typeof w.requestIdleCallback === 'function') {
-      idleId = w.requestIdleCallback(run, { timeout: 1200 });
+      idleId = w.requestIdleCallback(run, { timeout: 2500 });
     } else {
-      timerId = setTimeout(run, 600);
+      timerId = setTimeout(run, 1200);
     }
     return () => {
       cancelled = true;
@@ -37,7 +40,7 @@ export default function ProductsPage() {
       }
       if (timerId !== undefined) clearTimeout(timerId);
     };
-  }, []);
+  }, [router]);
 
   return (
     <div className="rive-page" dir="rtl">

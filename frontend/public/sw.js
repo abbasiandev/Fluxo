@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'fluxo-static-v3';
-const PAGE_CACHE = 'fluxo-pages-v3';
+const STATIC_CACHE = 'fluxo-static-v4';
+const PAGE_CACHE = 'fluxo-pages-v4';
 const ALLOWED_CACHES = new Set([STATIC_CACHE, PAGE_CACHE]);
 
 const BYPASS_PREFIXES = [
@@ -15,6 +15,7 @@ const BYPASS_PREFIXES = [
 
 const IMMUTABLE_PREFIXES = [
   '/_next/static/',
+  '/_next/data/',
   '/fonts/',
   '/brands/',
   '/images/',

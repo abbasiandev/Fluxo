@@ -147,7 +147,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
 
         from app.api.v1.endpoints.admin import _ADMIN_PANEL_HTML
 
-        self.assertIn("پنل مدیریت فلوکسو", _ADMIN_PANEL_HTML)
+        self.assertIn("پنل مدیریت و پشتیبانی فلوکسو", _ADMIN_PANEL_HTML)
         self.assertNotIn("مدیریت قیمت‌ها", _ADMIN_PANEL_HTML)
         self.assertNotIn("sync-btn", _ADMIN_PANEL_HTML)
         self.assertNotIn("products-list", _ADMIN_PANEL_HTML)

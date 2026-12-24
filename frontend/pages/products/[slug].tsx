@@ -7,8 +7,7 @@ import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import { NavigationBar, Footer } from '@/components/Layout';
 import { ProductReviews } from '@/components/Products/ProductReviews';
-import { ScrollReveal } from '@/components/Animations/ScrollReveal';
-import { products, Product, getProductBySlug } from '@/data/products';
+import type { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import {
   BUSINESS_PROFILE,
@@ -20,7 +19,11 @@ import {
 } from '@/lib/constants';
 import { getPlanVariants } from '@/lib/plan-variants';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
-import { loadLiveCatalog } from '@/lib/live-prices';
+import {
+  applyCatalogPriceOverrides,
+  getCachedLivePrices,
+  loadLiveCatalog,
+} from '@/lib/live-prices';
 
 const PurchaseModal = dynamic(
   () => import('@/components/Purchase/PurchaseModal').then((mod) => mod.PurchaseModal),
@@ -29,43 +32,50 @@ const PurchaseModal = dynamic(
 
 interface ProductDetailPageProps {
   product: Product;
+  alternatives: Product[];
 }
 
 /**
  * Product Detail Page
  * Shows full product information and purchase options
  */
-const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
+const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternatives }) => {
   const router = useRouter();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState<'1m' | '3m' | '6m'>('1m');
   const [reviewSummary, setReviewSummary] = useState<{ count: number; average: number }>({ count: 0, average: 0 });
-  const [liveProduct, setLiveProduct] = useState(product);
+  const [liveProduct, setLiveProduct] = useState<Product>(() => {
+    const cached = getCachedLivePrices();
+    return cached ? applyCatalogPriceOverrides([product], cached)[0] : product;
+  });
+  const [liveAlternatives, setLiveAlternatives] = useState<Product[]>(() => {
+    const cached = getCachedLivePrices();
+    return cached ? applyCatalogPriceOverrides(alternatives, cached) : alternatives;
+  });
   const handleReviewSummary = React.useCallback((summary: { count: number; average: number }) => {
     setReviewSummary(summary);
   }, []);
 
   useEffect(() => {
     setSelectedVariantId('1m');
-    setLiveProduct(product);
-  }, [product]);
-  const [liveAlternatives, setLiveAlternatives] = useState<Product[]>(() =>
-    products
-      .filter((item) => item.category === product.category && item.id !== product.id)
-      .slice(0, 3),
-  );
+    const cached = getCachedLivePrices();
+    setLiveProduct(cached ? applyCatalogPriceOverrides([product], cached)[0] : product);
+    setLiveAlternatives(cached ? applyCatalogPriceOverrides(alternatives, cached) : alternatives);
+  }, [product, alternatives]);
 
   useEffect(() => {
-    const baseAlternatives = products
-      .filter((item) => item.category === product.category && item.id !== product.id)
-      .slice(0, 3);
-    loadLiveCatalog([product, ...baseAlternatives])
+    let cancelled = false;
+    loadLiveCatalog([product, ...alternatives])
       .then(([updated, ...updatedAlternatives]) => {
+        if (cancelled) return;
         if (updated) setLiveProduct(updated);
         if (updatedAlternatives.length) setLiveAlternatives(updatedAlternatives);
       })
       .catch(() => undefined);
-  }, [product]);
+    return () => {
+      cancelled = true;
+    };
+  }, [product, alternatives]);
 
   const displayedProduct = liveProduct;
   const planVariants = useMemo(() => getPlanVariants(displayedProduct), [displayedProduct]);
@@ -199,29 +209,23 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
         <section className="product-hero">
           <div className="hero-container">
             <div className="hero-content">
-              {/* Back Button */}
-              <ScrollReveal direction="left">
-                <button
-                  onClick={() => router.push('/products')}
-                  className="back-button"
-                >
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                    <path
-                      d="M12 4L6 10L12 16"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                   بازگشت به کاتالوگ
-                </button>
-              </ScrollReveal>
+              {/* Back Link */}
+              <Link href="/products" prefetch={false} className="back-button">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M12 4L6 10L12 16"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                بازگشت به کاتالوگ
+              </Link>
 
               <div className="hero-grid">
                 {/* Product Image */}
-                <ScrollReveal direction="right">
-                  <div className="product-image-container">
+                <div className="product-image-container">
                     <div className="product-icon-large">
                       <Image
                          src={asset(displayedProduct.brandLogoPath)}
@@ -237,12 +241,10 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                         <span>تخفیف</span>
                       </div>
                     )}
-                  </div>
-                </ScrollReveal>
+                </div>
 
                 {/* Product Info */}
-                <ScrollReveal direction="left">
-                  <div className="product-info">
+                <div className="product-info">
                     <div className="category-badge">{getCategoryLabel(displayedProduct.category)}</div>
                     
                     <h1 className="product-title">{displayedProduct.name}</h1>
@@ -356,7 +358,6 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                       </a>
                     </div>
                   </div>
-                </ScrollReveal>
               </div>
             </div>
           </div>
@@ -405,28 +406,24 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
         {/* Features Section */}
         <section className="product-features">
           <div className="features-container">
-            <ScrollReveal direction="up">
-              <h2 className="features-title">ویژگی‌های اشتراک</h2>
-            </ScrollReveal>
+            <h2 className="features-title">ویژگی‌های اشتراک</h2>
 
             <div className="features-grid">
               {displayedProduct.features.map((feature, index) => (
-                <ScrollReveal key={index} direction="up" delay={index * 50}>
-                  <div className="feature-item">
-                    <div className="feature-icon">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                        <path
-                          d="M5 13l4 4L19 7"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                    </div>
-                    <span className="feature-text">{feature}</span>
+                <div key={index} className="feature-item">
+                  <div className="feature-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                      <path
+                        d="M5 13l4 4L19 7"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
                   </div>
-                </ScrollReveal>
+                  <span className="feature-text">{feature}</span>
+                </div>
               ))}
             </div>
           </div>
@@ -448,40 +445,32 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
         {/* How It Works */}
         <section className="how-it-works">
           <div className="how-container">
-            <ScrollReveal direction="up">
-              <h2 className="how-title">نحوه خرید و دریافت در ۳ قدم</h2>
-            </ScrollReveal>
+            <h2 className="how-title">نحوه خرید و دریافت در ۳ قدم</h2>
 
             <div className="steps-grid compact-three-steps">
-              <ScrollReveal direction="up" delay={0}>
-                <div className="step-card">
-                  <div className="step-number">1</div>
-                  <h3 className="step-title">ثبت سفارش و دریافت کد پیگیری</h3>
-                  <p className="step-description">
-                    دکمه ثبت سفارش را بزنید تا کد پیگیری اختصاصی ساخته شود و سفارش را آنلاین در سایت یا از طریق تلگرام ثبت کنید.
-                  </p>
-                </div>
-              </ScrollReveal>
+              <div className="step-card">
+                <div className="step-number">1</div>
+                <h3 className="step-title">ثبت سفارش و دریافت کد پیگیری</h3>
+                <p className="step-description">
+                  دکمه ثبت سفارش را بزنید تا کد پیگیری اختصاصی ساخته شود و سفارش را آنلاین در سایت یا از طریق تلگرام ثبت کنید.
+                </p>
+              </div>
 
-              <ScrollReveal direction="up" delay={100}>
-                <div className="step-card">
-                  <div className="step-number">2</div>
-                  <h3 className="step-title">هماهنگی و فعال‌سازی اشتراک</h3>
-                  <p className="step-description">
-                    پس از تایید سفارش، اشتراک {displayedProduct.nameEn} با هماهنگی کامل فعال می‌شود.
-                  </p>
-                </div>
-              </ScrollReveal>
+              <div className="step-card">
+                <div className="step-number">2</div>
+                <h3 className="step-title">هماهنگی و فعال‌سازی اشتراک</h3>
+                <p className="step-description">
+                  پس از تایید سفارش، اشتراک {displayedProduct.nameEn} با هماهنگی کامل فعال می‌شود.
+                </p>
+              </div>
 
-              <ScrollReveal direction="up" delay={200}>
-                <div className="step-card">
-                  <div className="step-number">3</div>
-                  <h3 className="step-title">ضمانت و پشتیبانی در طول دوره</h3>
-                  <p className="step-description">
-                    در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) پشتیبانی فلوکسو برای پاسخگویی و تمدید همراه شماست.
-                  </p>
-                </div>
-              </ScrollReveal>
+              <div className="step-card">
+                <div className="step-number">3</div>
+                <h3 className="step-title">ضمانت و پشتیبانی در طول دوره</h3>
+                <p className="step-description">
+                  در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) پشتیبانی فلوکسو برای پاسخگویی و تمدید همراه شماست.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -512,7 +501,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
             <h2 id="similar-title" className="specs-section-title">گزینه‌های مشابه برای مقایسه</h2>
             <div className="similar-grid">
               {liveAlternatives.map((item) => (
-                <Link key={item.id} href={`/products/${item.slug}`} className="similar-card">
+                <Link key={item.id} href={`/products/${item.slug}`} prefetch={false} className="similar-card">
                   <div className="similar-card-top">
                     <div className="catalog-logo">
                       <img src={asset(item.brandLogoPath)} width="38" height="38" alt="" loading="lazy" />
@@ -950,6 +939,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
 };
 
 export const getStaticPaths: GetStaticPaths = async () => {
+  const { products } = await import('@/data/products');
   const paths = products.map((product) => ({
     params: { slug: product.slug },
   }));
@@ -960,7 +950,8 @@ export const getStaticPaths: GetStaticPaths = async () => {
   };
 };
 
-export const getStaticProps: GetStaticProps = async ({ params }) => {
+export const getStaticProps: GetStaticProps<ProductDetailPageProps> = async ({ params }) => {
+  const { products, getProductBySlug } = await import('@/data/products');
   const product = getProductBySlug(params?.slug as string);
 
   if (!product) {
@@ -969,9 +960,14 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
     };
   }
 
+  const alternatives = products
+    .filter((item) => item.category === product.category && item.id !== product.id)
+    .slice(0, 3);
+
   return {
     props: {
       product,
+      alternatives,
     },
   };
 };

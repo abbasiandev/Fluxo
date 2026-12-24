@@ -74,10 +74,13 @@ export default function ContactPage() {
           <div className="support-card-icon"><TelegramIcon color="currentColor" size={34} /></div>
           <div>
             <span className="eyebrow">سریع‌ترین کانال ارتباطی</span>
-            <h2 id="support-card-title">گفت‌وگو در تلگرام</h2>
-            <p>پاسخگویی {BUSINESS_PROFILE.supportHours} · پشتیبانی مستقیم در تلگرام (<a href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer" className="support-email-link" dir="ltr">@{BUSINESS_PROFILE.telegramUsername}</a>)</p>
+            <h2 id="support-card-title">گفت‌وگو در تلگرام یا ثبت تیکت پشتیبانی</h2>
+            <p>پاسخگویی {BUSINESS_PROFILE.supportHours} · پشتیبانی مستقیم در تلگرام (<a href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer" className="support-email-link" dir="ltr">@{BUSINESS_PROFILE.telegramUsername}</a>) یا ثبت تیکت با پیگیری در حساب کاربری.</p>
           </div>
-          <a className="site-button" href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer">باز کردن تلگرام <span aria-hidden="true">↗</span></a>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <a className="site-button" href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer">باز کردن تلگرام <span aria-hidden="true">↗</span></a>
+            <Link className="compare-clear-btn" href="/account#tickets">ثبت و پیگیری تیکت پشتیبانی</Link>
+          </div>
         </section>
 
         <section className="policy-card contact-identity-card" aria-labelledby="contact-identity-title">

@@ -1,6 +1,7 @@
 import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { startTransition, useEffect, useMemo, useState } from 'react';
 import { NavigationBar, Footer } from '@/components/Layout';
 import WebGLHero from '@/components/WebGLHero';
@@ -83,6 +84,7 @@ export const getStaticProps: GetStaticProps<{ featuredArticles: ArticlePreview[]
 };
 
 export default function HomePage({ featuredArticles }: { featuredArticles: ArticlePreview[] }) {
+  const router = useRouter();
   const [liveProducts, setLiveProducts] = useState(() => {
     const cached = getCachedLivePrices();
     return cached ? applyCatalogPriceOverrides(products, cached) : products;
@@ -95,10 +97,31 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
         if (!cancelled) startTransition(() => setLiveProducts(updated));
       })
       .catch(() => undefined);
+
+    const warmProductChunk = () => {
+      if (cancelled) return;
+      router.prefetch('/products/chatgpt-plus').catch(() => undefined);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | undefined;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    if (typeof w.requestIdleCallback === 'function') {
+      idleId = w.requestIdleCallback(warmProductChunk, { timeout: 2500 });
+    } else {
+      timerId = setTimeout(warmProductChunk, 1500);
+    }
+
     return () => {
       cancelled = true;
+      if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
+        w.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) clearTimeout(timerId);
     };
-  }, []);
+  }, [router]);
 
   const featuredProducts = useMemo(
     () =>

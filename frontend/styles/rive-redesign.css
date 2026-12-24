@@ -1921,3 +1921,130 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 .catalog-filters button:active {
   transform: scale(0.97);
 }
+
+/* === Support Tickets & Admin Note Callout === */
+.order-admin-note {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(45, 212, 191, 0.1);
+  border: 1px solid rgba(45, 212, 191, 0.3);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.order-admin-note strong {
+  display: block;
+  font-size: 0.82rem;
+  color: #5eead4;
+  margin-bottom: 4px;
+}
+[data-theme="light"] .order-admin-note strong {
+  color: #0f766e;
+}
+.order-admin-note p {
+  margin: 0;
+  color: var(--site-text);
+}
+.tickets-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.tickets-panel-head h2 {
+  margin: 0 0 6px;
+}
+.ticket-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 22px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--site-line);
+}
+.ticket-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.ticket-create-form label,
+.ticket-reply-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ticket-create-form label span {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--site-muted);
+}
+.ticket-create-form input,
+.ticket-create-form select,
+.ticket-create-form textarea,
+.ticket-reply-bar textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid var(--site-line);
+  background: var(--site-bg);
+  color: var(--site-text);
+  font-family: inherit;
+  font-size: 0.94rem;
+}
+.ticket-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--site-line);
+}
+[data-theme="light"] .ticket-thread {
+  background: rgba(15, 23, 42, 0.03);
+}
+.ticket-bubble {
+  max-width: 90%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  line-height: 1.7;
+  font-size: 0.92rem;
+}
+.ticket-bubble p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.ticket-bubble-meta {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--site-muted);
+  margin-bottom: 4px;
+}
+.ticket-bubble.is-customer {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--site-line);
+}
+.ticket-bubble.is-admin {
+  align-self: flex-end;
+  background: rgba(45, 212, 191, 0.14);
+  border: 1px solid rgba(45, 212, 191, 0.34);
+}
+.status-pill.is-muted {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+.ticket-reply-bar {
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--site-line);
+  align-items: flex-start;
+}

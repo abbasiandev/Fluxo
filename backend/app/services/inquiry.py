@@ -20,7 +20,31 @@ _INQUIRY_COLS = [
     "note",
     "status",
     "created_at",
+    "admin_note",
+    "updated_at",
+    "payment_status",
+    "payment_ref_id",
+    "paid_amount_toman",
 ]
+
+_SELECT_PUBLIC_JOINED = """
+    SELECT p.id, p.tracking_code, p.kind, p.product_slug, p.product_name,
+           p.quoted_price, p.customer_phone, p.activation_email, p.note, p.status, p.created_at,
+           n.admin_note, n.updated_at
+    FROM preorders p
+    LEFT JOIN preorder_admin_notes n ON n.tracking_code = p.tracking_code
+"""
+
+_SELECT_ADMIN_JOINED = """
+    SELECT p.id, p.tracking_code, p.kind, p.product_slug, p.product_name,
+           p.quoted_price, p.customer_phone, p.activation_email, p.note, p.status, p.created_at,
+           n.admin_note, n.updated_at,
+           (SELECT pay.status FROM payments pay WHERE pay.tracking_code = p.tracking_code ORDER BY pay.id DESC LIMIT 1) AS payment_status,
+           (SELECT pay.ref_id FROM payments pay WHERE pay.tracking_code = p.tracking_code ORDER BY pay.id DESC LIMIT 1) AS payment_ref_id,
+           (SELECT pay.amount_toman FROM payments pay WHERE pay.tracking_code = p.tracking_code ORDER BY pay.id DESC LIMIT 1) AS paid_amount_toman
+    FROM preorders p
+    LEFT JOIN preorder_admin_notes n ON n.tracking_code = p.tracking_code
+"""
 
 
 def normalize_phone(phone: Optional[str]) -> Optional[str]:
@@ -102,12 +126,7 @@ class InquiryService:
         if not clean_code:
             return None
         rs = execute(
-            """
-            SELECT id, tracking_code, kind, product_slug, product_name,
-                   quoted_price, customer_phone, activation_email, note, status, created_at
-            FROM preorders
-            WHERE tracking_code = ?
-            """,
+            f"{_SELECT_PUBLIC_JOINED} WHERE p.tracking_code = ?",
             [clean_code],
         )
         if not rs.rows:
@@ -125,12 +144,10 @@ class InquiryService:
         if not normalized:
             return []
         rs = execute(
-            """
-            SELECT id, tracking_code, kind, product_slug, product_name,
-                   quoted_price, customer_phone, activation_email, note, status, created_at
-            FROM preorders
-            WHERE customer_phone = ?
-            ORDER BY created_at DESC, id DESC
+            f"""
+            {_SELECT_PUBLIC_JOINED}
+            WHERE p.customer_phone = ?
+            ORDER BY p.created_at DESC, p.id DESC
             LIMIT 50
             """,
             [normalized],
@@ -139,10 +156,8 @@ class InquiryService:
 
     def list_for_telegram_id(self, telegram_id: int) -> list[InquiryOut]:
         rs = execute(
-            """
-            SELECT p.id, p.tracking_code, p.kind, p.product_slug, p.product_name,
-                   p.quoted_price, p.customer_phone, p.activation_email, p.note, p.status, p.created_at
-            FROM preorders p
+            f"""
+            {_SELECT_PUBLIC_JOINED}
             JOIN users u ON u.phone_number = p.customer_phone
             WHERE u.telegram_id = ? AND u.phone_number IS NOT NULL
             ORDER BY p.created_at DESC, p.id DESC
@@ -152,21 +167,49 @@ class InquiryService:
         )
         return [_row_to_public(row) for row in rs.rows]
 
-    def list_recent(self, limit: int = 50) -> list[AdminInquiryOut]:
+    def list_recent(
+        self,
+        limit: int = 100,
+        status_filter: Optional[str] = None,
+        kind_filter: Optional[str] = None,
+        search: Optional[str] = None,
+    ) -> list[AdminInquiryOut]:
         safe_limit = max(1, min(int(limit), 200))
+        clauses: list[str] = []
+        args: list = []
+        if status_filter and status_filter.strip():
+            clauses.append("p.status = ?")
+            args.append(status_filter.strip())
+        if kind_filter and kind_filter.strip():
+            clauses.append("p.kind = ?")
+            args.append(kind_filter.strip())
+        if search and search.strip():
+            q = f"%{search.strip()}%"
+            q_upper = f"%{search.strip().upper()}%"
+            clauses.append(
+                "(UPPER(p.tracking_code) LIKE ? OR p.customer_phone LIKE ? OR LOWER(COALESCE(p.activation_email, '')) LIKE LOWER(?) OR LOWER(COALESCE(p.product_name, '')) LIKE LOWER(?))"
+            )
+            args.extend([q_upper, q, q, q])
+        where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        args.append(safe_limit)
         rs = execute(
-            """
-            SELECT id, tracking_code, kind, product_slug, product_name,
-                   quoted_price, customer_phone, activation_email, note, status, created_at
-            FROM preorders
-            ORDER BY created_at DESC, id DESC
+            f"""
+            {_SELECT_ADMIN_JOINED}
+            {where_sql}
+            ORDER BY p.created_at DESC, p.id DESC
             LIMIT ?
             """,
-            [safe_limit],
+            args,
         )
         return [_row_to_admin(row) for row in rs.rows]
 
-    def update_status(self, tracking_code: str, status: str) -> Optional[AdminInquiryOut]:
+    def update_status(
+        self,
+        tracking_code: str,
+        status: str,
+        admin_note: Optional[str] = None,
+        update_note: bool = False,
+    ) -> Optional[AdminInquiryOut]:
         clean_code = (tracking_code or "").strip().upper()
         if not clean_code:
             return None
@@ -182,4 +225,27 @@ class InquiryService:
         )
         if not rs.rows:
             return None
+        if update_note or admin_note is not None:
+            cleaned_note = admin_note.strip() if isinstance(admin_note, str) else None
+            if cleaned_note == "":
+                cleaned_note = None
+            execute(
+                """
+                INSERT INTO preorder_admin_notes (tracking_code, admin_note, updated_at)
+                VALUES (?, ?, datetime('now'))
+                ON CONFLICT(tracking_code) DO UPDATE
+                SET admin_note = excluded.admin_note,
+                    updated_at = datetime('now')
+                """,
+                [clean_code, cleaned_note],
+            )
+            refreshed = execute(
+                f"{_SELECT_ADMIN_JOINED} WHERE p.tracking_code = ?",
+                [clean_code],
+            )
+            if refreshed.rows:
+                return _row_to_admin(refreshed.rows[0])
+            item = _row_to_admin(rs.rows[0])
+            item.admin_note = cleaned_note
+            return item
         return _row_to_admin(rs.rows[0])

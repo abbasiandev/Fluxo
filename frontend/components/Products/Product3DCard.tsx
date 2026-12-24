@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
@@ -28,7 +29,11 @@ export function Product3DCard({
   compareDisabled = false,
   onToggleCompare,
 }: Product3DCardProps) {
+  const router = useRouter();
   const deliveryMeta = getProductDeliveryMeta(product);
+  const prefetchProduct = useCallback(() => {
+    router.prefetch(`/products/${product.slug}`).catch(() => undefined);
+  }, [router, product.slug]);
 
   const content = (
     <>
@@ -62,7 +67,15 @@ export function Product3DCard({
 
   return (
     <article className={`catalog-card ${isCompared ? 'is-compared' : ''}`}>
-      <Link className="catalog-card-link" href={`/products/${product.slug}`} prefetch={false}>{content}</Link>
+      <Link
+        className="catalog-card-link"
+        href={`/products/${product.slug}`}
+        prefetch={false}
+        onPointerEnter={prefetchProduct}
+        onTouchStart={prefetchProduct}
+      >
+        {content}
+      </Link>
       {(onToggleCompare || onPurchase) && (
         <div className="catalog-card-controls">
           {onToggleCompare && (

@@ -324,6 +324,47 @@ MIGRATIONS = [
     CREATE INDEX IF NOT EXISTS idx_renewals_due
         ON renewal_reminders(status, reminded_at, expires_at)
     """,
+    """
+    CREATE TABLE IF NOT EXISTS preorder_admin_notes (
+        tracking_code TEXT PRIMARY KEY,
+        admin_note    TEXT,
+        updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS support_tickets (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticket_code    TEXT UNIQUE NOT NULL,
+        customer_phone TEXT NOT NULL,
+        tracking_code  TEXT,
+        subject        TEXT NOT NULL,
+        category       TEXT NOT NULL DEFAULT 'general',
+        status         TEXT NOT NULL DEFAULT 'open',
+        created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at     TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_tickets_phone_updated
+        ON support_tickets(customer_phone, updated_at DESC)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_tickets_status_updated
+        ON support_tickets(status, updated_at DESC)
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS ticket_messages (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticket_id  INTEGER NOT NULL REFERENCES support_tickets(id) ON DELETE CASCADE,
+        sender     TEXT NOT NULL,
+        body       TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_ticket_messages_ticket
+        ON ticket_messages(ticket_id, id ASC)
+    """,
 ]
 
 

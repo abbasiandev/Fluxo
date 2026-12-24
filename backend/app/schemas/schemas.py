@@ -174,6 +174,8 @@ class InquiryOut(BaseModel):
     quoted_price: Optional[float] = None
     status: InquiryStatus
     created_at: str
+    admin_note: Optional[str] = None
+    updated_at: Optional[str] = None
 
 
 class AdminInquiryOut(InquiryOut):
@@ -181,10 +183,102 @@ class AdminInquiryOut(InquiryOut):
     customer_phone: Optional[str] = None
     activation_email: Optional[str] = None
     note: Optional[str] = None
+    payment_status: Optional[str] = None
+    payment_ref_id: Optional[str] = None
+    paid_amount_toman: Optional[float] = None
 
 
 class InquiryStatusUpdate(BaseModel):
     status: InquiryStatus
+    admin_note: Optional[str] = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def clean_admin_note(self):
+        if self.admin_note is not None:
+            cleaned = self.admin_note.strip()
+            self.admin_note = cleaned or None
+        return self
+
+
+class AdminOrderStatusUpdate(BaseModel):
+    status: Literal["pending", "processing", "completed", "failed"]
+    note: Optional[str] = Field(default=None, max_length=1000)
+    account_email: Optional[str] = Field(default=None, max_length=160)
+
+
+TicketCategory = Literal["order_issue", "activation", "billing", "general"]
+TicketStatus = Literal["open", "in_progress", "answered", "closed"]
+
+
+class TicketCreate(BaseModel):
+    subject: str = Field(..., min_length=3, max_length=160)
+    category: TicketCategory = "general"
+    message: str = Field(..., min_length=5, max_length=2000)
+    tracking_code: Optional[str] = Field(default=None, max_length=32)
+    customer_phone: Optional[str] = Field(default=None, max_length=40)
+
+    @model_validator(mode="after")
+    def clean_ticket_fields(self):
+        self.subject = self.subject.strip()
+        self.message = self.message.strip()
+        if self.tracking_code is not None:
+            cleaned = self.tracking_code.strip().upper()
+            self.tracking_code = cleaned or None
+        if self.customer_phone is not None:
+            cleaned_phone = self.customer_phone.strip()
+            self.customer_phone = cleaned_phone or None
+        if len(self.subject) < 3:
+            raise ValueError("موضوع تیکت باید حداقل ۳ کاراکتر باشد")
+        if len(self.message) < 5:
+            raise ValueError("متن پیام تیکت باید حداقل ۵ کاراکتر باشد")
+        return self
+
+
+class TicketReplyIn(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+
+    @model_validator(mode="after")
+    def clean_reply_message(self):
+        self.message = self.message.strip()
+        if not self.message:
+            raise ValueError("متن پیام نمی‌تواند خالی باشد")
+        return self
+
+
+class AdminTicketReplyIn(BaseModel):
+    message: str = Field(..., min_length=1, max_length=2000)
+    status: Optional[TicketStatus] = "answered"
+
+    @model_validator(mode="after")
+    def clean_admin_reply_message(self):
+        self.message = self.message.strip()
+        if not self.message:
+            raise ValueError("متن پاسخ نمی‌تواند خالی باشد")
+        return self
+
+
+class AdminTicketStatusUpdate(BaseModel):
+    status: TicketStatus
+
+
+class TicketMessageOut(BaseModel):
+    id: int
+    sender: Literal["customer", "admin"]
+    body: str
+    created_at: str
+
+
+class TicketOut(BaseModel):
+    id: int
+    ticket_code: str
+    customer_phone: str
+    tracking_code: Optional[str] = None
+    subject: str
+    category: TicketCategory
+    status: TicketStatus
+    created_at: str
+    updated_at: str
+    messages: list[TicketMessageOut] = Field(default_factory=list)
 
 
 ReviewStatus = Literal["pending", "approved", "rejected"]

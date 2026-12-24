@@ -241,6 +241,37 @@ export async function getMyInquiries() {
     return request<InquiryRecord[]>("/api/v1/inquiries/mine", {}, 6000);
 }
 
+export async function createSupportTicket(payload: TicketCreatePayload) {
+    return request<TicketRecord>(
+        "/api/v1/tickets",
+        {
+            method: "POST",
+            body: JSON.stringify(payload),
+        },
+        8000,
+    );
+}
+
+export async function getMyTickets() {
+    return request<TicketRecord[]>("/api/v1/tickets/mine", {}, 6000);
+}
+
+export async function replyToTicket(ticketCode: string, message: string) {
+    return request<TicketRecord>(
+        `/api/v1/tickets/${encodeURIComponent(ticketCode)}/reply`,
+        {
+            method: "POST",
+            body: JSON.stringify({ message }),
+        },
+        8000,
+    );
+}
+
+export async function trackSupportTicket(code: string, phone: string) {
+    const params = new URLSearchParams({ code: code.trim(), phone: phone.trim() });
+    return request<TicketRecord>(`/api/v1/tickets/track?${params.toString()}`, {}, 6000);
+}
+
 export async function getProductReviews(productSlug: string) {
     return request<ProductReviewsResponse>(
         `/api/v1/reviews/${encodeURIComponent(productSlug)}`,
@@ -413,6 +444,39 @@ export interface InquiryRecord {
     quoted_price: number | null;
     status: InquiryStatus;
     created_at: string;
+    admin_note?: string | null;
+    updated_at?: string | null;
+}
+
+export type TicketCategory = "order_issue" | "activation" | "billing" | "general";
+export type TicketStatus = "open" | "in_progress" | "answered" | "closed";
+
+export interface TicketMessage {
+    id: number;
+    sender: "customer" | "admin";
+    body: string;
+    created_at: string;
+}
+
+export interface TicketRecord {
+    id: number;
+    ticket_code: string;
+    customer_phone: string;
+    tracking_code: string | null;
+    subject: string;
+    category: TicketCategory;
+    status: TicketStatus;
+    created_at: string;
+    updated_at: string;
+    messages: TicketMessage[];
+}
+
+export interface TicketCreatePayload {
+    subject: string;
+    category: TicketCategory;
+    message: string;
+    tracking_code?: string;
+    customer_phone?: string;
 }
 
 export interface ProductReview {

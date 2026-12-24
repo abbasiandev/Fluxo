@@ -1,68 +1,22 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { GetStaticProps, GetStaticPaths } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
 import GlassContainer from '../../components/GlassContainer';
 import { NavigationBar, Footer } from '@/components/Layout';
-import { blogCategories, type BlogPost } from '../../data/blog-posts';
-import { getUnifiedPosts } from '../../data/unified-posts';
-import { products, Product } from '@/data/products';
+import type { BlogPost } from '../../data/blog-posts';
+import { BLOG_CATEGORIES, type PostSummary } from '../../data/blog-categories';
+import type { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import { SITE_URL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
-import { loadLiveCatalog } from '@/lib/live-prices';
+import {
+  applyCatalogPriceOverrides,
+  getCachedLivePrices,
+  loadLiveCatalog,
+} from '@/lib/live-prices';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
-export const getStaticPaths: GetStaticPaths = async () => {
-  const allPosts = getUnifiedPosts();
-  const paths = allPosts.map((post) => ({
-    params: { slug: post.slug },
-  }));
 
-  return {
-    paths,
-    fallback: false,
-  };
-};
-
-export const getStaticProps: GetStaticProps = async ({ params }) => {
-  const allPosts = getUnifiedPosts();
-  const post = allPosts.find((p) => p.slug === params?.slug);
-
-  if (!post) {
-    return {
-      notFound: true,
-    };
-  }
-
-  return {
-    props: {
-      post,
-    },
-  };
-};
-
-export default function BlogPost({ post: initialPost }: { post: BlogPost }) {
-  const post = initialPost;
-  const relatedPosts = getUnifiedPosts()
-    .filter(p => p.slug !== post.slug && p.category === post.category)
-    .slice(0, 3);
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return new Intl.DateTimeFormat('fa-IR', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    }).format(date);
-  };
-
-  return <div className="rive-page blog-article-page" dir="rtl">
-    <NavigationBar />
-      <BlogPostContent post={post} relatedPosts={relatedPosts} formatDate={formatDate} />
-    <Footer />
-  </div>;
-}
-
-function resolveRelatedProducts(post: BlogPost, catalog: Product[]): Product[] {
+function pickRelatedProducts(post: BlogPost, catalog: Product[]): Product[] {
   const bySlug = new Map(catalog.map((item) => [item.slug, item]));
   const picked: Product[] = [];
   const seen = new Set<number>();
@@ -92,23 +46,124 @@ function resolveRelatedProducts(post: BlogPost, catalog: Product[]): Product[] {
   return picked;
 }
 
+export const getStaticPaths: GetStaticPaths = async () => {
+  const { getUnifiedPosts } = await import('../../data/unified-posts');
+  const allPosts = getUnifiedPosts();
+  const paths = allPosts.map((post) => ({
+    params: { slug: post.slug },
+  }));
+
+  return {
+    paths,
+    fallback: false,
+  };
+};
+
+export const getStaticProps: GetStaticProps<{
+  post: BlogPost;
+  relatedPosts: PostSummary[];
+  relatedProducts: Product[];
+}> = async ({ params }) => {
+  const [{ getUnifiedPosts }, { products }] = await Promise.all([
+    import('../../data/unified-posts'),
+    import('@/data/products'),
+  ]);
+  const allPosts = getUnifiedPosts();
+  const post = allPosts.find((p) => p.slug === params?.slug);
+
+  if (!post) {
+    return {
+      notFound: true,
+    };
+  }
+
+  const relatedPosts: PostSummary[] = allPosts
+    .filter((p) => p.slug !== post.slug && p.category === post.category)
+    .slice(0, 3)
+    .map((p) => ({
+      slug: p.slug,
+      title: p.title,
+      excerpt: p.excerpt,
+      coverImage: p.coverImage,
+      category: p.category,
+      publishedAt: p.publishedAt,
+      readTime: p.readTime,
+    }));
+
+  const relatedProducts = pickRelatedProducts(post, products);
+
+  return {
+    props: {
+      post,
+      relatedPosts,
+      relatedProducts,
+    },
+  };
+};
+
+export default function BlogPostPage({
+  post,
+  relatedPosts,
+  relatedProducts,
+}: {
+  post: BlogPost;
+  relatedPosts: PostSummary[];
+  relatedProducts: Product[];
+}) {
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return new Intl.DateTimeFormat('fa-IR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(date);
+  };
+
+  return (
+    <div className="rive-page blog-article-page" dir="rtl">
+      <NavigationBar />
+      <BlogPostContent
+        post={post}
+        relatedPosts={relatedPosts}
+        initialProducts={relatedProducts}
+        formatDate={formatDate}
+      />
+      <Footer />
+    </div>
+  );
+}
+
 function BlogPostContent({
   post,
   relatedPosts,
+  initialProducts,
   formatDate,
 }: {
   post: BlogPost;
-  relatedPosts: BlogPost[];
+  relatedPosts: PostSummary[];
+  initialProducts: Product[];
   formatDate: (date: string) => string;
 }) {
-  const [liveCatalog, setLiveCatalog] = useState<Product[]>(products);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>(() => {
+    const cached = getCachedLivePrices();
+    return cached ? applyCatalogPriceOverrides(initialProducts, cached) : initialProducts;
+  });
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    loadLiveCatalog(products).then(setLiveCatalog).catch(() => undefined);
-  }, []);
-
-  const relatedProducts = useMemo(() => resolveRelatedProducts(post, liveCatalog), [post, liveCatalog]);
+    const cached = getCachedLivePrices();
+    setRelatedProducts(cached ? applyCatalogPriceOverrides(initialProducts, cached) : initialProducts);
+    if (!initialProducts.length) return;
+    let cancelled = false;
+    loadLiveCatalog(initialProducts)
+      .then((updated) => {
+        if (!cancelled) setRelatedProducts(updated);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [initialProducts]);
   const postUrl = `${SITE_URL}/blog/${post.slug}/`;
   const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(postUrl)}&text=${encodeURIComponent(post.title)}`;
 
@@ -194,7 +249,7 @@ function BlogPostContent({
           {/* Category Badge */}
           <div className="mb-4">
             <span className="inline-block px-4 py-2 rounded-full text-sm font-medium bg-teal-500/20 text-teal-300 border border-teal-500/30">
-               {blogCategories.find(c => c.id === post.category)?.name}
+               {BLOG_CATEGORIES.find(c => c.id === post.category)?.name}
             </span>
           </div>
 
@@ -320,7 +375,7 @@ function BlogPostContent({
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                         <div className="text-sm text-gray-300">{blogCategories.find(c => c.id === relatedPost.category)?.name || 'راهنما'}</div>
+                         <div className="text-sm text-gray-300">{BLOG_CATEGORIES.find(c => c.id === relatedPost.category)?.name || 'راهنما'}</div>
                       )}
                     </div>
                     <div className="p-4">
