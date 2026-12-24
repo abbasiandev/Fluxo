@@ -57,7 +57,8 @@ export const blogPosts: BlogPost[] = [
     excerpt: 'همه چیز درباره Leonardo AI و نکته‌هایی که قبل از انتخاب یک اکانت تولید تصویر باید بدانید.',
     category: 'guides',
     tags: ['Leonardo AI', 'تولید تصویر', 'هوش مصنوعی', 'طراحی گرافیک'],
-    coverImage: '/selection-guides/visual-ai.svg',
+    coverImage: '/blog/leonardo-ai-complete-guide.webp',
+    productSlugs: ['leonardo-ai-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: '/images/avatar-default.png'
@@ -140,7 +141,8 @@ Leonardo AI برای کسانی که به دنبال ابزاری حرفه‌ا�
     excerpt: 'کشف کنید چگونه Suno AI می‌تواند در عرض چند دقیقه آهنگ‌های حرفه‌ای با کیفیت استودیویی برای شما بسازد.',
     category: 'guides',
     tags: ['Suno AI', 'تولید موسیقی', 'AI', 'موسیقی'],
-    coverImage: '/selection-guides/music-and-audio.svg',
+    coverImage: '/blog/suno-ai-music-generation.webp',
+    productSlugs: ['suno-ai-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: '/images/avatar-default.png'
@@ -536,7 +538,8 @@ upbeat tempo, female vocals, catchy chorus"
     excerpt: 'با این ترفندهای کاربردی، بهره‌وری خود را با استفاده از ابزارهای AI تا 300% افزایش دهید.',
     category: 'tips',
     tags: ['بهره‌وری', 'ترفندها', 'ChatGPT', 'Gemini'],
-    coverImage: '/selection-guides/research-and-writing.svg',
+    coverImage: '/blog/ai-productivity-tips.webp',
+    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'cursor-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: '/images/avatar-default.png'
@@ -555,7 +558,8 @@ upbeat tempo, female vocals, catchy chorus"
     excerpt: 'همه چیز درباره Cursor، IDE مبتنی بر AI که انقلابی در برنامه‌نویسی ایجاد کرده است.',
     category: 'guides',
     tags: ['Cursor', 'برنامه‌نویسی', 'AI', 'IDE'],
-    coverImage: '/selection-guides/developer-workbench.svg',
+    coverImage: '/blog/cursor-ide-complete-guide.webp',
+    productSlugs: ['cursor-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: '/images/avatar-default.png'
@@ -574,7 +578,8 @@ Cursor یک IDE مبتنی بر هوش مصنوعی است که تجربه بر�
     excerpt: 'گوگل با عرضه Gemini Advanced، رقابت جدی در دنیای دستیارهای هوش مصنوعی را به سطح تازه‌ای برده است.',
     category: 'news',
     tags: ['Gemini', 'Google', 'هوش مصنوعی', 'اخبار'],
-    coverImage: '/selection-guides/research-and-writing.svg',
+    coverImage: '/blog/gemini-advanced-new-features.webp',
+    productSlugs: ['gemini-advanced'],
     author: {
       name: 'تیم فلوکسو',
       avatar: '/images/avatar-default.png'
@@ -593,7 +598,8 @@ Cursor یک IDE مبتنی بر هوش مصنوعی است که تجربه بر�
     excerpt: 'قبل از خرید اشتراک AI، این نکات امنیتی مهم را بدانید تا از کلاهبرداری جلوگیری کنید.',
     category: 'tips',
     tags: ['امنیت', 'خرید', 'راهنما'],
-    coverImage: '/selection-guides/research-and-writing.svg',
+    coverImage: '/blog/secure-ai-account-purchase.webp',
+    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'cursor-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: '/images/avatar-default.png'
@@ -716,7 +722,8 @@ Cursor یک IDE مبتنی بر هوش مصنوعی است که تجربه بر�
     excerpt: 'راهنمای کامل استفاده از QuillBot برای بازنویسی، خلاصه‌سازی و تصحیح متن‌های انگلیسی با هوش مصنوعی.',
     category: 'guides',
     tags: ['QuillBot', 'نوشتار', 'AI', 'تصحیح متن'],
-    coverImage: '/selection-guides/research-and-writing.svg',
+    coverImage: '/blog/quillbot-premium-guide.webp',
+    productSlugs: ['quillbot-premium'],
     author: {
       name: 'تیم فلوکسو',
       avatar: '/images/avatar-default.png'
