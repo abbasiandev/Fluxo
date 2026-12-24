@@ -58,7 +58,6 @@ export const LivePriceGate: React.FC = () => {
       <div className="live-price-card" dir="rtl">
         <div className="live-price-spinner" aria-hidden="true" />
         <p className="live-price-title">در حال بروز رسانی قیمت</p>
-        <p className="live-price-sub">دریافت نرخ لحظه‌ای دلار...</p>
         <div className="live-price-track" aria-hidden="true">
           <div className="live-price-bar" />
         </div>
@@ -173,18 +172,6 @@ export const LivePriceGate: React.FC = () => {
         :global([data-theme="light"]) .live-price-title {
           color: #0f172a;
           text-shadow: none;
-        }
-        .live-price-sub {
-          position: relative;
-          z-index: 1;
-          margin: 0;
-          font-family: var(--site-body, "Vazirmatn", system-ui, sans-serif);
-          font-size: 13px;
-          line-height: 1.7;
-          color: rgba(241, 245, 249, 0.86);
-        }
-        :global([data-theme="light"]) .live-price-sub {
-          color: #334155;
         }
         .live-price-track {
           position: relative;
