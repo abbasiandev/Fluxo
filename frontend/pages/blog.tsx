@@ -4,6 +4,7 @@ import Link from 'next/link';
 import GlassContainer from '../components/GlassContainer';
 import { NavigationBar, Footer } from '@/components/Layout';
 import { SITE_URL, SUPPORT_URL } from '@/lib/constants';
+import { asset } from '@/lib/assets';
 import { blogCategories, type BlogPost } from '../data/blog-posts';
 import { getUnifiedPosts } from '../data/unified-posts';
 
@@ -138,7 +139,7 @@ function BlogContent({
         {filteredPosts.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredPosts.map((post, index) => (
-              <Link key={post.slug} href={`/blog/${post.slug}`}>
+              <Link key={post.slug} href={`/blog/${post.slug}`} prefetch={false}>
                 <GlassContainer
                   elevation="light"
                   hover
@@ -146,10 +147,20 @@ function BlogContent({
                   style={{ animationDelay: `${index * 0.1}s` }}
                 >
                    {/* Editorial cover */}
-                  <div className="h-48 bg-gradient-to-br from-teal-500/20 to-cyan-500/20 flex items-center justify-center">
-                    <div className="text-6xl">
-                       {blogCategories.find(c => c.id === post.category)?.name || 'راهنما'}
-                    </div>
+                  <div className="h-48 relative overflow-hidden bg-gradient-to-br from-teal-500/15 to-cyan-500/15">
+                    {post.coverImage ? (
+                      <img
+                        src={asset(post.coverImage)}
+                        alt={post.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-sm font-semibold text-teal-200">
+                        {blogCategories.find((c) => c.id === post.category)?.name || 'راهنما'}
+                      </div>
+                    )}
                   </div>
 
                   <div className="p-6 flex-1 flex flex-col">
@@ -177,14 +188,7 @@ function BlogContent({
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                           </svg>
-                          {post.readTime} دقیقه
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                          </svg>
-                           {post.readTime} دقیقه مطالعه
+                          {post.readTime} دقیقه مطالعه
                         </span>
                       </div>
                       <span>{formatDate(post.publishedAt)}</span>

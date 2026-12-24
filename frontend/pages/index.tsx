@@ -57,17 +57,24 @@ const HOME_FAQ_LD = {
 };
 
 export const getStaticProps: GetStaticProps<{ featuredArticles: ArticlePreview[] }> = async () => {
-  const { articles } = await import('@/data/articles');
-  const featuredArticles: ArticlePreview[] = articles.slice(0, 3).map((article) => ({
-    id: article.id,
-    slug: article.slug,
-    title: article.title,
-    excerpt: article.excerpt,
-    category: article.category,
-    imagePath: article.imagePath,
-    readTime: article.readTime,
-    publishDate: article.publishDate,
-  }));
+  const { getUnifiedPosts } = await import('@/data/unified-posts');
+  const featuredArticles: ArticlePreview[] = getUnifiedPosts()
+    .slice(0, 3)
+    .map((post, index) => ({
+      id: index + 1,
+      slug: post.slug,
+      title: post.title,
+      excerpt: post.excerpt,
+      category:
+        post.category === 'guides'
+          ? 'guide'
+          : post.category === 'tips'
+          ? 'tutorial'
+          : (post.category as ArticlePreview['category']),
+      imagePath: post.coverImage,
+      readTime: post.readTime,
+      publishDate: post.publishedAt,
+    }));
   return { props: { featuredArticles } };
 };
 

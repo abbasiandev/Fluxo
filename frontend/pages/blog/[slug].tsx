@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GetStaticProps, GetStaticPaths } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -117,6 +117,7 @@ function BlogPostContent({
     '@type': 'Article',
     headline: post.title,
     description: post.excerpt,
+    ...(post.coverImage ? { image: `${SITE_URL}${post.coverImage}` } : {}),
     datePublished: post.publishedAt,
     author: { '@type': 'Organization', name: post.author.name },
     publisher: { '@type': 'Organization', name: 'فلوکسو | Fluxo', url: SITE_URL },
@@ -143,7 +144,7 @@ function BlogPostContent({
   return (
     <>
       <Head>
-        <title>{post.title} - راهنمای فلوکسو</title>
+        <title>{`${post.title} - راهنمای فلوکسو`}</title>
         <meta name="description" content={post.excerpt} />
         <meta name="keywords" content={post.tags.join(', ')} />
         <meta name="author" content={post.author.name} />
@@ -153,6 +154,9 @@ function BlogPostContent({
         <meta property="og:description" content={post.excerpt} key="og:description" />
         <meta property="og:type" content="article" key="og:type" />
         <meta property="og:url" content={postUrl} key="og:url" />
+        {post.coverImage && (
+          <meta property="og:image" content={`${SITE_URL}${post.coverImage}`} key="og:image" />
+        )}
         <meta property="article:published_time" content={post.publishedAt} />
         <meta property="article:author" content={post.author.name} />
         <meta property="article:tag" content={post.tags.join(', ')} />
@@ -160,6 +164,9 @@ function BlogPostContent({
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content={post.title} />
         <meta name="twitter:description" content={post.excerpt} />
+        {post.coverImage && (
+          <meta name="twitter:image" content={`${SITE_URL}${post.coverImage}`} />
+        )}
 
         <script
           type="application/ld+json"
@@ -216,13 +223,6 @@ function BlogPostContent({
               </svg>
               {post.readTime} دقیقه مطالعه
             </span>
-            <span className="flex items-center gap-1">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-              </svg>
-               زمان مطالعه: {post.readTime} دقیقه
-            </span>
           </div>
           {/* Tags */}
           <div className="mt-6 flex flex-wrap gap-2">
@@ -235,6 +235,17 @@ function BlogPostContent({
               </span>
             ))}
           </div>
+          {post.coverImage && (
+            <div className="mt-6 rounded-2xl overflow-hidden border border-white/10 aspect-[16/9] bg-black/30">
+              <img
+                src={asset(post.coverImage)}
+                alt={post.title}
+                className="w-full h-full object-cover"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </div>
+          )}
         </GlassContainer>
 
         {/* Article Content */}
@@ -337,74 +348,231 @@ function BlogPostContent({
   );
 }
 
+function renderInline(text: string): ReactNode[] {
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  const parts = text.split(tokenRegex);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={idx} className="text-white font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`')) {
+      return (
+        <code
+          key={idx}
+          dir="ltr"
+          className="px-1.5 py-0.5 mx-0.5 rounded-md bg-white/10 text-teal-200 text-[0.9em] font-mono border border-white/10"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      const [, label, href] = linkMatch;
+      if (href.startsWith('/')) {
+        return (
+          <Link
+            key={idx}
+            href={href}
+            prefetch={false}
+            className="text-teal-300 underline decoration-teal-400/50 underline-offset-4 hover:text-teal-200 transition-colors font-medium"
+          >
+            {label}
+          </Link>
+        );
+      }
+      return (
+        <a
+          key={idx}
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-teal-300 underline decoration-teal-400/50 underline-offset-4 hover:text-teal-200 transition-colors font-medium"
+        >
+          {label}
+        </a>
+      );
+    }
+    return part;
+  });
+}
+
+function isMarkdownTable(block: string): boolean {
+  const lines = block
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length < 3) return false;
+  return (
+    lines[0].startsWith('|') &&
+    lines[0].endsWith('|') &&
+    /^\|(?:\s*:?-+:?\s*\|)+$/.test(lines[1])
+  );
+}
+
+function parseTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+}
+
 function FormattedArticleContent({ content }: { content: string }) {
   if (!content) return null;
 
   const presentationCopy = content
-    .replace(/[📚📰⚖️💡📝🔍📱📷🐦💼🌟✨🛍️⚡💳📞➕👇⚠️⏳✅❌✍️🎓📖🔄✏️🎯📊📧🌐📸🎥📄🎵👥🔐👨‍💼📁]/gu, '')
-    .replace(/[ \t]{2,}/g, ' ');
-  const sections = presentationCopy.split('\n\n');
+    .replace(/[📚📰⚖️💡📝🔍📱📷🐦💼🌟✨🛍️⚡💳📞➕👇⚠️⏳✅❌✍️🎓📖🔄✏️🎯📊📧🌐📸🎥📄🎵👥🔐👨‍💼📁]/gu, '');
+
+  // Split out fenced code / prompt blocks BEFORE splitting paragraphs on blank lines
+  const segments: Array<{ type: 'code'; lang: string; body: string } | { type: 'text'; body: string }> = [];
+  const fenceRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = fenceRegex.exec(presentationCopy)) !== null) {
+    if (match.index > lastIndex) {
+      segments.push({ type: 'text', body: presentationCopy.slice(lastIndex, match.index) });
+    }
+    segments.push({ type: 'code', lang: match[1] || '', body: match[2].trimEnd() });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < presentationCopy.length) {
+    segments.push({ type: 'text', body: presentationCopy.slice(lastIndex) });
+  }
+
   return (
     <div className="space-y-5 text-gray-200 leading-relaxed">
-      {sections.map((section, idx) => {
-        const trimmed = section.trim();
-        if (trimmed.startsWith('### ')) {
+      {segments.map((segment, segIdx) => {
+        if (segment.type === 'code') {
           return (
-            <h3 key={idx} className="text-xl md:text-2xl font-bold text-white mt-8 mb-3 border-r-4 border-teal-400 pr-3">
-              {trimmed.replace('### ', '')}
-            </h3>
-          );
-        }
-        if (trimmed.startsWith('## ')) {
-          return (
-            <h2 key={idx} className="text-2xl md:text-3xl font-bold text-white mt-10 mb-4 border-r-4 border-teal-500 pr-3">
-              {trimmed.replace('## ', '')}
-            </h2>
-          );
-        }
-        if (trimmed.startsWith('# ')) {
-          return (
-            <h2 key={idx} className="text-2xl md:text-3xl font-bold text-white mt-8 mb-4">
-              {trimmed.replace('# ', '')}
-            </h2>
-          );
-        }
-        if (trimmed.includes('\n- ') || trimmed.startsWith('- ') || /^\d+[.)]\s/.test(trimmed)) {
-          const lines = trimmed.split('\n');
-          return (
-            <ul key={idx} className="space-y-3 my-4 list-none pr-0">
-              {lines.map((line, lIdx) => {
-                const cleanLine = line.replace(/^[-*]\s+|\d+[.)]\s+/, '');
-                const parts = cleanLine.split(/(\*\*.*?\*\*)/g);
-                return (
-                  <li key={lIdx} className="flex items-start gap-3 text-gray-300 text-base leading-7">
-                    <span className="w-2 h-2 rounded-full bg-teal-400 mt-2.5 flex-shrink-0" />
-                    <span>
-                      {parts.map((part, pIdx) => {
-                        if (part.startsWith('**') && part.endsWith('**')) {
-                          return <strong key={pIdx} className="text-white font-semibold">{part.slice(2, -2)}</strong>;
-                        }
-                        return part;
-                      })}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            <div key={`code-${segIdx}`} className="my-5 rounded-2xl border border-teal-500/25 bg-[#070d1a] overflow-hidden">
+              {segment.lang && (
+                <div className="px-4 py-2 text-xs font-medium text-teal-300 border-b border-white/10 bg-white/5">
+                  {segment.lang}
+                </div>
+              )}
+              <pre className="p-4 md:p-5 overflow-x-auto whitespace-pre-wrap leading-7 text-sm text-teal-100 font-sans">
+                {segment.body}
+              </pre>
+            </div>
           );
         }
 
-        const parts = trimmed.split(/(\*\*.*?\*\*)/g);
-        return (
-          <p key={idx} className="text-gray-300 text-base md:text-lg leading-8 my-3">
-            {parts.map((part, pIdx) => {
-              if (part.startsWith('**') && part.endsWith('**')) {
-                return <strong key={pIdx} className="text-white font-semibold">{part.slice(2, -2)}</strong>;
-              }
-              return part;
-            })}
-          </p>
-        );
+        const sections = segment.body.split('\n\n');
+        return sections.map((section, idx) => {
+          const trimmed = section.trim();
+          if (!trimmed) return null;
+          const key = `t-${segIdx}-${idx}`;
+
+          if (trimmed.startsWith('### ')) {
+            return (
+              <h3 key={key} className="text-xl md:text-2xl font-bold text-white mt-8 mb-3 border-r-4 border-teal-400 pr-3">
+                {renderInline(trimmed.slice(4))}
+              </h3>
+            );
+          }
+          if (trimmed.startsWith('## ')) {
+            return (
+              <h2 key={key} className="text-2xl md:text-3xl font-bold text-white mt-10 mb-4 border-r-4 border-teal-500 pr-3">
+                {renderInline(trimmed.slice(3))}
+              </h2>
+            );
+          }
+          if (trimmed.startsWith('# ')) {
+            return (
+              <h2 key={key} className="text-2xl md:text-3xl font-bold text-white mt-8 mb-4">
+                {renderInline(trimmed.slice(2))}
+              </h2>
+            );
+          }
+
+          if (isMarkdownTable(trimmed)) {
+            const lines = trimmed
+              .split('\n')
+              .map((line) => line.trim())
+              .filter(Boolean);
+            const headers = parseTableRow(lines[0]);
+            const rows = lines.slice(2).map(parseTableRow);
+            return (
+              <div key={key} className="overflow-x-auto my-6 rounded-2xl border border-white/10 bg-[#090f1d]">
+                <table className="w-full text-right border-collapse min-w-[540px]">
+                  <thead className="bg-teal-500/15 border-b border-teal-400/25">
+                    <tr>
+                      {headers.map((header, hIdx) => (
+                        <th key={hIdx} className="px-4 py-3 text-sm font-bold text-teal-200 whitespace-nowrap">
+                          {renderInline(header)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row, rIdx) => (
+                      <tr key={rIdx} className={rIdx % 2 === 1 ? 'bg-white/[0.03]' : ''}>
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx} className="px-4 py-3 text-sm text-gray-200 border-t border-white/5 leading-7 align-top">
+                            {renderInline(cell)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          }
+
+          const quoteLines = trimmed.split('\n').map((line) => line.trim());
+          if (quoteLines.every((line) => line.startsWith('>'))) {
+            const bodyLines = quoteLines.map((line) => line.replace(/^>\s?/, ''));
+            return (
+              <div
+                key={key}
+                className="bg-teal-500/10 border-r-4 border-teal-400 rounded-xl p-4 md:p-5 my-5 text-gray-100 leading-8"
+              >
+                {bodyLines.map((line, bIdx) => (
+                  <p key={bIdx} className={bIdx > 0 ? 'mt-2' : ''}>
+                    {renderInline(line)}
+                  </p>
+                ))}
+              </div>
+            );
+          }
+
+          if (trimmed.includes('\n- ') || trimmed.startsWith('- ') || /^\d+[.)]\s/.test(trimmed)) {
+            const lines = trimmed.split('\n').filter((line) => line.trim());
+            const isOrdered = /^\d+[.)]\s/.test(lines[0]);
+            return (
+              <ul key={key} className="space-y-3 my-4 list-none pr-0">
+                {lines.map((line, lIdx) => {
+                  const cleanLine = line.replace(/^[-*]\s+|\d+[.)]\s+/, '');
+                  return (
+                    <li key={lIdx} className="flex items-start gap-3 text-gray-300 text-base leading-8">
+                      {isOrdered ? (
+                        <span className="min-w-[1.6rem] h-6 px-1.5 rounded-full bg-teal-500/20 text-teal-200 text-xs font-bold flex items-center justify-center mt-1 flex-shrink-0">
+                          {(lIdx + 1).toLocaleString('fa-IR')}
+                        </span>
+                      ) : (
+                        <span className="w-2 h-2 rounded-full bg-teal-400 mt-3 flex-shrink-0" />
+                      )}
+                      <span>{renderInline(cleanLine)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            );
+          }
+
+          return (
+            <p key={key} className="text-gray-300 text-base md:text-lg leading-8 my-3">
+              {renderInline(trimmed)}
+            </p>
+          );
+        });
       })}
     </div>
   );
