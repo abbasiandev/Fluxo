@@ -208,8 +208,8 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 .catalog-card:focus-within { outline: 3px solid var(--site-accent-text); outline-offset: 4px; }
 .catalog-card-link:focus-visible { outline: none; }
 .catalog-card-top { display: flex; gap: 12px; align-items: center; margin-bottom: 24px; }
-.catalog-logo { width: 62px; height: 62px; padding: 12px; border-radius: 15px; background: #fff; flex-shrink: 0; }
-.catalog-logo img { width: 100%; height: 100%; object-fit: contain; }
+.catalog-logo { width: 62px; height: 62px; padding: 8px; border-radius: 15px; background: #fff; flex-shrink: 0; display: grid; place-items: center; overflow: hidden; }
+.catalog-logo img { width: 100%; height: 100%; object-fit: contain; border-radius: 10px; }
 .catalog-category { color: var(--site-muted); font-size: 12px; }
 .catalog-discount { margin-inline-start: auto; font-size: 11px; color: var(--site-accent-text); border: 1px solid var(--site-line); padding: 4px 8px; border-radius: 99px; }
 .catalog-english { display: block; color: var(--site-accent-text); text-align: start; font-size: 12px; margin-bottom: 8px; }
@@ -850,7 +850,7 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 }
 .quick-search-results li a:hover { border-color: var(--site-accent-text); }
 .quick-search-item-main { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.quick-search-item-main img { background: #fff; border-radius: 9px; padding: 4px; object-fit: contain; flex-shrink: 0; }
+.quick-search-item-main img { background: #fff; border-radius: 9px; padding: 3px; object-fit: contain; flex-shrink: 0; }
 .quick-search-item-main strong { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
 .quick-search-item-main span { display: block; font-size: 11px; color: var(--site-muted); }
 .quick-search-price { font-size: 12px; font-weight: 700; color: var(--site-accent-text); white-space: nowrap; }
@@ -1523,7 +1523,7 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 .bundle-card:hover { border-color: var(--site-accent-text); transform: translateY(-2px); }
 .bundle-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
 .bundle-logos { display: flex; align-items: center; gap: 8px; }
-.bundle-logos img { background: #fff; border-radius: 10px; padding: 5px; object-fit: contain; }
+.bundle-logos img { background: #fff; border-radius: 10px; padding: 4px; object-fit: contain; }
 .bundle-plus { font-weight: 800; color: var(--site-accent-text); font-size: 18px; }
 .bundle-savings-pill {
   font-size: 11px;
