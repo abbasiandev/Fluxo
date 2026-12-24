@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
@@ -98,6 +98,29 @@ export default function NeedFinder({ products }: { products: Product[] }) {
   const [budget, setBudget] = useState<BudgetFilter>('all');
   const [compareOpen, setCompareOpen] = useState(false);
 
+  useEffect(() => {
+    const w = window as Window & {
+      __FLUXO_HYDRATED__?: boolean;
+      __FLUXO_PENDING_NEED__?: string;
+      __FLUXO_PENDING_BUDGET__?: BudgetFilter;
+    };
+    w.__FLUXO_HYDRATED__ = true;
+    if (w.__FLUXO_PENDING_NEED__) {
+      const pendingNeed = w.__FLUXO_PENDING_NEED__;
+      delete w.__FLUXO_PENDING_NEED__;
+      if (NEED_OPTIONS.some((item) => item.id === pendingNeed)) {
+        setSelectedNeedId(pendingNeed);
+      }
+    }
+    if (w.__FLUXO_PENDING_BUDGET__) {
+      const pendingBudget = w.__FLUXO_PENDING_BUDGET__;
+      delete w.__FLUXO_PENDING_BUDGET__;
+      if (BUDGET_OPTIONS.some((item) => item.id === pendingBudget)) {
+        setBudget(pendingBudget);
+      }
+    }
+  }, []);
+
   const selectedNeed = useMemo(
     () => NEED_OPTIONS.find((item) => item.id === selectedNeedId) ?? NEED_OPTIONS[0],
     [selectedNeedId],
@@ -159,9 +182,10 @@ export default function NeedFinder({ products }: { products: Product[] }) {
             <button
               key={option.id}
               type="button"
+              data-need-id={option.id}
               className={`need-goal-btn ${active ? 'is-active' : ''}`}
               aria-pressed={active}
-              onClick={() => startTransition(() => setSelectedNeedId(option.id))}
+              onClick={() => setSelectedNeedId(option.id)}
             >
               <strong>{option.label}</strong>
               <span>{option.subtitle}</span>
@@ -176,9 +200,10 @@ export default function NeedFinder({ products }: { products: Product[] }) {
           <button
             key={option.id}
             type="button"
+            data-budget-id={option.id}
             className={`need-budget-pill ${budget === option.id ? 'is-active' : ''}`}
             aria-pressed={budget === option.id}
-            onClick={() => startTransition(() => setBudget(option.id))}
+            onClick={() => setBudget(option.id)}
           >
             {option.label}
           </button>

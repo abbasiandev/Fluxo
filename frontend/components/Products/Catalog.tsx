@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { isAiProduct, Product } from '@/data/products';
 import { createInquiry } from '@/lib/api';
@@ -28,29 +28,34 @@ export default function Catalog({ products, initialLimit }: { products: Product[
   const [requestDoneCode, setRequestDoneCode] = useState<string | null>(null);
   const [requestError, setRequestError] = useState('');
 
+  const deferredScope = useDeferredValue(scope);
+  const deferredCategory = useDeferredValue(category);
+  const deferredQuery = useDeferredValue(query);
+  const deferredSortBy = useDeferredValue(sortBy);
+
   const scopedProducts = useMemo(
-    () => products.filter((product) => (scope === 'ai' ? isAiProduct(product) : !isAiProduct(product))),
-    [products, scope],
+    () => products.filter((product) => (deferredScope === 'ai' ? isAiProduct(product) : !isAiProduct(product))),
+    [products, deferredScope],
   );
   const visibleCategories = Object.entries(categoryLabels).filter(([value]) =>
     scopedProducts.some((product) => product.category === value),
   );
   const matches = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase();
+    const normalizedQuery = deferredQuery.trim().toLocaleLowerCase();
     const filtered = scopedProducts.filter(
       (product) =>
-        (category === 'all' ||
-          (category === 'popular' ? Boolean(product.popular) : product.category === category)) &&
+        (deferredCategory === 'all' ||
+          (deferredCategory === 'popular' ? Boolean(product.popular) : product.category === deferredCategory)) &&
         `${product.name} ${product.nameEn} ${product.description}`.toLocaleLowerCase().includes(normalizedQuery),
     );
-    if (sortBy === 'price-asc') {
+    if (deferredSortBy === 'price-asc') {
       return [...filtered].sort((a, b) => a.price - b.price);
     }
-    if (sortBy === 'price-desc') {
+    if (deferredSortBy === 'price-desc') {
       return [...filtered].sort((a, b) => b.price - a.price);
     }
     return filtered;
-  }, [scopedProducts, category, query, sortBy]);
+  }, [scopedProducts, deferredCategory, deferredQuery, deferredSortBy]);
 
   const comparedProducts = useMemo(
     () =>
@@ -70,10 +75,8 @@ export default function Catalog({ products, initialLimit }: { products: Product[
   }, [compareOpen]);
 
   const changeScope = (nextScope: 'ai' | 'other') => {
-    startTransition(() => {
-      setScope(nextScope);
-      setCategory('all');
-    });
+    setScope(nextScope);
+    setCategory('all');
   };
 
   const toggleCompare = (product: Product) => {
@@ -147,7 +150,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
             <select
               aria-label="مرتب‌سازی بر اساس"
               value={sortBy}
-              onChange={(event) => startTransition(() => setSortBy(event.target.value as SortOption))}
+              onChange={(event) => setSortBy(event.target.value as SortOption)}
             >
               <option value="recommended">پیشنهادی</option>
               <option value="price-asc">ارزان‌ترین</option>
@@ -169,7 +172,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
           ...(scope === 'ai' ? [['popular', 'پرفروش‌ها']] : []),
           ...visibleCategories,
         ].map(([value, label]) => (
-          <button type="button" key={value} aria-pressed={category === value} onClick={() => startTransition(() => setCategory(value))}>
+          <button type="button" key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>
             {label}
           </button>
         ))}
@@ -195,7 +198,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
           <button
             type="button"
             className="site-button"
-            onClick={() => startTransition(() => setExpanded(true))}
+            onClick={() => setExpanded(true)}
           >
             مشاهده همه {matches.length.toLocaleString('fa-IR')} ابزار ({(matches.length - initialLimit).toLocaleString('fa-IR')} مورد دیگر)
           </button>

@@ -1836,3 +1836,88 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
     background: var(--site-bg);
   }
 }
+
+/* === Instant t=0 GPU Orbital Hero Animation (Zero JS Wait) === */
+.flash-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+.flash-hero.webgl-ready .flash-fallback {
+  opacity: 0.18;
+}
+.hero-orbit-core {
+  position: absolute;
+  width: clamp(210px, 34vw, 390px);
+  height: clamp(210px, 34vw, 390px);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(244, 213, 72, 0.24) 0%, rgba(118, 87, 255, 0.14) 42%, transparent 70%);
+  transform: scale(1);
+  animation: fluxoCorePulse 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.hero-orbit-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 213, 72, 0.34);
+  box-shadow: 0 0 28px rgba(244, 213, 72, 0.08);
+  will-change: transform;
+}
+.hero-orbit-ring-a {
+  width: clamp(280px, 50vw, 620px);
+  height: clamp(140px, 24vw, 290px);
+  transform: rotate(-16deg);
+  animation: fluxoOrbitA 18s linear infinite;
+}
+.hero-orbit-ring-b {
+  width: clamp(320px, 58vw, 720px);
+  height: clamp(170px, 29vw, 350px);
+  border-color: rgba(86, 224, 194, 0.26);
+  transform: rotate(22deg);
+  animation: fluxoOrbitB 24s linear infinite;
+}
+@keyframes fluxoCorePulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.72; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+@keyframes fluxoOrbitA {
+  0% { transform: rotate(-16deg) scale(1); }
+  50% { transform: rotate(164deg) scale(1.04); }
+  100% { transform: rotate(344deg) scale(1); }
+}
+@keyframes fluxoOrbitB {
+  0% { transform: rotate(22deg) scale(1.03); }
+  50% { transform: rotate(-158deg) scale(0.96); }
+  100% { transform: rotate(-338deg) scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-orbit-core,
+  .hero-orbit-ring-a,
+  .hero-orbit-ring-b {
+    animation: none;
+  }
+}
+
+/* === Instant Mobile Tab Tapping (No 300ms Double-Tap Delay) === */
+.need-goal-btn,
+.need-budget-pill,
+.catalog-scope button,
+.catalog-filters button,
+.site-button,
+.hero-quick-chip {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.need-goal-btn:active,
+.need-budget-pill:active,
+.catalog-scope button:active,
+.catalog-filters button:active {
+  transform: scale(0.97);
+}

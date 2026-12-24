@@ -45,24 +45,23 @@ export default function App({ Component, pageProps }: AppProps) {
       if (cancelled) return;
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     };
-    const schedule = () => {
-      const w = window as Window & {
-        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      };
-      if (typeof w.requestIdleCallback === "function") {
-        w.requestIdleCallback(register, { timeout: 2500 });
-      } else {
-        window.setTimeout(register, 1500);
-      }
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
     };
-    if (document.readyState === "complete") {
-      schedule();
+    let idleId: number | undefined;
+    let timerId: number | undefined;
+    if (typeof w.requestIdleCallback === "function") {
+      idleId = w.requestIdleCallback(register, { timeout: 2000 });
     } else {
-      window.addEventListener("load", schedule, { once: true });
+      timerId = window.setTimeout(register, 1200);
     }
     return () => {
       cancelled = true;
-      window.removeEventListener("load", schedule);
+      if (idleId !== undefined && typeof w.cancelIdleCallback === "function") {
+        w.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) window.clearTimeout(timerId);
     };
   }, []);
 
