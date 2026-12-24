@@ -31,6 +31,32 @@ async function run(){
         if(req.method()!=='GET'||u.origin!==base||u.pathname.startsWith('/api/'))return route.fulfill({status:204});
         return route.continue();
       });
+      if (process.env.SEAL) {
+        const page=await ctx.newPage();
+        let requests=0;
+        let release;
+        const held=new Promise(resolve=>{release=resolve});
+        await page.route('https://trustseal.enamad.ir/logo.aspx**',async r=>{
+          requests++;
+          await held;
+          await r.abort().catch(()=>{});
+        });
+        try {
+          await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+          await page.waitForSelector('#fluxo-live-price-gate',{state:'detached'});
+          await page.waitForTimeout(600);
+          console.log({mobile,requests,state:await page.evaluate(()=>document.readyState)});
+          assert.equal(await page.evaluate(()=>document.readyState),'complete');
+          assert.equal(requests,0);
+          await page.locator('.footer-enamad').scrollIntoViewIfNeeded();
+          await page.locator('.footer-enamad img').waitFor({state:'attached',timeout:2500});
+          await page.waitForTimeout(150);
+          assert.equal(requests,1);
+          assert.equal(await page.evaluate(()=>document.readyState),'complete');
+          assert.match(await page.locator('.footer-enamad a').getAttribute('href'),/^https:\/\/trustseal\.enamad\.ir\//);
+        } finally {release(); await ctx.close()}
+        continue;
+      }
       if (process.env.FLOWS) {
         await flows(ctx,base,mobile);
         await ctx.close();

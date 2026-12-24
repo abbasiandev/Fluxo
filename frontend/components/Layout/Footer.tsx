@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   BUSINESS_PROFILE,
@@ -5,6 +6,42 @@ import {
   FOOTER_POPULAR_ITEMS,
   ROUTES,
 } from '@/lib/constants';
+
+// Keep the official markup intact, but never let the third-party image delay window.load.
+function TrustSeal() {
+  const slot = useRef<HTMLDivElement>(null);
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const element = slot.current;
+    if (!element) return;
+    let observer: IntersectionObserver | undefined;
+    const watch = () => {
+      if (!('IntersectionObserver' in window)) {
+        setShow(true);
+        return;
+      }
+      observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer?.disconnect();
+        setShow(true);
+      }, { rootMargin: '400px' });
+      observer.observe(element);
+    };
+    if (document.readyState === 'complete') watch();
+    else window.addEventListener('load', watch, { once: true });
+    return () => {
+      window.removeEventListener('load', watch);
+      observer?.disconnect();
+    };
+  }, []);
+
+  return (
+    <div ref={slot} className="footer-enamad">
+      {show && <div dangerouslySetInnerHTML={{ __html: ENAMAD_OFFICIAL_HTML }} />}
+    </div>
+  );
+}
 
 export function Footer() {
   return (
@@ -55,12 +92,11 @@ export function Footer() {
 
         <div className="footer-support-column">
           <h2 className="footer-heading">نماد اعتماد الکترونیکی</h2>
-          <div
-            className="footer-enamad"
-            dangerouslySetInnerHTML={{ __html: ENAMAD_OFFICIAL_HTML }}
-          />
+          <TrustSeal />
           <p className="footer-trust-caption">
-            شناسه اینماد: <strong dir="ltr">{BUSINESS_PROFILE.enamadId}</strong>
+            <a href={BUSINESS_PROFILE.enamadVerifyUrl} referrerPolicy="origin" target="_blank" rel="noopener">
+              شناسه اینماد: <strong dir="ltr">{BUSINESS_PROFILE.enamadId}</strong>
+            </a>
           </p>
         </div>
       </div>
