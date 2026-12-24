@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { isAiProduct, Product } from '@/data/products';
 import { createInquiry } from '@/lib/api';
@@ -70,8 +70,10 @@ export default function Catalog({ products, initialLimit }: { products: Product[
   }, [compareOpen]);
 
   const changeScope = (nextScope: 'ai' | 'other') => {
-    setScope(nextScope);
-    setCategory('all');
+    startTransition(() => {
+      setScope(nextScope);
+      setCategory('all');
+    });
   };
 
   const toggleCompare = (product: Product) => {
@@ -145,7 +147,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
             <select
               aria-label="مرتب‌سازی بر اساس"
               value={sortBy}
-              onChange={(event) => setSortBy(event.target.value as SortOption)}
+              onChange={(event) => startTransition(() => setSortBy(event.target.value as SortOption))}
             >
               <option value="recommended">پیشنهادی</option>
               <option value="price-asc">ارزان‌ترین</option>
@@ -167,7 +169,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
           ...(scope === 'ai' ? [['popular', 'پرفروش‌ها']] : []),
           ...visibleCategories,
         ].map(([value, label]) => (
-          <button type="button" key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>
+          <button type="button" key={value} aria-pressed={category === value} onClick={() => startTransition(() => setCategory(value))}>
             {label}
           </button>
         ))}
@@ -193,7 +195,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
           <button
             type="button"
             className="site-button"
-            onClick={() => setExpanded(true)}
+            onClick={() => startTransition(() => setExpanded(true))}
           >
             مشاهده همه {matches.length.toLocaleString('fa-IR')} ابزار ({(matches.length - initialLimit).toLocaleString('fa-IR')} مورد دیگر)
           </button>

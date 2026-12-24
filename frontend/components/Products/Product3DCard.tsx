@@ -1,3 +1,4 @@
+import React from 'react';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
@@ -86,4 +87,4 @@ export function Product3DCard({
   );
 }
 
-export default Product3DCard;
+export default React.memo(Product3DCard);

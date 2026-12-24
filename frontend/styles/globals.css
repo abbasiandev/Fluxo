@@ -1,5 +1,5 @@
-@font-face { font-family: 'Vazirmatn'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('../public/fonts/vazirmatn-arabic.woff2') format('woff2'); }
-@font-face { font-family: 'Lalezar'; font-style: normal; font-weight: 400; font-display: swap; src: url('../public/fonts/lalezar-arabic.woff2') format('woff2'); }
+@font-face { font-family: 'Vazirmatn'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/vazirmatn-arabic.woff2') format('woff2'); }
+@font-face { font-family: 'Lalezar'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/lalezar-arabic.woff2') format('woff2'); }
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

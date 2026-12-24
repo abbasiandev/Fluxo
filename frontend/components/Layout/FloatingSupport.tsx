@@ -33,10 +33,10 @@ export function FloatingSupport() {
           <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" className="floating-support-link is-primary">
             گفت‌وگو در تلگرام <span aria-hidden="true">↗</span>
           </a>
-          <Link href="/account#track" className="floating-support-link" onClick={() => setOpen(false)}>
+          <Link href="/account#track" prefetch={false} className="floating-support-link" onClick={() => setOpen(false)}>
             پیگیری سفارش با کد <span aria-hidden="true">←</span>
           </Link>
-          <Link href="/contact" className="floating-support-link" onClick={() => setOpen(false)}>
+          <Link href="/contact" prefetch={false} className="floating-support-link" onClick={() => setOpen(false)}>
             مشاوره بدون فیلترشکن <span aria-hidden="true">←</span>
           </Link>
         </div>

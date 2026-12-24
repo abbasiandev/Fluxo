@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import type { AppProps } from "next/app";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { asset } from "@/lib/assets";
 import { AuthProvider } from "@/context/AuthContext";
 import { FloatingSupport } from "@/components/Layout/FloatingSupport";
+import { RouteProgressBar } from "@/components/Layout/RouteProgressBar";
 import { BUSINESS_PROFILE, SITE_URL } from "@/lib/constants";
 import "@/styles/globals.css";
 import "@/styles/rive-redesign.css";
@@ -35,6 +37,34 @@ export default function App({ Component, pageProps }: AppProps) {
   const normalizedPath = rawPath === "/" ? "/" : `${rawPath.replace(/\/+$/, "")}/`;
   const canonicalUrl = `${SITE_URL}${normalizedPath}`;
   const showFloatingSupport = router.pathname !== "/admin";
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    let cancelled = false;
+    const register = () => {
+      if (cancelled) return;
+      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    };
+    const schedule = () => {
+      const w = window as Window & {
+        requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      };
+      if (typeof w.requestIdleCallback === "function") {
+        w.requestIdleCallback(register, { timeout: 2500 });
+      } else {
+        window.setTimeout(register, 1500);
+      }
+    };
+    if (document.readyState === "complete") {
+      schedule();
+    } else {
+      window.addEventListener("load", schedule, { once: true });
+    }
+    return () => {
+      cancelled = true;
+      window.removeEventListener("load", schedule);
+    };
+  }, []);
 
   return (
     <>
@@ -90,6 +120,7 @@ export default function App({ Component, pageProps }: AppProps) {
         />
       </Head>
 
+      <RouteProgressBar />
       <a className="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
       <AuthProvider>
         <div className="route-content-layer">

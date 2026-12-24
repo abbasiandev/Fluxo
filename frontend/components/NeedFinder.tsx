@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
@@ -161,7 +161,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
               type="button"
               className={`need-goal-btn ${active ? 'is-active' : ''}`}
               aria-pressed={active}
-              onClick={() => setSelectedNeedId(option.id)}
+              onClick={() => startTransition(() => setSelectedNeedId(option.id))}
             >
               <strong>{option.label}</strong>
               <span>{option.subtitle}</span>
@@ -178,7 +178,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
             type="button"
             className={`need-budget-pill ${budget === option.id ? 'is-active' : ''}`}
             aria-pressed={budget === option.id}
-            onClick={() => setBudget(option.id)}
+            onClick={() => startTransition(() => setBudget(option.id))}
           >
             {option.label}
           </button>
@@ -215,7 +215,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
                       {product.price.toLocaleString('fa-IR')} <span>تومان</span>
                     </strong>
                   </div>
-                  <Link href={`/products/${product.slug}`} className="site-button need-pick-cta">
+                  <Link href={`/products/${product.slug}`} prefetch={false} className="site-button need-pick-cta">
                     مشاهده و انتخاب <span aria-hidden="true">←</span>
                   </Link>
                 </div>
@@ -327,6 +327,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
                       <td key={product.id}>
                         <Link
                           href={`/products/${product.slug}`}
+                          prefetch={false}
                           className="site-button compare-select-link"
                           onClick={() => setCompareOpen(false)}
                         >

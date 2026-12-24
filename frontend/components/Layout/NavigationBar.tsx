@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
-import { products, Product } from '@/data/products';
+import type { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import { loadLiveCatalog } from '@/lib/live-prices';
 
@@ -19,12 +19,23 @@ export function NavigationBar() {
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [catalog, setCatalog] = useState<Product[]>(products);
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
   const [liveLoaded, setLiveLoaded] = useState(false);
   const [light, setLight] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const toggleRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const prefetchRoute = useCallback(
+    (href: string) => {
+      if (!href.startsWith('/')) return;
+      const cleanPath = href.split('#')[0].split('?')[0];
+      if (!cleanPath || cleanPath === router.pathname) return;
+      router.prefetch(cleanPath).catch(() => undefined);
+    },
+    [router],
+  );
 
   useEffect(() => {
     setLight(document.documentElement.dataset.theme === 'light');
@@ -34,7 +45,16 @@ export function NavigationBar() {
     if (!searchOpen) return;
     if (!liveLoaded) {
       setLiveLoaded(true);
-      loadLiveCatalog(products).then(setCatalog).catch(() => undefined);
+      setCatalogLoading(true);
+      import('@/data/products')
+        .then((mod) => {
+          setCatalog(mod.products);
+          setCatalogLoading(false);
+          loadLiveCatalog(mod.products).then(setCatalog).catch(() => undefined);
+        })
+        .catch(() => {
+          setCatalogLoading(false);
+        });
     }
     const timer = window.setTimeout(() => searchInputRef.current?.focus(), 40);
     return () => window.clearTimeout(timer);
@@ -127,23 +147,36 @@ export function NavigationBar() {
   const isLinkActive = (link: (typeof links)[number]) =>
     router.pathname === '/' ? activeSection === link.section : isRouteActive(link.href);
 
+  const accountHref = user ? '/account' : '/login-phone';
+
   return (
     <>
       <header className="site-header">
         <nav className="site-nav" aria-label="ناوبری اصلی">
-          <Link href="/" className="site-wordmark" aria-label="فلوکسو، صفحه اصلی">
+          <Link
+            href="/"
+            prefetch={false}
+            className="site-wordmark"
+            aria-label="فلوکسو، صفحه اصلی"
+            onPointerEnter={() => prefetchRoute('/')}
+            onTouchStart={() => prefetchRoute('/')}
+          >
             <span className="wordmark-symbol" aria-hidden="true">F<span>.</span></span>
             <span>فلوکسو</span>
           </Link>
           <div className="site-nav-links">
             {links.map((link) => {
               const active = isLinkActive(link);
+              const href = linkHref(link);
               return (
                 <Link
                   key={link.href}
-                  href={linkHref(link)}
+                  href={href}
+                  prefetch={false}
                   className={active ? 'is-active' : undefined}
                   aria-current={active ? 'location' : undefined}
+                  onPointerEnter={() => prefetchRoute(href)}
+                  onTouchStart={() => prefetchRoute(href)}
                 >
                   {link.label}
                 </Link>
@@ -166,15 +199,24 @@ export function NavigationBar() {
             <Link
               className="site-icon-button nav-account-icon"
               href={user ? '/account' : '/account#track'}
+              prefetch={false}
               aria-label={user ? 'حساب کاربری' : 'پیگیری سفارش و حساب کاربری'}
               title={user ? 'حساب کاربری' : 'پیگیری سفارش'}
+              onPointerEnter={() => prefetchRoute('/account')}
+              onTouchStart={() => prefetchRoute('/account')}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" />
                 <path d="M5 20c1.5-3.5 4.2-5 7-5s5.5 1.5 7 5" />
               </svg>
             </Link>
-            <Link className="nav-account" href={user ? '/account' : '/login-phone'}>
+            <Link
+              className="nav-account"
+              href={accountHref}
+              prefetch={false}
+              onPointerEnter={() => prefetchRoute(accountHref)}
+              onTouchStart={() => prefetchRoute(accountHref)}
+            >
               {user ? 'حساب کاربری' : 'ورود / پیگیری'}
             </Link>
             <button
@@ -205,10 +247,12 @@ export function NavigationBar() {
           <div id="site-mobile-menu" className="site-mobile-menu" hidden={!open}>
             {links.map((link) => {
               const active = isLinkActive(link);
+              const href = linkHref(link);
               return (
                 <Link
                   key={link.href}
-                  href={linkHref(link)}
+                  href={href}
+                  prefetch={false}
                   className={active ? 'is-active' : undefined}
                   aria-current={active ? 'location' : undefined}
                   onClick={() => setOpen(false)}
@@ -217,8 +261,8 @@ export function NavigationBar() {
                 </Link>
               );
             })}
-            <Link href="/account#track" onClick={() => setOpen(false)}>پیگیری سفارش با کد</Link>
-            <Link href={user ? '/account' : '/login-phone'} onClick={() => setOpen(false)}>
+            <Link href="/account#track" prefetch={false} onClick={() => setOpen(false)}>پیگیری سفارش با کد</Link>
+            <Link href={accountHref} prefetch={false} onClick={() => setOpen(false)}>
               {user ? 'حساب کاربری' : 'ورود / عضویت با شماره موبایل'}
             </Link>
           </div>
@@ -255,11 +299,15 @@ export function NavigationBar() {
               <span className="quick-search-label">
                 {searchQuery.trim() ? 'نتایج جست‌وجو' : 'محبوب‌ترین اکانت‌ها'}
               </span>
-              {searchResults.length > 0 ? (
+              {catalogLoading ? (
+                <div className="quick-search-empty">
+                  <p>در حال آماده‌سازی فهرست اکانت‌ها...</p>
+                </div>
+              ) : searchResults.length > 0 ? (
                 <ul>
                   {searchResults.map((item) => (
                     <li key={item.id}>
-                      <Link href={`/products/${item.slug}`} onClick={() => setSearchOpen(false)}>
+                      <Link href={`/products/${item.slug}`} prefetch={false} onClick={() => setSearchOpen(false)}>
                         <div className="quick-search-item-main">
                           <img src={asset(item.brandLogoPath)} width="36" height="36" alt="" loading="lazy" />
                           <div>
@@ -277,15 +325,15 @@ export function NavigationBar() {
               ) : (
                 <div className="quick-search-empty">
                   <p>اکانتی با «{searchQuery}» پیدا نشد.</p>
-                  <Link href="/contact?intent=request" className="text-link" onClick={() => setSearchOpen(false)}>
+                  <Link href="/contact?intent=request" prefetch={false} className="text-link" onClick={() => setSearchOpen(false)}>
                     درخواست تهیه این ابزار <span aria-hidden="true">←</span>
                   </Link>
                 </div>
               )}
             </div>
             <div className="quick-search-foot">
-              <Link href="/products" onClick={() => setSearchOpen(false)}>مشاهده کل کاتالوگ ←</Link>
-              <Link href="/contact?intent=request" onClick={() => setSearchOpen(false)}>درخواست ابزار ناموجود ←</Link>
+              <Link href="/products" prefetch={false} onClick={() => setSearchOpen(false)}>مشاهده کل کاتالوگ ←</Link>
+              <Link href="/contact?intent=request" prefetch={false} onClick={() => setSearchOpen(false)}>درخواست ابزار ناموجود ←</Link>
             </div>
           </div>
         </div>

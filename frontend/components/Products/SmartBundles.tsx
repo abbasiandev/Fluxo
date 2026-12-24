@@ -43,7 +43,7 @@ export function SmartBundles({ products }: { products: Product[] }) {
             <ul className="bundle-items-list">
               {bundle.items.map((item) => (
                 <li key={item.id}>
-                  <Link href={`/products/${item.slug}`} dir="ltr">{item.nameEn}</Link>
+                  <Link href={`/products/${item.slug}`} prefetch={false} dir="ltr">{item.nameEn}</Link>
                   <span>{item.price.toLocaleString('fa-IR')} تومان</span>
                 </li>
               ))}

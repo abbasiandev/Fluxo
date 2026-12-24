@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { NavigationBar, Footer } from '@/components/Layout';
 import Catalog from '@/components/Products/Catalog';
 import SmartBundles from '@/components/Products/SmartBundles';
@@ -10,7 +10,33 @@ export default function ProductsPage() {
   const [liveProducts, setLiveProducts] = useState(products);
 
   useEffect(() => {
-    loadLiveCatalog(products).then(setLiveProducts).catch(() => undefined);
+    let cancelled = false;
+    const run = () => {
+      if (cancelled) return;
+      loadLiveCatalog(products)
+        .then((updated) => {
+          if (!cancelled) startTransition(() => setLiveProducts(updated));
+        })
+        .catch(() => undefined);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | undefined;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    if (typeof w.requestIdleCallback === 'function') {
+      idleId = w.requestIdleCallback(run, { timeout: 1200 });
+    } else {
+      timerId = setTimeout(run, 600);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
+        w.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) clearTimeout(timerId);
+    };
   }, []);
 
   return (

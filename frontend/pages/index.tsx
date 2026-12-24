@@ -1,7 +1,7 @@
 import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import { NavigationBar, Footer } from '@/components/Layout';
 import WebGLHero from '@/components/WebGLHero';
 import NeedFinder from '@/components/NeedFinder';
@@ -75,7 +75,33 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
   const [liveProducts, setLiveProducts] = useState(products);
 
   useEffect(() => {
-    loadLiveCatalog(products).then(setLiveProducts).catch(() => undefined);
+    let cancelled = false;
+    const run = () => {
+      if (cancelled) return;
+      loadLiveCatalog(products)
+        .then((updated) => {
+          if (!cancelled) startTransition(() => setLiveProducts(updated));
+        })
+        .catch(() => undefined);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let idleId: number | undefined;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    if (typeof w.requestIdleCallback === 'function') {
+      idleId = w.requestIdleCallback(run, { timeout: 1200 });
+    } else {
+      timerId = setTimeout(run, 600);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
+        w.cancelIdleCallback(idleId);
+      }
+      if (timerId !== undefined) clearTimeout(timerId);
+    };
   }, []);
 
   const featuredProducts = useMemo(
@@ -152,7 +178,7 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
           </div>
 
           <div className="faq-policy-link">
-            <Link href="/policy" className="text-link">
+            <Link href="/policy" prefetch={false} className="text-link">
               مشاهده شرایط ضمانت، بازگشت وجه و حریم خصوصی <span aria-hidden="true">←</span>
             </Link>
           </div>
@@ -170,7 +196,7 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
             ))}
           </div>
           <div className="guides-more-link">
-            <Link href="/blog" className="site-button">
+            <Link href="/blog" prefetch={false} className="site-button">
               مشاهده همه راهنماها و مقایسه‌ها <span aria-hidden="true">←</span>
             </Link>
           </div>

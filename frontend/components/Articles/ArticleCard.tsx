@@ -1,6 +1,5 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { Article } from '@/data/articles';
 import { asset } from '@/lib/assets';
 
@@ -22,22 +21,17 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
 
   return (
     <>
-      <Link href={`/blog/${article.slug}`} className="article-card-link">
+      <Link href={`/blog/${article.slug}`} prefetch={false} className="article-card-link">
         <div className="article-card">
           {/* Article Image */}
           <div className="article-image-container">
-            {imageSource.startsWith('data:') ? (
-              <img src={imageSource} alt={article.title} className="article-image" loading="lazy" decoding="async" />
-            ) : (
-              <Image
-                src={imageSource}
-                alt={article.title}
-                fill
-                loading="lazy"
-                className="article-image"
-                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              />
-            )}
+            <img
+              src={imageSource}
+              alt={article.title}
+              className="article-image"
+              loading="lazy"
+              decoding="async"
+            />
             
             {/* Category Badge */}
             <span className="category-badge">

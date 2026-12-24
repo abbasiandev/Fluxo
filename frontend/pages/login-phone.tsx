@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import Logo from '../components/Logo';
 import { ApiError, sendOtp } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
@@ -222,12 +221,7 @@ export default function LoginPhone() {
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl" />
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="relative w-full max-w-md z-10"
-        >
+        <div className="relative w-full max-w-md z-10 transition-opacity duration-300">
           <div className="bg-white/5 backdrop-blur-2xl rounded-3xl p-8 md:p-10 border border-white/10 shadow-2xl">
             {/* Logo */}
             <div className="flex justify-center mb-8">
@@ -265,23 +259,19 @@ export default function LoginPhone() {
                   </div>
 
                   {error && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
+                    <div
                        id="phone-error"
                        role="alert"
                        className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center"
                     >
                       {error}
-                    </motion.div>
+                    </div>
                   )}
 
-                  <motion.button
+                  <button
                     type="submit"
-                     disabled={loading || !normalizeIranianPhone(phoneNumber)}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="w-full py-4 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={loading || !normalizeIranianPhone(phoneNumber)}
+                    className="w-full py-4 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-blue-500/50 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                   >
                     {loading ? (
                       <span className="flex items-center justify-center gap-2">
@@ -291,7 +281,7 @@ export default function LoginPhone() {
                     ) : (
                       'دریافت کد تأیید پیامکی'
                     )}
-                  </motion.button>
+                  </button>
                 </form>
 
                 <p className="text-center text-xs text-gray-400 mt-6 leading-relaxed">
@@ -341,23 +331,19 @@ export default function LoginPhone() {
                   </div>
 
                   {error && (
-                    <motion.div
-                      initial={{ opacity: 0, y: -10 }}
-                      animate={{ opacity: 1, y: 0 }}
+                    <div
                        id="otp-error"
                        role="alert"
                        className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center"
                     >
                       {error}
-                    </motion.div>
+                    </div>
                   )}
 
-                  <motion.button
+                  <button
                     type="submit"
                     disabled={loading || otp.some(d => !d)}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="w-full py-4 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-blue-500/50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed mb-4"
+                    className="w-full py-4 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-blue-500/50 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 mb-4"
                   >
                          {busyAction === 'verify' ? (
                       <span className="flex items-center justify-center gap-2">
@@ -367,7 +353,7 @@ export default function LoginPhone() {
                     ) : (
                       'تأیید و ورود به حساب کاربری'
                     )}
-                  </motion.button>
+                  </button>
 
                   <div className="text-center">
                     {countdown > 0 ? (
@@ -396,7 +382,7 @@ export default function LoginPhone() {
               بازگشت به صفحه اصلی
             </Link>
           </div>
-        </motion.div>
+        </div>
       </div>
     </>
   );

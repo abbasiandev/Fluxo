@@ -80,3 +80,12 @@ export const FOOTER_POPULAR_SLUGS = [
   "leonardo-ai-pro",
   "spotify-premium",
 ] as const;
+
+export const FOOTER_POPULAR_ITEMS = [
+  { slug: "chatgpt-plus", nameEn: "ChatGPT Plus" },
+  { slug: "claude-pro", nameEn: "Claude Pro (Anthropic)" },
+  { slug: "gemini-advanced", nameEn: "Google Gemini Advanced" },
+  { slug: "cursor-pro", nameEn: "Cursor Pro AI IDE" },
+  { slug: "leonardo-ai-pro", nameEn: "Leonardo AI Pro" },
+  { slug: "spotify-premium", nameEn: "Spotify Premium" },
+] as const;

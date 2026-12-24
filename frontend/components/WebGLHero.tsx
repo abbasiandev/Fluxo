@@ -324,7 +324,7 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
             <span className="hero-quick-label">دسترسی سریع به پرفروش‌ها:</span>
             <div className="hero-quick-list">
               {featuredProducts.map((item) => (
-                <Link key={item.id} href={`/products/${item.slug}`} className="hero-quick-chip">
+                <Link key={item.id} href={`/products/${item.slug}`} prefetch={false} className="hero-quick-chip">
                   <img src={asset(item.brandLogoPath)} width="22" height="22" alt="" />
                   <strong dir="ltr">{item.nameEn}</strong>
                   <span>{item.price.toLocaleString('fa-IR')} تومان</span>

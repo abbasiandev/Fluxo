@@ -2,21 +2,16 @@ import Link from 'next/link';
 import {
   BUSINESS_PROFILE,
   ENAMAD_OFFICIAL_HTML,
-  FOOTER_POPULAR_SLUGS,
+  FOOTER_POPULAR_ITEMS,
   ROUTES,
 } from '@/lib/constants';
-import { products } from '@/data/products';
-
-const popularFooterItems = FOOTER_POPULAR_SLUGS.map((slug) =>
-  products.find((item) => item.slug === slug),
-).filter((item): item is (typeof products)[number] => Boolean(item));
 
 export function Footer() {
   return (
     <footer id="support" className="site-footer">
       <div className="site-container footer-grid footer-grid-4">
         <div className="footer-about">
-          <Link href="/" className="site-wordmark">
+          <Link href="/" prefetch={false} className="site-wordmark">
             <span className="wordmark-symbol" aria-hidden="true">F<span>.</span></span>
             <span>{BUSINESS_PROFILE.brandNameFa}</span>
           </Link>
@@ -38,9 +33,9 @@ export function Footer() {
         <div>
           <h2 className="footer-heading">اکانت‌های پرفروش</h2>
           <ul className="footer-list">
-            {popularFooterItems.map((item) => (
-              <li key={item.id}>
-                <Link href={`/products/${item.slug}`}>{item.nameEn}</Link>
+            {FOOTER_POPULAR_ITEMS.map((item) => (
+              <li key={item.slug}>
+                <Link href={`/products/${item.slug}`} prefetch={false}>{item.nameEn}</Link>
               </li>
             ))}
           </ul>
@@ -49,12 +44,12 @@ export function Footer() {
         <div>
           <h2 className="footer-heading">راهنما و قوانین</h2>
           <ul className="footer-list">
-            <li><Link href={ROUTES.products}>کاتالوگ اکانت‌ها</Link></li>
-            <li><Link href={ROUTES.trackOrder}>پیگیری سفارش</Link></li>
-            <li><Link href={ROUTES.about}>درباره ما</Link></li>
-            <li><Link href={ROUTES.contact}>تماس با ما</Link></li>
-            <li><Link href={ROUTES.terms}>قوانین و مقررات</Link></li>
-            <li><Link href={ROUTES.privacy}>حریم خصوصی</Link></li>
+            <li><Link href={ROUTES.products} prefetch={false}>کاتالوگ اکانت‌ها</Link></li>
+            <li><Link href={ROUTES.trackOrder} prefetch={false}>پیگیری سفارش</Link></li>
+            <li><Link href={ROUTES.about} prefetch={false}>درباره ما</Link></li>
+            <li><Link href={ROUTES.contact} prefetch={false}>تماس با ما</Link></li>
+            <li><Link href={ROUTES.terms} prefetch={false}>قوانین و مقررات</Link></li>
+            <li><Link href={ROUTES.privacy} prefetch={false}>حریم خصوصی</Link></li>
           </ul>
         </div>
 
