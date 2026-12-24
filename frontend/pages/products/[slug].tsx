@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { Amount, usePrices } from '@/components/LivePrices';
+import React, { useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { GetStaticProps, GetStaticPaths } from 'next';
@@ -18,11 +19,7 @@ import {
 } from '@/lib/constants';
 import { getPlanVariants } from '@/lib/plan-variants';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
-import {
-  applyCatalogPriceOverrides,
-  getCachedLivePrices,
-  loadLiveCatalog,
-} from '@/lib/live-prices';
+import { applyCatalogPriceOverrides } from '@/lib/live-prices';
 
 const PurchaseModal = dynamic(
   () => import('@/components/Purchase/PurchaseModal').then((mod) => mod.PurchaseModal),
@@ -42,37 +39,12 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
   const router = useRouter();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState<'1m' | '3m' | '6m'>('1m');
-  const [liveProduct, setLiveProduct] = useState<Product>(() => {
-    const cached = getCachedLivePrices();
-    return cached ? applyCatalogPriceOverrides([product], cached)[0] : product;
-  });
-  const [liveAlternatives, setLiveAlternatives] = useState<Product[]>(() => {
-    const cached = getCachedLivePrices();
-    return cached ? applyCatalogPriceOverrides(alternatives, cached) : alternatives;
-  });
-
-  useEffect(() => {
-    setSelectedVariantId('1m');
-    const cached = getCachedLivePrices();
-    setLiveProduct(cached ? applyCatalogPriceOverrides([product], cached)[0] : product);
-    setLiveAlternatives(cached ? applyCatalogPriceOverrides(alternatives, cached) : alternatives);
-  }, [product, alternatives]);
-
-  useEffect(() => {
-    let cancelled = false;
-    loadLiveCatalog([product, ...alternatives])
-      .then(([updated, ...updatedAlternatives]) => {
-        if (cancelled) return;
-        if (updated) setLiveProduct(updated);
-        if (updatedAlternatives.length) setLiveAlternatives(updatedAlternatives);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [product, alternatives]);
-
-  const displayedProduct = liveProduct;
+  const { prices, retry } = usePrices();
+  const [displayedProduct, ...liveAlternatives] = useMemo(
+    () => applyCatalogPriceOverrides([product, ...alternatives], prices || {}),
+    [product, alternatives, prices],
+  );
+  const ready = Boolean(prices?.[product.slug]);
   const planVariants = useMemo(() => getPlanVariants(displayedProduct), [displayedProduct]);
   const activeVariant = useMemo(
     () => planVariants.find((variant) => variant.id === selectedVariantId) ?? planVariants[0] ?? null,
@@ -223,7 +195,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
                         className="brand-icon"
                       />
                     </div>
-                    {displayedProduct.hasDiscount && (
+                    {ready && displayedProduct.hasDiscount && (
                       <div className="discount-badge-large">
                         <span>{discountPercentage}%</span>
                         <span>تخفیف</span>
@@ -259,11 +231,11 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
                                   {variant.badge && <span className="plan-variant-badge">{variant.badge}</span>}
                                 </div>
                                 <span className="plan-variant-price">
-                                  {variant.monthlyPrice.toLocaleString('fa-IR')} تومان / ماه
+                                  <Amount value={variant.monthlyPrice} slug={product.slug} /> تومان / ماه
                                 </span>
                                 {variant.savings > 0 && (
                                   <small className="plan-variant-saving">
-                                    صرفه‌جویی {variant.savings.toLocaleString('fa-IR')} تومان
+                                    صرفه‌جویی <Amount value={variant.savings} slug={product.slug} /> تومان
                                   </small>
                                 )}
                               </button>
@@ -275,19 +247,19 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
 
                     {/* Pricing */}
                     <div className="pricing-section">
-                      {displayedProduct.hasDiscount && displayedProduct.originalPrice && !activeVariant?.discountPercent && (
+                      {ready && displayedProduct.hasDiscount && displayedProduct.originalPrice && !activeVariant?.discountPercent && (
                         <span className="original-price">
                           {displayedProduct.originalPrice.toLocaleString('fa-IR')} تومان
                         </span>
                       )}
-                      {activeVariant && activeVariant.savings > 0 && (
+                      {ready && activeVariant && activeVariant.savings > 0 && (
                         <span className="original-price">
                           {(displayedProduct.price * activeVariant.months).toLocaleString('fa-IR')} تومان
                         </span>
                       )}
                       <div className="current-price">
                         <span className="price-amount">
-                          {effectivePrice.toLocaleString('fa-IR')}
+                          <Amount value={effectivePrice} slug={product.slug} />
                         </span>
                         <span className="price-currency">تومان</span>
                         <span className="price-period">/ {effectiveDuration}</span>
@@ -301,10 +273,10 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
                     <div className="product-cta-row">
                       <button
                         type="button"
-                        onClick={() => setIsPurchaseModalOpen(true)}
+                        disabled={!prices} onClick={ready ? () => setIsPurchaseModalOpen(true) : retry}
                         className="purchase-button"
                       >
-                        انتخاب و ثبت سفارش <span aria-hidden="true">↙</span>
+                        {ready ? "انتخاب و ثبت سفارش" : prices ? "تلاش دوباره برای دریافت قیمت" : "دریافت قیمت…"} <span aria-hidden="true">↙</span>
                       </button>
                       <a
                         href={quickConsultUrl}
@@ -491,7 +463,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
                   </div>
                   <h3>{item.name}</h3>
                   <div className="similar-price">
-                    <strong>{item.price.toLocaleString('fa-IR')} تومان</strong>
+                    <strong><Amount value={item.price} slug={item.slug} /> تومان</strong>
                     <span>مقایسه و مشاهده ←</span>
                   </div>
                 </Link>
@@ -507,14 +479,14 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
       <div className="product-sticky-cta" dir="rtl">
         <div className="product-sticky-info">
           <span dir="ltr">{displayedProduct.nameEn}{activeVariant && activeVariant.months > 1 ? ` · ${activeVariant.months}m` : ''}</span>
-          <strong>{effectivePrice.toLocaleString('fa-IR')} تومان</strong>
+          <strong><Amount value={effectivePrice} slug={product.slug} /> تومان</strong>
         </div>
         <button
           type="button"
           className="site-button product-sticky-btn"
-          onClick={() => setIsPurchaseModalOpen(true)}
+          disabled={!prices} onClick={ready ? () => setIsPurchaseModalOpen(true) : retry}
         >
-          انتخاب و ثبت سفارش
+          {ready ? "انتخاب و ثبت سفارش" : prices ? "تلاش دوباره برای دریافت قیمت" : "دریافت قیمت…"}
         </button>
       </div>
 

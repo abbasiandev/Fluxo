@@ -1,8 +1,8 @@
 import type { GetStaticProps } from 'next';
 import Head from 'next/head';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
-import { startTransition, useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { usePrices } from '@/components/LivePrices';
 import { NavigationBar, Footer } from '@/components/Layout';
 import WebGLHero from '@/components/WebGLHero';
 import NeedFinder from '@/components/NeedFinder';
@@ -11,11 +11,7 @@ import SmartBundles from '@/components/Products/SmartBundles';
 import { ArticleCard, type ArticlePreview } from '@/components/Articles/ArticleCard';
 import { products } from '@/data/products';
 import { SITE_URL, SUPPORT_HOURS_LABEL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
-import {
-  applyCatalogPriceOverrides,
-  getCachedLivePrices,
-  loadLiveCatalog,
-} from '@/lib/live-prices';
+import { applyCatalogPriceOverrides } from '@/lib/live-prices';
 
 const HOME_FAQS = [
   {
@@ -84,44 +80,8 @@ export const getStaticProps: GetStaticProps<{ featuredArticles: ArticlePreview[]
 };
 
 export default function HomePage({ featuredArticles }: { featuredArticles: ArticlePreview[] }) {
-  const router = useRouter();
-  const [liveProducts, setLiveProducts] = useState(() => {
-    const cached = getCachedLivePrices();
-    return cached ? applyCatalogPriceOverrides(products, cached) : products;
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    loadLiveCatalog(products)
-      .then((updated) => {
-        if (!cancelled) startTransition(() => setLiveProducts(updated));
-      })
-      .catch(() => undefined);
-
-    const warmProductChunk = () => {
-      if (cancelled) return;
-      router.prefetch('/products/chatgpt-plus').catch(() => undefined);
-    };
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    let idleId: number | undefined;
-    let timerId: ReturnType<typeof setTimeout> | undefined;
-    if (typeof w.requestIdleCallback === 'function') {
-      idleId = w.requestIdleCallback(warmProductChunk, { timeout: 2500 });
-    } else {
-      timerId = setTimeout(warmProductChunk, 1500);
-    }
-
-    return () => {
-      cancelled = true;
-      if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
-        w.cancelIdleCallback(idleId);
-      }
-      if (timerId !== undefined) clearTimeout(timerId);
-    };
-  }, [router]);
+  const { prices, retry } = usePrices();
+  const liveProducts = useMemo(() => prices ? applyCatalogPriceOverrides(products, prices) : products, [prices]);
 
   const featuredProducts = useMemo(
     () =>
@@ -149,6 +109,7 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
         />
       </Head>
       <NavigationBar />
+      {prices && !Object.keys(prices).length && <button className="retry-prices" onClick={retry}>تلاش دوباره برای دریافت قیمت‌ها</button>}
       <main id="main-content" tabIndex={-1}>
         <WebGLHero featuredProducts={featuredProducts} />
 

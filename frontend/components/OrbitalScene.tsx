@@ -89,7 +89,7 @@ export default function OrbitalScene({ onStateChange }: { onStateChange: (state:
 
       try {
         renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.setSize(mountRef.current.clientWidth, mountRef.current.clientHeight, false);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -150,7 +150,7 @@ export default function OrbitalScene({ onStateChange }: { onStateChange: (state:
         particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
         particleGeometry.setAttribute('aScale', new THREE.BufferAttribute(particleScales, 1));
         const particleMaterial = new THREE.ShaderMaterial({
-          uniforms: { uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) } },
+          uniforms: { uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.5) } },
           vertexShader: particleVertexShader,
           fragmentShader: particleFragmentShader,
           transparent: true,
@@ -162,7 +162,11 @@ export default function OrbitalScene({ onStateChange }: { onStateChange: (state:
 
         let visible = true;
         let tabVisible = !document.hidden;
-        const updateActivity = () => onStateChange({ active: visible && tabVisible, supported: true, ready: true });
+        const updateActivity = () => {
+          window.cancelAnimationFrame(animationFrame);
+          if (visible && tabVisible) animationFrame = window.requestAnimationFrame(render);
+          onStateChange({ active: visible && tabVisible, supported: true, ready: true });
+        };
         const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; updateActivity(); }, { rootMargin: '120px' });
         observer.observe(mountRef.current);
         const onVisibilityChange = () => { tabVisible = !document.hidden; updateActivity(); };
@@ -174,21 +178,21 @@ export default function OrbitalScene({ onStateChange }: { onStateChange: (state:
           const { clientWidth, clientHeight } = mountRef.current;
           activeCamera.aspect = clientWidth / Math.max(1, clientHeight);
           activeCamera.updateProjectionMatrix();
-          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
           renderer.setSize(clientWidth, clientHeight, false);
-          particleMaterial.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 2);
+          particleMaterial.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.5);
         };
         document.addEventListener('visibilitychange', onVisibilityChange);
         window.addEventListener('pointermove', onPointerMove, { passive: true });
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('resize', onResize);
         onScroll();
-        updateActivity();
-
-        const render = () => {
+        let lastFrame = 0;
+        const render = (now: number) => {
           if (cancelled) return;
           animationFrame = window.requestAnimationFrame(render);
-          if (!visible || !tabVisible) return;
+          if (!visible || !tabVisible || now - lastFrame < 32) return;
+          lastFrame = now;
           const elapsed = (performance.now() - startedAt) / 1000;
           const motionScale = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0.12 : 1;
           pointer.lerp(targetPointer, 0.045);
@@ -209,7 +213,7 @@ export default function OrbitalScene({ onStateChange }: { onStateChange: (state:
           particles.rotation.y = elapsed * 0.018 * motionScale + scroll.current * 0.4;
           renderer?.render(scene!, camera!);
         };
-        render();
+        updateActivity();
 
         disposeScene = () => {
           observer.disconnect();

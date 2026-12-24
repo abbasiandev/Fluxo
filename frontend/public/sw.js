@@ -1,88 +1,43 @@
-const STATIC_CACHE = 'fluxo-static-v5';
-const PAGE_CACHE = 'fluxo-pages-v5';
-const ALLOWED_CACHES = new Set([STATIC_CACHE, PAGE_CACHE]);
+// Only fingerprinted Next assets and public, query-free HTML are reusable.
+const STATIC = 'fluxo-static-v6';
+const PAGES = 'fluxo-pages-v6';
+const PUBLIC = /^\/(?:products(?:\/[\w-]+)?|blog(?:\/[\w-]+)?|about|contact|terms|policy)?\/?$/;
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  for (const key of await caches.keys()) {
+    if (/^fluxo-(pages|static)-v/.test(key) && key !== STATIC && key !== PAGES) await caches.delete(key);
+  }
+  await self.clients.claim();
+})()));
 
-const BYPASS_PREFIXES = [
-  '/api/',
-  '/admin',
-  '/webhook',
-  '/health',
-  '/payment-result',
-  '/sw.js',
-];
-
-const IMMUTABLE_PREFIXES = [
-  '/_next/static/',
-  '/_next/data/',
-  '/fonts/',
-  '/brands/',
-  '/images/',
-  '/selection-guides/',
-  '/favicon.svg',
-];
-
-self.addEventListener('install', () => {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => !ALLOWED_CACHES.has(key))
-          .map((key) => caches.delete(key)),
-      ),
-    ).then(() => self.clients.claim()),
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
-
+self.addEventListener('fetch', event => {
+  const request = event.request;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (request.method !== 'GET' || url.origin !== self.location.origin || url.search || request.headers.has('Authorization')) return;
+  const asset = url.pathname.startsWith('/_next/static/');
+  if (!asset && !(request.mode === 'navigate' && PUBLIC.test(url.pathname))) return;
 
-  if (BYPASS_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
-    return;
-  }
-
-  if (IMMUTABLE_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
-    event.respondWith(
-      caches.open(STATIC_CACHE).then(async (cache) => {
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        const response = await fetch(request);
-        if (response && response.ok) {
-          cache.put(request, response.clone()).catch(() => undefined);
-        }
-        return response;
-      }),
-    );
-    return;
-  }
-
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      (async () => {
-        const cache = await caches.open(PAGE_CACHE);
-        const cached = await cache.match(request, { ignoreSearch: true });
-        const networkPromise = fetch(request)
-          .then((response) => {
-            if (response && response.ok && response.type === 'basic') {
-              cache.put(request, response.clone()).catch(() => undefined);
-            }
-            return response;
-          })
-          .catch(() => cached);
-
-        if (cached) {
-          event.waitUntil(networkPromise.catch(() => undefined));
-          return cached;
-        }
-        return networkPromise;
-      })(),
-    );
-  }
+  const cached = caches.match(request, {cacheName: asset ? STATIC : PAGES}).catch(() => undefined);
+  const fresh = cached.then(async hit => {
+    if (asset && hit) return { response: hit };
+    const response = await fetch(request);
+    const policy = response.headers.get('Cache-Control') || '';
+    const type = response.headers.get('Content-Type') || '';
+    if (response.status === 200 && !response.redirected && response.type === 'basic'
+        && /public/i.test(policy) && !/private|no-store|no-cache/i.test(policy)
+        && (asset ? !type.includes('text/html') : type.includes('text/html'))) {
+      const copy = response.clone();
+      const stored = caches.open(asset ? STATIC : PAGES).then(cache => cache.put(request, copy));
+      return { response, stored };
+    }
+    return { response };
+  });
+  event.waitUntil(fresh.then(result => result.stored).catch(() => undefined));
+  event.respondWith(cached.then(hit => {
+    if (!asset && hit) {
+      const age = Date.now() - Date.parse(hit.headers.get('Date') || '');
+      if (age >= 0 && age < 120000) return hit;
+    }
+    return fresh.then(result => result.response);
+  }));
 });

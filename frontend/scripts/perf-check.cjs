@@ -1,0 +1,130 @@
+// Run with Playwright installed. No external traffic or writes to application APIs.
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
+const root = path.resolve(process.argv[2] || 'out');
+const files = fs.readdirSync(root,{recursive:true});
+const urls = files.filter(f=>f.endsWith('.html')).map(f=>'/'+f.replace(/index\.html$/,''));
+const prices = Object.fromEntries(urls.filter(u=>u.startsWith('/products/')).map(u=>[u.split('/')[2],1234567]));
+const server = http.createServer((req,res)=>{
+  const file=path.resolve(root,'.'+decodeURIComponent(req.url.split('?')[0].replace(/\/$/,'/index.html')));
+  if(!file.startsWith(root+'/') || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
+  res.setHeader('Cache-Control', 'public, max-age=60');
+  res.setHeader('Content-Type',({html:'text/html; charset=utf-8',js:'application/javascript',css:'text/css',svg:'image/svg+xml',json:'application/json',woff2:'font/woff2',webp:'image/webp'})[file.split('.').pop()]||'application/octet-stream');
+  res.end(fs.readFileSync(file));
+});
+async function run(){
+  const base='http://127.0.0.1:'+server.address().port;
+  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',args:['--disable-background-networking']});
+  try {
+    for(const mobile of [true,false]){
+      const ctx=await browser.newContext({serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,viewport:mobile?{width:390,height:844}:{width:1440,height:900}});
+      const counts=new Map();
+      await ctx.route('**/*',async route=>{
+        const req=route.request(),u=new URL(req.url());
+        if(u.pathname.endsWith('/catalog-prices')){
+          const page=req.frame().page();
+          counts.set(page,(counts.get(page)||0)+1);
+          await new Promise(r=>setTimeout(r,Number(process.env.DELAY||80)));
+          return route.fulfill({status:Number(process.env.STATUS||200),json:{prices},headers:{'Access-Control-Allow-Origin':base,'Access-Control-Allow-Credentials':'true'}}).catch(()=>{});
+        }
+        if(req.method()!=='GET'||u.origin!==base||u.pathname.startsWith('/api/'))return route.fulfill({status:204});
+        return route.continue();
+      });
+      if (process.env.FLOWS) {
+        await flows(ctx,base,mobile);
+        await ctx.close();
+        continue;
+      }
+      const queue=process.env.SAMPLE?Array.from({length:5},()=>['/','/products/','/products/leonardo-ai-pro/','/blog/','/account/','/contact/']).flat():[...urls];
+      let failures=0;
+      await Promise.all(Array.from({length:process.env.SAMPLE?1:4},async()=>{
+        const page=await ctx.newPage();
+        let errors=[];
+        page.on('pageerror',e=>errors.push(e.message.slice(0,130)));
+        page.on('response',r=>{if(r.status()>=400&&!r.url().includes('/api/'))errors.push(r.url().slice(-90))});
+        await page.addInitScript(()=>{sessionStorage.clear();new PerformanceObserver(l=>{window.lcp=l.getEntries().at(-1).startTime}).observe({type:'largest-contentful-paint',buffered:true})});
+        while(queue.length){
+          const url=queue.shift(); errors=[];counts.set(page,0);
+          try{
+            const r=await page.goto(base+url,{timeout:15000});
+            if(!r.ok())errors.push(r.status());
+            const target={'/login/':'/login-phone/','/profile/':'/account/','/dashboard/':'/account/','/tickets/':'/account/#tickets'}[url];
+            if(target)await page.waitForURL(base+target,{timeout:3000});
+            if (!process.env.BASELINE) await page.waitForFunction(()=>window.__FLUXO_HYDRATED__,null,{timeout:5000});
+            await page.waitForTimeout(process.env.SAMPLE?310:160);
+            const stats=await page.evaluate(()=>({text:document.body.innerText.trim().length,gate:!!document.querySelector('#fluxo-live-price-gate'),width:document.documentElement.scrollWidth-innerWidth,lcp:window.lcp,dom:document.getElementsByTagName('*').length,ready:performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd}));
+            if(!stats.text||stats.width>2||(!process.env.BASELINE&&stats.gate))errors.push('layout');
+            if(!process.env.BASELINE && counts.get(page)!==Number(url==='/'||url.startsWith('/products/')))errors.push('prices '+counts.get(page));
+            if(errors.length)failures++;
+            console.log(JSON.stringify({mobile,url,...stats,errors}));
+          }catch(e){failures++;console.log(JSON.stringify({mobile,url,errors:[e.message.slice(0,150)]}))}
+        }
+      }));
+      console.error({mobile,files:urls.length,failures});
+      if(failures)process.exitCode=1;
+      await ctx.close();
+    }
+  }finally{await browser.close()}
+}
+server.listen(0,'127.0.0.1',()=>run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close()));
+
+async function flows(ctx,base,mobile){
+  const page=await ctx.newPage();
+  page.setDefaultTimeout(8500);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  let mode='slow', requests=0;
+  await page.route('**/catalog-prices',async route=>{
+    requests++;
+    if(mode==='offline')return route.abort();
+    if(mode==='slow')await new Promise(r=>setTimeout(r,5000));
+    return route.fulfill({status:mode==='fail'?500:200,json:{prices},headers:{'Access-Control-Allow-Origin':base,'Access-Control-Allow-Credentials':'true'}});
+  });
+  await page.goto(base+'/products/');
+  await page.waitForFunction(()=>window.__FLUXO_HYDRATED__);
+  const cards=page.locator('.catalog-card');
+  assert.equal(await cards.count(),12);
+  await page.locator('.catalog-section .guides-more-link button').click();
+  assert.ok(await cards.count()>12);
+  await page.locator('#catalog-search').fill('cursor');
+  await page.waitForFunction(()=>document.querySelectorAll('.catalog-card').length<12);
+  await page.locator('.compare-toggle-btn').first().click();
+  await page.locator('.catalog-card-link').first().click();
+  await page.waitForSelector('.purchase-button:disabled');
+  await page.waitForSelector('.purchase-button:enabled');
+  assert.equal(requests,1);
+  await page.goBack();
+  await page.waitForFunction(()=>document.querySelectorAll('.catalog-card').length>12);
+  await page.addInitScript(()=>sessionStorage.clear());
+  for (mode of ['fail','offline']){
+    await page.goto(base+'/products/chatgpt-plus/');
+    await page.getByText('تلاش دوباره برای دریافت قیمت',{exact:false}).first().waitFor({state:'attached'});
+    const retry=page.locator('.purchase-button');
+    const prev=mode;
+    mode='ok';
+    await retry.click();
+    await page.waitForFunction(()=>document.querySelector('.purchase-button').innerText.includes('ثبت سفارش'));
+    console.log({mobile,recovered:prev});
+  }
+  await page.goto(base+'/blog/chatgpt-vs-claude-comparison/');
+  const n=requests;
+  await page.waitForFunction(()=>window.__FLUXO_HYDRATED__);
+  assert.equal(n,requests);
+  await page.locator('.blog-product-card').first().click();
+  await page.waitForSelector('.purchase-button:enabled');
+  assert.equal(requests,n+1);
+  await page.route('**/api/v1/users/me',r=>r.fulfill({json:{id:1,first_name:'Demo'},headers:{'Access-Control-Allow-Origin':base,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'*'}}));
+  let dashboard=0;
+  await page.route('**/api/v1/users/me/dashboard',r=>r.fulfill({status:++dashboard===1?500:200,json:{orders:[],tickets:[],inquiries:[]},headers:{'Access-Control-Allow-Origin':base,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'*'}}));
+  await page.evaluate(()=>localStorage.setItem('fluxo_token','mock'));
+  await page.goto(base+'/account/');
+  await page.locator('[role=alert] button').click();
+  await page.waitForFunction(()=>!document.querySelector('[role=alert] button'));
+  await page.getByText('خروج',{exact:true}).first().click();
+  await page.waitForSelector('.account-guest-grid');
+  assert.equal(await page.locator('.account-user-bar').count(),0);
+  assert.equal(dashboard,2);
+  assert.deepEqual(errors,[]);
+  console.log({mobile,flows:'passed'});
+}

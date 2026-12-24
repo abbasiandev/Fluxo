@@ -1,3 +1,4 @@
+import { Amount } from '@/components/LivePrices';
 import React, { useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -32,6 +33,8 @@ export function Product3DCard({
   const router = useRouter();
   const deliveryMeta = getProductDeliveryMeta(product);
   const prefetchProduct = useCallback(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (connection?.saveData || /2g|3g/.test(connection?.effectiveType || '')) return;
     router.prefetch(`/products/${product.slug}`).catch(() => undefined);
   }, [router, product.slug]);
 
@@ -56,7 +59,7 @@ export function Product3DCard({
       </div>
       <div className="catalog-card-price">
         <small>دسترسی {product.duration}</small>
-        <strong>{product.price.toLocaleString('fa-IR')} <span>تومان</span></strong>
+        <strong><Amount value={product.price} slug={product.slug} /> <span>تومان</span></strong>
       </div>
       <div className="catalog-card-bottom">
         <span>مشاهده مشخصات</span>
@@ -71,8 +74,8 @@ export function Product3DCard({
         className="catalog-card-link"
         href={`/products/${product.slug}`}
         prefetch={false}
-        onPointerEnter={prefetchProduct}
-        onTouchStart={prefetchProduct}
+        onPointerEnter={event => { if (event.pointerType === 'mouse') prefetchProduct(); }}
+        onFocus={prefetchProduct}
       >
         {content}
       </Link>

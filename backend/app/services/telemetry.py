@@ -31,7 +31,9 @@ _last_traces_trim_mono = 0.0
 _DYNAMIC_CODE_RE = re.compile(r"^(?:FLX|TKT)-[A-Z0-9]{4,}$", re.IGNORECASE)
 _DIGITS_RE = re.compile(r"^\d+$")
 
+_UX_FIELDS = ("inp_ms", "cls_milli", "route_ms")
 _WATERFALL_METRICS = (
+    *_UX_FIELDS,
     "redirect_ms",
     "sw_ms",
     "dns_ms",
@@ -105,6 +107,8 @@ def _aggregate_vitals(rows: list[dict[str, Any]]) -> dict[str, Any]:
         for m in _WATERFALL_METRICS:
             vals = [int(x[m]) for x in items if isinstance(x.get(m), (int, float)) and x[m] >= 0]
             out[m] = {
+                "samples": len(vals),
+                "p75": _percentile(vals, 0.75),
                 "avg": int(round(sum(vals) / len(vals))) if vals else None,
                 "p90": _percentile(vals, 0.90),
             }
@@ -129,7 +133,9 @@ def _aggregate_vitals(rows: list[dict[str, Any]]) -> dict[str, Any]:
         by_route.setdefault(rt, []).append(r)
 
     route_stats = [
-        {"route": rt, **summarize(items)}
+        {"route": rt, **summarize(items),
+         "mobile": summarize([x for x in items if x.get("is_mobile")]),
+         "desktop": summarize([x for x in items if not x.get("is_mobile")])}
         for rt, items in sorted(by_route.items(), key=lambda kv: len(kv[1]), reverse=True)[:15]
     ]
 
@@ -289,7 +295,10 @@ def _persist_pageview_bg(visit_date: str, visitor_hash: str) -> None:
 def _persist_trace_bg(record: dict[str, Any]) -> None:
     global _last_traces_trim_mono
     try:
-        res_json = json.dumps(record.get("slow_resources") or [], ensure_ascii=False)
+        # Keep existing trace rows readable without a database migration.
+        extra = {key: record[key] for key in _UX_FIELDS if record.get(key) is not None}
+        resources = record.get("slow_resources") or []
+        res_json = json.dumps({"resources": resources, **extra} if extra else resources, ensure_ascii=False)
         execute(
             """
             INSERT INTO telemetry_traces (
@@ -425,6 +434,7 @@ class TelemetryService:
             "ttfb_ms": payload.ttfb_ms,
             "fcp_ms": payload.fcp_ms,
             "lcp_ms": payload.lcp_ms,
+            **{key: getattr(payload, key) for key in _UX_FIELDS},
             "dom_interactive_ms": payload.dom_interactive_ms,
             "load_total_ms": payload.load_total_ms,
             "prices_api_ms": payload.prices_api_ms,
@@ -548,8 +558,12 @@ class TelemetryService:
                     slow_res = json.loads(v[23]) if v[23] else []
                 except Exception:
                     slow_res = []
+                extra = slow_res if isinstance(slow_res, dict) else {}
+                if extra:
+                    slow_res = extra.get("resources", [])
                 trace_rows.append(
                     {
+                        **{key: extra.get(key) for key in _UX_FIELDS},
                         "route": v[0],
                         "is_mobile": bool(v[1]),
                         "device": v[2],

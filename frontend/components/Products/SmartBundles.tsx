@@ -1,3 +1,4 @@
+import { Amount, usePrices } from '@/components/LivePrices';
 import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -11,6 +12,7 @@ const PurchaseModal = dynamic(
 );
 
 export function SmartBundles({ products }: { products: Product[] }) {
+  const { prices, retry } = usePrices();
   const bundles = useMemo(() => resolveBundles(products), [products]);
   const [selectedBundle, setSelectedBundle] = useState<ResolvedBundle | null>(null);
 
@@ -44,25 +46,25 @@ export function SmartBundles({ products }: { products: Product[] }) {
               {bundle.items.map((item) => (
                 <li key={item.id}>
                   <Link href={`/products/${item.slug}`} prefetch={false} dir="ltr">{item.nameEn}</Link>
-                  <span>{item.price.toLocaleString('fa-IR')} تومان</span>
+                  <span><Amount value={item.price} slug={item.slug} /> تومان</span>
                 </li>
               ))}
             </ul>
 
-            <div className="bundle-price-box">
+            {bundle.items.every(item => prices?.[item.slug]) ? <div className="bundle-price-box">
               <div>
                 <del>{bundle.originalTotal.toLocaleString('fa-IR')} تومان</del>
                 <strong>{bundle.bundlePrice.toLocaleString('fa-IR')} <span>تومان</span></strong>
               </div>
               <small>صرفه‌جویی {bundle.savings.toLocaleString('fa-IR')} تومان</small>
-            </div>
+            </div> : <div className="bundle-price-box">{prices ? "قیمت در دسترس نیست" : "دریافت قیمت…"}</div>}
 
             <button
               type="button"
               className="site-button bundle-cta"
-              onClick={() => setSelectedBundle(bundle)}
+              disabled={!prices} onClick={bundle.items.every(item => prices?.[item.slug]) ? () => setSelectedBundle(bundle) : retry}
             >
-              انتخاب این پک <span aria-hidden="true">↙</span>
+              {prices && !bundle.items.every(item => prices[item.slug]) ? "دریافت مجدد قیمت" : "انتخاب این پک"} <span aria-hidden="true">↙</span>
             </button>
           </article>
         ))}

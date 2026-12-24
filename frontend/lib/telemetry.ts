@@ -173,6 +173,15 @@ function collectSlowResources(): {
   }
 }
 
+let documentRoute = '/';
+export function reportInteraction({ name, value }: { name: string; value: number }) {
+  if (process.env.NODE_ENV !== 'production' || !['CLS', 'INP'].includes(name)) return;
+  const metric = name === 'CLS' ? { cls_milli: Math.round(value * 1000) } : { inp_ms: clampMs(value) };
+  sendBeacon({ kind: 'vitals', route: documentRoute, vitals: {
+    route: documentRoute, is_mobile: window.innerWidth <= 768, nav_type: 'interaction', ...metric,
+  } });
+}
+
 export function initTelemetry(router: NextRouter): () => void {
   if (typeof window === "undefined") return () => undefined;
   const win = window as FluxoTelemetryWindow;
@@ -180,11 +189,24 @@ export function initTelemetry(router: NextRouter): () => void {
   win.__FLUXO_TELEMETRY_INIT__ = true;
 
   const initialRoute = window.location.pathname || "/";
+  documentRoute = initialRoute;
   sendBeacon({ kind: "pageview", route: initialRoute });
+  let routeStart: number | undefined;
+  const startRoute = () => { routeStart = performance.now(); };
+  router.events.on("routeChangeStart", startRoute);
 
   const onRouteChange = (url: string) => {
     const clean = (url || "/").split("?")[0].split("#")[0];
     sendBeacon({ kind: "pageview", route: clean });
+    const started = routeStart;
+    routeStart = undefined;
+    if (started !== undefined) requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (document.hidden) return;
+      sendBeacon({ kind: "vitals", route: clean, vitals: {
+        route: clean, is_mobile: window.innerWidth <= 768, nav_type: "client",
+        route_ms: clampMs(performance.now() - started),
+      } });
+    }));
   };
   router.events.on("routeChangeComplete", onRouteChange);
 
@@ -360,6 +382,7 @@ export function initTelemetry(router: NextRouter): () => void {
   const vitalsTimer = window.setTimeout(flushVitals, 5500);
 
   return () => {
+    router.events.off("routeChangeStart", startRoute);
     router.events.off("routeChangeComplete", onRouteChange);
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onRejection);

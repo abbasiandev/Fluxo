@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import type { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
-import { loadLiveCatalog } from '@/lib/live-prices';
+import { fetchPrices } from '@/lib/live-prices';
 
 const links = [
   { href: '/', section: 'home', label: 'خانه' },
@@ -21,6 +21,7 @@ export function NavigationBar() {
   const [searchQuery, setSearchQuery] = useState('');
   const [catalog, setCatalog] = useState<Product[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
+  const [searchPrices, setSearchPrices] = useState<Record<string, number>>({});
   const [liveLoaded, setLiveLoaded] = useState(false);
   const [light, setLight] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
@@ -50,7 +51,7 @@ export function NavigationBar() {
         .then((mod) => {
           setCatalog(mod.products);
           setCatalogLoading(false);
-          loadLiveCatalog(mod.products).then(setCatalog).catch(() => undefined);
+          fetchPrices().then(setSearchPrices);
         })
         .catch(() => {
           setCatalogLoading(false);
@@ -316,7 +317,7 @@ export function NavigationBar() {
                           </div>
                         </div>
                         <span className="quick-search-price">
-                          {item.price.toLocaleString('fa-IR')} تومان
+                          {searchPrices[item.slug] ? searchPrices[item.slug].toLocaleString('fa-IR') + ' تومان' : 'مشاهده قیمت'}
                         </span>
                       </Link>
                     </li>

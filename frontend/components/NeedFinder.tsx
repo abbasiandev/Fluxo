@@ -1,3 +1,4 @@
+import { Amount } from '@/components/LivePrices';
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Product } from '@/data/products';
@@ -237,7 +238,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
                   <div className="need-pick-price">
                     <small>{product.duration}</small>
                     <strong>
-                      {product.price.toLocaleString('fa-IR')} <span>تومان</span>
+                      <Amount value={product.price} slug={product.slug} /> <span>تومان</span>
                     </strong>
                   </div>
                   <Link href={`/products/${product.slug}`} prefetch={false} className="site-button need-pick-cta">
@@ -312,7 +313,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
                     <th scope="row">قیمت روز</th>
                     {recommended.map(({ product }) => (
                       <td key={product.id} className="compare-price-cell">
-                        {product.price.toLocaleString('fa-IR')} تومان
+                        <Amount value={product.price} slug={product.slug} /> تومان
                       </td>
                     ))}
                   </tr>

@@ -1,3 +1,4 @@
+import { Amount } from '@/components/LivePrices';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { isAiProduct, Product } from '@/data/products';
@@ -9,6 +10,8 @@ import Product3DCard, { categoryLabels } from './Product3DCard';
 type SortOption = 'recommended' | 'price-asc' | 'price-desc';
 
 const MAX_COMPARE = 3;
+// Next replaces history.state during popstate. Its entry key survives navigation.
+const expandedEntries = new Set<string>();
 
 function getSpecValue(product: Product, label: string, fallback: string): string {
   return product.specifications.find((spec) => spec.label === label)?.value ?? fallback;
@@ -20,6 +23,14 @@ export default function Catalog({ products, initialLimit }: { products: Product[
   const [scope, setScope] = useState<'ai' | 'other'>('ai');
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
   const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (expandedEntries.has(window.history.state?.key)) setExpanded(true);
+  }, []);
+  const expandCatalog = () => {
+    const key = window.history.state?.key;
+    if (key) expandedEntries.add(key);
+    setExpanded(true);
+  };
   const [compareIds, setCompareIds] = useState<number[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [requestToolName, setRequestToolName] = useState('');
@@ -198,7 +209,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
           <button
             type="button"
             className="site-button"
-            onClick={() => setExpanded(true)}
+            onClick={expandCatalog}
           >
             مشاهده همه {matches.length.toLocaleString('fa-IR')} ابزار ({(matches.length - initialLimit).toLocaleString('fa-IR')} مورد دیگر)
           </button>
@@ -333,7 +344,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
                     <th scope="row">قیمت (تومان)</th>
                     {comparedProducts.map((product) => (
                       <td key={product.id} className="compare-price-cell">
-                        {product.price.toLocaleString('fa-IR')} تومان
+                        <Amount value={product.price} slug={product.slug} /> تومان
                       </td>
                     ))}
                   </tr>

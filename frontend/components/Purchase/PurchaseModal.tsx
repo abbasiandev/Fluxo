@@ -1,3 +1,4 @@
+import { invalidatePrices } from '@/lib/live-prices';
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -200,6 +201,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
       setTrackingCode(res.tracking_code);
       window.location.href = res.payment_url;
     } catch (err) {
+      if (err instanceof Error && 'status' in err && err.status === 409) {
+        invalidatePrices();
+      }
       setFormError(err instanceof Error ? err.message : 'اتصال به درگاه پرداخت ناموفق بود.');
       submitInFlightRef.current = false;
       setSubmitting(false);

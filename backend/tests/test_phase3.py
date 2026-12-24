@@ -54,6 +54,30 @@ class Phase3ServiceTests(unittest.TestCase):
                         activation_email=bad_email,
                     )
 
+    def test_catalog_payment_amounts(self):
+        from app.services.payment import catalog_amount
+        prices = {"cursor-pro": 1_000_000, "chatgpt-plus": 2_000_000}
+        self.assertEqual(catalog_amount("bundle-developer", None, prices), 2_910_000)
+        self.assertEqual(catalog_amount("cursor-pro", "۳ ماهه (ثبات نرخ دلار)", prices), 2_940_000)
+        self.assertEqual(catalog_amount("cursor-pro", "۶ ماهه (حرفه‌ای)", prices), 5_820_000)
+        for slug, label in [("unknown", None), ("bundle-video", None), ("cursor-pro", "bad")]:
+            with self.assertRaises(HTTPException):
+                catalog_amount(slug, label, prices)
+
+    def test_price_change_stops_before_order(self):
+        with (
+            patch.object(settings, "zarinpal_merchant_id", "test"),
+            patch("app.services.payment.ensure_live_catalog_prices", return_value=({"cursor-pro": 2_000_000},)),
+            patch("app.services.payment.InquiryService.create") as create,
+            self.assertRaises(HTTPException) as exc,
+        ):
+            ZarinpalService().request_payment(PaymentRequestIn(
+                product_slug="cursor-pro", product_name="Cursor", amount_toman=1_000_000,
+                customer_phone="09123456789", activation_email="buyer@example.com",
+            ))
+        self.assertEqual(exc.exception.status_code, 409)
+        create.assert_not_called()
+
     def test_zarinpal_disabled_raises_503(self) -> None:
         with patch.object(settings, "zarinpal_merchant_id", ""):
             with self.assertRaises(HTTPException) as ctx:
@@ -76,6 +100,7 @@ class Phase3ServiceTests(unittest.TestCase):
         with (
             patch.object(settings, "zarinpal_merchant_id", "00000000-0000-0000-0000-000000000000"),
             patch.object(settings, "zarinpal_sandbox", True),
+            patch("app.services.payment.ensure_live_catalog_prices", return_value=({"claude-pro": 6_000_000},)),
             patch("app.services.coupon.execute", return_value=ResultSet(rows=[coupon_row])),
             patch("app.services.inquiry.generate_tracking_code", return_value="FLX-PAY123"),
             patch("app.services.inquiry.execute", return_value=ResultSet(rows=[inquiry_row])),

@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.core.metrics import record_payment_event
 from app.db.client import execute
 from app.schemas.schemas import InquiryCreate, PaymentRequestIn, PaymentRequestOut
+from app.services.usd_auto_refresh import ensure_live_catalog_prices
 from app.services.coupon import CouponService
 from app.services.inquiry import InquiryService, normalize_phone
 
@@ -20,6 +21,38 @@ _ZARINPAL_HEADERS = {
     "Accept": "application/json",
     "Content-Type": "application/json",
 }
+
+
+_BUNDLES = {
+    "bundle-developer": ("cursor-pro", "chatgpt-plus"),
+    "bundle-creator": ("chatgpt-plus", "leonardo-ai-pro"),
+    "bundle-video": ("runway-gen3-pro", "capcut-pro"),
+}
+_EXTENDED_PLANS = {
+    "chatgpt-plus", "grok-ai", "gemini-advanced", "cursor-pro", "leonardo-ai-pro",
+    "suno-ai-pro", "canva-pro", "capcut-pro", "spotify-premium", "youtube-premium",
+}
+
+
+def catalog_amount(slug: str, label: str | None, prices: dict[str, float]) -> int:
+    """Mirror plan-variants.ts and bundles.ts, rounding half up to 1,000 toman."""
+    missing = HTTPException(status_code=409, detail="قیمت یا پلن معتبر نیست. صفحه را دوباره بارگذاری کنید.")
+    if slug in _BUNDLES:
+        items = _BUNDLES[slug]
+        if label or any(not prices.get(key) for key in items):
+            raise missing
+        base = sum(prices[key] for key in items)
+        percent = 97
+    else:
+        if not prices.get(slug):
+            raise missing
+        base = prices[slug]
+        if not label or (slug in _EXTENDED_PLANS and label == "۱ ماهه (استاندارد)"):
+            return int(base)
+        percent = {"۳ ماهه (ثبات نرخ دلار)": 294, "۶ ماهه (حرفه‌ای)": 582}.get(label, 0)
+        if not percent or slug not in _EXTENDED_PLANS:
+            raise missing
+    return ((int(base) * percent + 50_000) // 100_000) * 1000
 
 
 class ZarinpalService:
@@ -54,7 +87,13 @@ class ZarinpalService:
                 detail="شماره موبایل معتبر وارد کنید.",
             )
 
-        original_amount = float(payload.amount_toman)
+        prices, *_ = ensure_live_catalog_prices()
+        original_amount = catalog_amount(payload.product_slug or "", payload.plan_label, prices)
+        if original_amount != payload.amount_toman:
+            raise HTTPException(
+                status_code=409,
+                detail=f"قیمت به {original_amount:,} تومان تغییر کرده است. صفحه را دوباره بارگذاری و مبلغ را بررسی کنید.",
+            )
         discount_toman = 0.0
         applied_coupon: str | None = None
         final_amount = original_amount

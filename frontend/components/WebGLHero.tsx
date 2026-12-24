@@ -1,3 +1,4 @@
+import { Amount } from '@/components/LivePrices';
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
@@ -31,6 +32,7 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
     if (
       process.env.NEXT_PUBLIC_DISABLE_WEBGL === '1' ||
       window.innerWidth < 1024 ||
+      window.matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches ||
       connection?.saveData ||
       isSlowNet ||
       (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
@@ -120,7 +122,7 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
                 <Link key={item.id} href={`/products/${item.slug}`} prefetch={false} className="hero-quick-chip">
                   <img src={asset(item.brandLogoPath)} width="22" height="22" alt="" />
                   <strong dir="ltr">{item.nameEn}</strong>
-                  <span>{item.price.toLocaleString('fa-IR')} تومان</span>
+                  <span><Amount value={item.price} slug={item.slug} /> تومان</span>
                 </Link>
               ))}
             </div>

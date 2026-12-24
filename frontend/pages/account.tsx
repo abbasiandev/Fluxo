@@ -73,6 +73,8 @@ export default function AccountPage({ productNames }: { productNames: Record<num
   const [orders, setOrders] = useState<Order[]>([]);
   const [inquiries, setInquiries] = useState<InquiryRecord[]>([]);
   const [tickets, setTickets] = useState<TicketRecord[]>([]);
+  const [dashboardError, setDashboardError] = useState(false);
+  const [reload, setReload] = useState(0);
   const [dataLoading, setDataLoading] = useState(false);
 
   // Public / quick tracking form state
@@ -114,6 +116,7 @@ export default function AccountPage({ productNames }: { productNames: Record<num
       return;
     }
     let cancelled = false;
+    setDashboardError(false);
     setDataLoading(true);
     getAccountDashboard()
       .then((dash) => {
@@ -124,6 +127,7 @@ export default function AccountPage({ productNames }: { productNames: Record<num
       })
       .catch(() => {
         if (cancelled) return;
+        setDashboardError(true);
         setOrders([]);
         setInquiries([]);
         setTickets([]);
@@ -134,7 +138,7 @@ export default function AccountPage({ productNames }: { productNames: Record<num
     return () => {
       cancelled = true;
     };
-  }, [user?.id, user?.phone_number]);
+  }, [user?.id, user?.phone_number, reload]);
 
   const handleTrackSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -335,6 +339,7 @@ export default function AccountPage({ productNames }: { productNames: Record<num
               </div>
             </section>
 
+            {dashboardError && <p role="alert">اطلاعات حساب دریافت نشد. <button onClick={() => setReload(n => n + 1)}>تلاش دوباره</button></p>}
             <div className="account-tabs" role="tablist" aria-label="بخش‌های حساب کاربری">
               <button
                 type="button"

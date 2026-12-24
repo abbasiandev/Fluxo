@@ -9,11 +9,7 @@ import { BLOG_CATEGORIES, type PostSummary } from '../../data/blog-categories';
 import type { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import { SITE_URL, TOP_PRODUCT_SLUGS } from '@/lib/constants';
-import {
-  applyCatalogPriceOverrides,
-  getCachedLivePrices,
-  loadLiveCatalog,
-} from '@/lib/live-prices';
+import { fetchPrices } from '@/lib/live-prices';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
 
 function pickRelatedProducts(post: BlogPost, catalog: Product[]): Product[] {
@@ -144,25 +140,20 @@ function BlogPostContent({
   initialProducts: Product[];
   formatDate: (date: string) => string;
 }) {
-  const [relatedProducts, setRelatedProducts] = useState<Product[]>(() => {
-    const cached = getCachedLivePrices();
-    return cached ? applyCatalogPriceOverrides(initialProducts, cached) : initialProducts;
-  });
+  const relatedProducts = initialProducts;
+  const [prices, setPrices] = useState<Record<string, number>>({});
   const [copied, setCopied] = useState(false);
-
   useEffect(() => {
-    const cached = getCachedLivePrices();
-    setRelatedProducts(cached ? applyCatalogPriceOverrides(initialProducts, cached) : initialProducts);
-    if (!initialProducts.length) return;
-    let cancelled = false;
-    loadLiveCatalog(initialProducts)
-      .then((updated) => {
-        if (!cancelled) setRelatedProducts(updated);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+    const box = document.querySelector('.blog-products-box');
+    if (!box || !('IntersectionObserver' in window)) return;
+    let active = true;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      fetchPrices().then(data => { if (active) setPrices(data); });
+    }, { rootMargin: '200px' });
+    observer.observe(box);
+    return () => { active = false; observer.disconnect(); };
   }, [initialProducts]);
   const postUrl = `${SITE_URL}/blog/${post.slug}/`;
   const telegramShareUrl = `https://t.me/share/url?url=${encodeURIComponent(postUrl)}&text=${encodeURIComponent(post.title)}`;
@@ -319,7 +310,7 @@ function BlogPostContent({
               {relatedProducts.map((item) => {
                 const meta = getProductDeliveryMeta(item);
                 return (
-                  <Link key={item.id} href={`/products/${item.slug}`} className="blog-product-card">
+                  <Link key={item.id} href={`/products/${item.slug}`} prefetch={false} className="blog-product-card">
                     <div className="blog-product-top">
                       <img src={asset(item.brandLogoPath)} width="38" height="38" alt="" loading="lazy" />
                       <span dir="ltr">{item.nameEn}</span>
@@ -327,7 +318,7 @@ function BlogPostContent({
                     <h3>{item.name}</h3>
                     <span className="blog-product-meta">{meta.activationBadge} · تحویل {meta.deliveryBadge}</span>
                     <div className="blog-product-foot">
-                      <strong>{item.price.toLocaleString('fa-IR')} تومان</strong>
+                      <strong>{prices[item.slug] ? prices[item.slug].toLocaleString('fa-IR') + ' تومان' : 'مشاهده قیمت'}</strong>
                       <span>بررسی و سفارش ←</span>
                     </div>
                   </Link>

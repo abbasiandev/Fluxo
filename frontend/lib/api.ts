@@ -211,7 +211,7 @@ export async function getCatalogPriceOverrides() {
     }>(
         "/api/v1/products/catalog-prices",
         { cache: "no-store" },
-        4500,
+        10000,
     );
 }
 

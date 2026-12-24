@@ -2048,3 +2048,11 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   border-top: 1px solid var(--site-line);
   align-items: flex-start;
 }
+
+.live-amount { display: inline-block; min-inline-size: 7ch; font-variant-numeric: tabular-nums; }
+.retry-prices { position: fixed; inset-block-end: 1rem; inset-inline-start: 1rem; z-index: 999;
+  background: var(--site-accent, #f4d548); color: #111; padding: .7rem 1rem; border-radius: .7rem; }
+@media (max-width: 1023px), (pointer: coarse) {
+  .hero-orbit-core, .hero-orbit-ring { animation: none; will-change: auto; }
+  .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--site-bg, #101116); }
+}
