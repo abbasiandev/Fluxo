@@ -183,6 +183,10 @@ class ZarinpalService:
                 "UPDATE payments SET status = 'cancelled' WHERE authority = ? AND status = 'initiated'",
                 [clean_authority],
             )
+            execute(
+                "UPDATE preorders SET status = 'cancelled' WHERE tracking_code = ? AND status = 'pending'",
+                [tracking_code],
+            )
             record_payment_event("cancelled")
             return {"ok": False, "code": str(tracking_code), "reason": "cancelled"}
 
@@ -265,6 +269,10 @@ class ZarinpalService:
         execute(
             "UPDATE payments SET status = 'failed' WHERE authority = ? AND status IN ('initiated', 'verifying')",
             [clean_authority],
+        )
+        execute(
+            "UPDATE preorders SET status = 'cancelled' WHERE tracking_code = ? AND status = 'pending'",
+            [tracking_code],
         )
         record_payment_event("failed")
         return {"ok": False, "code": str(tracking_code), "reason": "verify_failed"}

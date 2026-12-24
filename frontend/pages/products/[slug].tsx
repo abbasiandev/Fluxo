@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import { NavigationBar, Footer } from '@/components/Layout';
-import { ProductReviews } from '@/components/Products/ProductReviews';
 import type { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import {
@@ -43,7 +42,6 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
   const router = useRouter();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState<'1m' | '3m' | '6m'>('1m');
-  const [reviewSummary, setReviewSummary] = useState<{ count: number; average: number }>({ count: 0, average: 0 });
   const [liveProduct, setLiveProduct] = useState<Product>(() => {
     const cached = getCachedLivePrices();
     return cached ? applyCatalogPriceOverrides([product], cached)[0] : product;
@@ -52,9 +50,6 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
     const cached = getCachedLivePrices();
     return cached ? applyCatalogPriceOverrides(alternatives, cached) : alternatives;
   });
-  const handleReviewSummary = React.useCallback((summary: { count: number; average: number }) => {
-    setReviewSummary(summary);
-  }, []);
 
   useEffect(() => {
     setSelectedVariantId('1m');
@@ -113,8 +108,8 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
     [deliveryMeta.activationBadge],
   );
 
-  const productStructuredData = useMemo(() => {
-    const schema: Record<string, unknown> = {
+  const productStructuredData = useMemo(
+    () => ({
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: `${displayedProduct.name} (${displayedProduct.nameEn})`,
@@ -130,16 +125,9 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
         availability: 'https://schema.org/InStock',
         seller: { '@type': 'Organization', name: 'فلوکسو | Fluxo' },
       },
-    };
-    if (reviewSummary.count > 0 && reviewSummary.average > 0) {
-      schema.aggregateRating = {
-        '@type': 'AggregateRating',
-        ratingValue: reviewSummary.average,
-        reviewCount: reviewSummary.count,
-      };
-    }
-    return schema;
-  }, [displayedProduct, effectivePrice, reviewSummary]);
+    }),
+    [displayedProduct, effectivePrice],
+  );
 
   const breadcrumbStructuredData = useMemo(
     () => ({
@@ -474,13 +462,6 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
             </div>
           </div>
         </section>
-
-        {/* Verified Buyer Reviews */}
-        <ProductReviews
-          productSlug={displayedProduct.slug}
-          productNameEn={displayedProduct.nameEn}
-          onSummaryChange={handleReviewSummary}
-        />
 
         {/* Product FAQ */}
         <section className="product-faq-section site-container" aria-labelledby="product-faq-title">

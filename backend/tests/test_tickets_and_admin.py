@@ -209,6 +209,10 @@ class TicketsAndAdminTests(unittest.TestCase):
         self.assertIn("سفارش‌ها و وضعیت خرید", html)
         self.assertIn("/api/v1/admin/tickets", html)
         self.assertIn("ذخیره وضعیت", html)
+        self.assertIn("برگشتی از درگاه (لغو توسط کاربر)", html)
+        self.assertIn("ناتمام در درگاه", html)
+        self.assertIn("پرداخت موفق", html)
+        self.assertNotIn("tab-reviews", html)
 
         with patch.object(settings, "admin_secret", "test-secret-key"):
             unauth = self.client.get("/api/v1/admin/tickets", headers={"X-Admin-Key": "wrong"})

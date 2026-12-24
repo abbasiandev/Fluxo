@@ -311,10 +311,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         <div id="kpi-open-tickets" class="kpi-val teal">۰</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">نظرات در انتظار تایید</div>
-        <div id="kpi-pending-reviews" class="kpi-val">۰</div>
-      </div>
-      <div class="kpi-card">
         <div class="kpi-label">نرخ لحظه‌ای دلار (تومان)</div>
         <div id="kpi-usd-rate" class="kpi-val">-</div>
       </div>
@@ -323,7 +319,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
     <div class="tabs" role="tablist" aria-label="بخش‌های پنل مدیریت">
       <button type="button" class="tab-btn is-active" data-tab="orders">سفارش‌ها و وضعیت خرید <span id="badge-orders" class="tab-badge hidden">0</span></button>
       <button type="button" class="tab-btn" data-tab="tickets">تیکت‌های پشتیبانی <span id="badge-tickets" class="tab-badge hidden">0</span></button>
-      <button type="button" class="tab-btn" data-tab="reviews">نظرات خریداران <span id="badge-reviews" class="tab-badge hidden">0</span></button>
       <button type="button" class="tab-btn" data-tab="coupons">کدهای تخفیف</button>
       <button type="button" class="tab-btn" data-tab="renewals">یادآوری تمدید</button>
     </div>
@@ -379,17 +374,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       <div id="tickets-list"><p class="muted">در حال بارگذاری...</p></div>
     </section>
 
-    <section id="tab-reviews" class="card hidden">
-      <div class="header" style="margin-bottom:12px">
-        <div>
-          <h2>مدیریت نظرات خریداران</h2>
-          <p class="muted">فقط نظرات تاییدشده روی صفحه محصول نمایش داده می‌شوند.</p>
-        </div>
-        <button id="refresh-reviews-btn" type="button" class="btn btn-ghost">بارگذاری مجدد</button>
-      </div>
-      <div id="reviews-list"><p class="muted">در حال بارگذاری...</p></div>
-    </section>
-
     <section id="tab-coupons" class="card hidden">
       <div class="header" style="margin-bottom:12px">
         <div>
@@ -443,11 +427,9 @@ _ADMIN_PANEL_HTML = """<!doctype html>
 
       var kpiPendingOrders = document.getElementById("kpi-pending-orders");
       var kpiOpenTickets = document.getElementById("kpi-open-tickets");
-      var kpiPendingReviews = document.getElementById("kpi-pending-reviews");
       var kpiUsdRate = document.getElementById("kpi-usd-rate");
       var badgeOrders = document.getElementById("badge-orders");
       var badgeTickets = document.getElementById("badge-tickets");
-      var badgeReviews = document.getElementById("badge-reviews");
 
       var inquiriesEl = document.getElementById("inquiries-list");
       var refreshInquiriesBtn = document.getElementById("refresh-inquiries-btn");
@@ -462,8 +444,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       var tktSearchBtn = document.getElementById("tkt-search-btn");
       var tktStatusChips = document.getElementById("tkt-status-chips");
 
-      var reviewsEl = document.getElementById("reviews-list");
-      var refreshReviewsBtn = document.getElementById("refresh-reviews-btn");
       var couponsEl = document.getElementById("coupons-list");
       var couponMsg = document.getElementById("coupon-msg");
       var createCouponBtn = document.getElementById("create-coupon-btn");
@@ -487,11 +467,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         order: "سفارش خرید",
         consult: "مشاوره",
         request_tool: "درخواست ابزار"
-      };
-      var REVIEW_STATUS_LABELS = {
-        pending: "در انتظار تایید",
-        approved: "تایید شده",
-        rejected: "رد شده"
       };
       var TICKET_STATUS_LABELS = {
         open: "باز",
@@ -550,7 +525,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         for (var i = 0; i < btns.length; i++) {
           btns[i].classList.toggle("is-active", btns[i].getAttribute("data-tab") === tabName);
         }
-        var sections = ["orders", "tickets", "reviews", "coupons", "renewals"];
+        var sections = ["orders", "tickets", "coupons", "renewals"];
         for (var j = 0; j < sections.length; j++) {
           var sec = document.getElementById("tab-" + sections[j]);
           if (sec) sec.classList.toggle("hidden", sections[j] !== tabName);
@@ -643,10 +618,18 @@ _ADMIN_PANEL_HTML = """<!doctype html>
 
         var payWrap = document.createElement("div");
         payWrap.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center;";
-        if (item.payment_status === "verified" || item.payment_ref_id) {
-          payWrap.appendChild(makePill("پرداخت‌شده" + (item.payment_ref_id ? (" · کد " + item.payment_ref_id) : ""), "ok"));
+        if (item.payment_status === "paid" || item.payment_status === "verified" || item.payment_ref_id) {
+          payWrap.appendChild(makePill("پرداخت موفق" + (item.payment_ref_id ? (" · کد " + item.payment_ref_id) : ""), "ok"));
+        } else if (item.payment_status === "cancelled") {
+          payWrap.appendChild(makePill("برگشتی از درگاه (لغو توسط کاربر)", "bad"));
+        } else if (item.payment_status === "failed") {
+          payWrap.appendChild(makePill("پرداخت ناموفق در درگاه", "bad"));
+        } else if (item.payment_status === "initiated") {
+          payWrap.appendChild(makePill("ناتمام در درگاه (رهاشده / پرداخت‌نشده)", "warn"));
+        } else if (item.payment_status === "verifying") {
+          payWrap.appendChild(makePill("در حال استعلام بانکی", "info"));
         } else if (item.kind === "order") {
-          payWrap.appendChild(makePill("پرداخت‌نشده / ثبت دستی", "warn"));
+          payWrap.appendChild(makePill("ثبت دستی / بدون پرداخت آنلاین", "muted"));
         }
         var stTone = item.status === "completed" ? "ok" : (item.status === "cancelled" ? "bad" : (item.status === "pending" ? "warn" : "info"));
         var statusPill = makePill(STATUS_LABELS[item.status] || item.status, stTone);
@@ -776,7 +759,9 @@ _ADMIN_PANEL_HTML = """<!doctype html>
             if (!inqStatusFilter && !(inqKindFilter && inqKindFilter.value) && !(inqSearchInput && inqSearchInput.value.trim())) {
               var openCount = 0;
               for (var k = 0; k < (rows ? rows.length : 0); k++) {
-                if (rows[k].status === "pending" || rows[k].status === "processing" || rows[k].status === "contacted") openCount++;
+                var rr = rows[k];
+                var bounced = rr.payment_status === "cancelled" || rr.payment_status === "failed";
+                if (!bounced && (rr.status === "pending" || rr.status === "processing" || rr.status === "contacted")) openCount++;
               }
               kpiPendingOrders.textContent = formatPrice(openCount);
               setBadge(badgeOrders, openCount);
@@ -999,110 +984,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           });
       }
 
-      function bindReviewRow(item) {
-        var row = document.createElement("div");
-        row.className = "row";
-        var top = document.createElement("div");
-        top.className = "row-top";
-        var title = document.createElement("div");
-        title.className = "row-title";
-        title.textContent = item.author_name + " (" + item.rating + "/5) · " + item.product_slug;
-        if (item.is_verified_purchase) title.appendChild(makePill("خریدار تاییدشده", "ok"));
-        top.appendChild(title);
-        top.appendChild(makePill(REVIEW_STATUS_LABELS[item.status] || item.status, item.status === "approved" ? "ok" : (item.status === "pending" ? "warn" : "bad")));
-        row.appendChild(top);
-
-        var body = document.createElement("div");
-        body.className = "meta-note";
-        body.textContent = item.comment + (item.tracking_code ? " | کد: " + item.tracking_code : "");
-        row.appendChild(body);
-
-        var controls = document.createElement("div");
-        controls.className = "row-controls";
-        var replyInput = document.createElement("input");
-        replyInput.type = "text";
-        replyInput.placeholder = "پاسخ ادمین (اختیاری)";
-        replyInput.value = item.admin_reply || "";
-
-        var select = document.createElement("select");
-        var rKeys = ["pending", "approved", "rejected"];
-        for (var j = 0; j < rKeys.length; j++) {
-          var opt = document.createElement("option");
-          opt.value = rKeys[j];
-          opt.textContent = REVIEW_STATUS_LABELS[rKeys[j]];
-          if (item.status === rKeys[j]) opt.selected = true;
-          select.appendChild(opt);
-        }
-        var saveBtn = document.createElement("button");
-        saveBtn.type = "button";
-        saveBtn.className = "btn btn-save";
-        saveBtn.textContent = "ذخیره";
-        var delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "btn btn-danger";
-        delBtn.textContent = "حذف";
-        var statusSpan = document.createElement("span");
-        statusSpan.className = "status-feedback";
-
-        saveBtn.addEventListener("click", function () {
-          saveBtn.disabled = true;
-          apiFetch("/api/v1/admin/reviews/" + item.id, {
-            method: "PATCH",
-            body: JSON.stringify({ status: select.value, admin_reply: replyInput.value || null })
-          }, 20000)
-            .then(function () {
-              statusSpan.style.color = "#6ee7b7";
-              statusSpan.textContent = "ذخیره شد ✓";
-            })
-            .catch(function (err) {
-              statusSpan.style.color = "#fca5a5";
-              statusSpan.textContent = (err && err.message) || "خطا";
-            })
-            .finally(function () { saveBtn.disabled = false; });
-        });
-
-        delBtn.addEventListener("click", function () {
-          delBtn.disabled = true;
-          apiFetch("/api/v1/admin/reviews/" + item.id, { method: "DELETE" }, 20000)
-            .then(function () { if (row.parentNode) row.parentNode.removeChild(row); })
-            .catch(function () {
-              delBtn.disabled = false;
-              statusSpan.style.color = "#fca5a5";
-              statusSpan.textContent = "خطا در حذف";
-            });
-        });
-
-        controls.appendChild(select);
-        controls.appendChild(replyInput);
-        controls.appendChild(saveBtn);
-        controls.appendChild(delBtn);
-        controls.appendChild(statusSpan);
-        row.appendChild(controls);
-        return row;
-      }
-
-      function loadReviews() {
-        reviewsEl.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
-        apiFetch("/api/v1/admin/reviews", { method: "GET" }, 20000)
-          .then(function (rows) {
-            reviewsEl.innerHTML = "";
-            var pendingCount = 0;
-            for (var k = 0; k < (rows ? rows.length : 0); k++) {
-              if (rows[k].status === "pending") pendingCount++;
-            }
-            kpiPendingReviews.textContent = formatPrice(pendingCount);
-            setBadge(badgeReviews, pendingCount);
-            if (!rows || !rows.length) {
-              reviewsEl.innerHTML = '<p class="muted">هنوز نظری ثبت نشده است.</p>';
-              return;
-            }
-            for (var i = 0; i < rows.length; i++) reviewsEl.appendChild(bindReviewRow(rows[i]));
-          })
-          .catch(function () {
-            reviewsEl.innerHTML = '<p class="muted" style="color:#fca5a5">خطا در دریافت لیست نظرات</p>';
-          });
-      }
-
       function bindCouponRow(c) {
         var row = document.createElement("div");
         row.className = "row";
@@ -1184,7 +1065,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       function loadAll() {
         loadInquiries();
         loadTickets();
-        loadReviews();
         loadCoupons();
         loadRenewals();
       }
@@ -1202,7 +1082,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         keyInput.value = "";
         inquiriesEl.innerHTML = "";
         ticketsEl.innerHTML = "";
-        reviewsEl.innerHTML = "";
         couponsEl.innerHTML = "";
         renewalsEl.innerHTML = "";
         hide(couponMsg);
@@ -1245,7 +1124,6 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       if (refreshAllBtn) refreshAllBtn.addEventListener("click", loadAll);
       if (refreshInquiriesBtn) refreshInquiriesBtn.addEventListener("click", loadInquiries);
       if (refreshTicketsBtn) refreshTicketsBtn.addEventListener("click", loadTickets);
-      if (refreshReviewsBtn) refreshReviewsBtn.addEventListener("click", loadReviews);
       if (inqSearchBtn) inqSearchBtn.addEventListener("click", loadInquiries);
       if (inqKindFilter) inqKindFilter.addEventListener("change", loadInquiries);
       if (inqSearchInput) inqSearchInput.addEventListener("keydown", function (e) { if (e.key === "Enter") loadInquiries(); });
