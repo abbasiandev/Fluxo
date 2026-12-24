@@ -66,8 +66,8 @@ export default function ContactPage() {
       <main id="main-content" tabIndex={-1} className="support-page site-container">
         <section className="support-hero" aria-labelledby="support-title">
           <span className="eyebrow">پشتیبانی رسمی {BUSINESS_PROFILE.brandNameFa} · {BUSINESS_PROFILE.supportHours}</span>
-          <h1 id="support-title">انتخاب سخت نیست؛<br /><span className="accent-text">سؤال درست را بپرسید.</span></h1>
-          <p>اگر بین چند اکانت هوش مصنوعی مردد هستید، ابزار ناموجودی می‌خواهید یا به تلگرام دسترسی ندارید، همین‌جا با ما در ارتباط باشید.</p>
+          <h1 id="support-title">پشتیبانی و تماس با <span className="accent-text">{BUSINESS_PROFILE.brandNameFa}</span></h1>
+          <p>سوالی درباره انتخاب اکانت، ثبت سفارش یا تمدید اشتراک دارید؟ تیم پشتیبانی ما در ساعات {BUSINESS_PROFILE.supportHours} پاسخ‌گوی شماست.</p>
         </section>
 
         <section className="support-card" aria-labelledby="support-card-title">
@@ -121,11 +121,11 @@ export default function ContactPage() {
           </div>
         </section>
 
-        <section id="no-vpn-form" className="support-form-card" aria-labelledby="support-form-title">
+        <section id="contact-form" className="support-form-card" aria-labelledby="support-form-title">
           <div className="support-form-head">
-            <span className="eyebrow">مشاوره و درخواست بدون فیلترشکن</span>
+            <span className="eyebrow">فرم مشاوره و ثبت پیام</span>
             <h2 id="support-form-title">ثبت پیام برای تماس یا پیامک</h2>
-            <p>بدون نیاز به تلگرام، درخواست خود را ثبت کنید تا در ساعات پاسخگویی ({BUSINESS_PROFILE.supportHours}) با شما ارتباط بگیریم.</p>
+            <p>پیام و شماره تماس خود را ثبت کنید تا در ساعات پاسخگویی ({BUSINESS_PROFILE.supportHours}) با شما تماس بگیریم یا پیامک بدهیم.</p>
           </div>
 
           <div className="support-intent-tabs" role="group" aria-label="نوع درخواست">

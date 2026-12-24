@@ -37,7 +37,7 @@ export function FloatingSupport() {
             پیگیری سفارش با کد <span aria-hidden="true">←</span>
           </Link>
           <Link href="/contact" prefetch={false} className="floating-support-link" onClick={() => setOpen(false)}>
-            مشاوره بدون فیلترشکن <span aria-hidden="true">←</span>
+            ثبت درخواست مشاوره و تماس <span aria-hidden="true">←</span>
           </Link>
         </div>
       )}

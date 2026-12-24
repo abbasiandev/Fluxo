@@ -458,7 +458,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product }) => {
                   <div className="step-number">1</div>
                   <h3 className="step-title">ثبت سفارش و دریافت کد پیگیری</h3>
                   <p className="step-description">
-                    دکمه ثبت سفارش را بزنید تا کد پیگیری اختصاصی ساخته شود و سفارش در تلگرام یا بدون فیلترشکن ثبت گردد.
+                    دکمه ثبت سفارش را بزنید تا کد پیگیری اختصاصی ساخته شود و سفارش را آنلاین در سایت یا از طریق تلگرام ثبت کنید.
                   </p>
                 </div>
               </ScrollReveal>

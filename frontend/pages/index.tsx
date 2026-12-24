@@ -159,7 +159,7 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
             <article className="simple-step-card">
               <span>۰۲</span>
               <h3>سفارش را ثبت کنید</h3>
-              <p>در صفحه محصول کد پیگیری اختصاصی بگیرید و سفارش را مستقیم در تلگرام یا بدون فیلترشکن ثبت کنید.</p>
+              <p>در صفحه محصول کد پیگیری اختصاصی بگیرید و سفارش را آنلاین در سایت یا از طریق تلگرام ثبت کنید.</p>
             </article>
             <article className="simple-step-card">
               <span>۰۳</span>
