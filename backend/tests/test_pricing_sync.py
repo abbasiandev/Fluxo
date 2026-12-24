@@ -15,6 +15,7 @@ from scripts.sync_prices import (
     fetch_usd_pricing_map,
     load_catalog,
     load_usd_pricing_map,
+    resolve_product_markup_percent,
     sync_catalog_prices,
 )
 
@@ -40,6 +41,17 @@ class PricingSyncTests(unittest.TestCase):
         self.assertEqual(ceil_toman(6_066_100), 6_067_000)
         # 20 * 288,900 * 1.18 = 6,818,040 -> fee 16,000 -> 6,834,040 -> ceil 6,835,000
         self.assertEqual(compute_final_toman_price(20.0, 288_900, 18.0), 6_835_000)
+
+    def test_tiered_competitive_markup_rules(self) -> None:
+        self.assertEqual(resolve_product_markup_percent("chatgpt-plus", 20.0), 9.5)
+        self.assertEqual(resolve_product_markup_percent("cursor-pro", 20.0), 9.5)
+        self.assertEqual(resolve_product_markup_percent("gemini-advanced", 19.99), 9.5)
+        self.assertEqual(resolve_product_markup_percent("grok-ai", 30.0), 9.5)
+        self.assertEqual(resolve_product_markup_percent("coursera-plus", 59.0), 9.5)
+        self.assertEqual(resolve_product_markup_percent("suno-ai-pro", 10.0), 11.5)
+        self.assertEqual(resolve_product_markup_percent("canva-pro", 15.0), 11.5)
+        self.assertEqual(resolve_product_markup_percent("inshot-pro", 4.99), 14.0)
+        self.assertEqual(resolve_product_markup_percent("chatgpt-plus", 20.0, override_markup=5.0), 5.0)
 
     def test_extract_usd_rate_converts_rial_to_toman(self) -> None:
         tgju_payload = {"data": [["2,895,000", "2,881,000", "2,909,000"]]}

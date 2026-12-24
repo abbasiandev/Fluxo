@@ -307,7 +307,12 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         if (!fxStatusPill || !info) return;
         var parts = ["قیمت‌گذاری لحظه‌ای خودکار فعال است"];
         if (info.last_live_rate) parts.push("آخرین نرخ دلار: " + formatPrice(info.last_live_rate) + " تومان");
-        if (info.markup_percent !== undefined) parts.push("حاشیه سود/تبدیل: " + info.markup_percent + "٪ + کارمزد زرین‌پال");
+        if (info.tiered_strategy) {
+          var t = info.tiers || { anchor: 9.5, mid: 11.5, small: 14.0 };
+          parts.push("استراتژی پلکانی (" + t.anchor + "٪ / " + t.mid + "٪ / " + t.small + "٪) + کارمزد زرین‌پال");
+        } else if (info.markup_percent !== undefined) {
+          parts.push("حاشیه سود/تبدیل: " + info.markup_percent + "٪ + کارمزد زرین‌پال");
+        }
         fxStatusPill.textContent = parts.join(" | ");
       }
 
@@ -709,6 +714,8 @@ def admin_panel_page():
 def get_admin_pricing_status():
     return {
         **get_usd_refresh_status(),
+        "tiered_strategy": settings.price_use_tiered_strategy,
+        "tiers": {"anchor": 9.5, "mid": 11.5, "small": 14.0},
         "markup_percent": settings.price_markup_percent,
         "zarinpal_fee_percent": settings.zarinpal_fee_percent,
         "zarinpal_fee_fixed_toman": settings.zarinpal_fee_fixed_toman,
@@ -800,7 +807,7 @@ def sync_prices_from_private_source():
 
     try:
         return sync_catalog_prices(
-            markup_percent=settings.price_markup_percent,
+            markup_percent=None if settings.price_use_tiered_strategy else settings.price_markup_percent,
             usd_rate_source_url=settings.usd_rate_source_url,
             fallback_usd_rate=settings.usd_to_toman_rate,
             usd_price_source_url=settings.usd_price_source_url,

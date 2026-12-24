@@ -40,6 +40,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
 
         # 20 * 288900 * 1.05 = 6,066,900 -> + 16,000 Zarinpal fee -> ceil 6,083,000
         with (
+            patch.object(settings, "price_use_tiered_strategy", False),
             patch.object(settings, "price_markup_percent", 5.0),
             patch.object(settings, "usd_auto_check_interval_seconds", 900),
             patch.object(settings, "usd_auto_refresh_min_delta_toman", 500),
@@ -63,6 +64,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
 
     def test_unchanged_usd_rate_skips_sync(self) -> None:
         with (
+            patch.object(settings, "price_use_tiered_strategy", False),
             patch.object(settings, "price_markup_percent", 5.0),
             patch.object(settings, "usd_auto_refresh_min_delta_toman", 500),
             patch("scripts.sync_prices.fetch_daily_usd_rate", return_value=(289000, "live")),
@@ -84,6 +86,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
 
     def test_changed_usd_rate_triggers_sync_and_invalidates_cache(self) -> None:
         with (
+            patch.object(settings, "price_use_tiered_strategy", False),
             patch.object(settings, "price_markup_percent", 5.0),
             patch.object(settings, "usd_auto_refresh_min_delta_toman", 500),
             patch("scripts.sync_prices.fetch_daily_usd_rate", return_value=(295000, "live")),
@@ -120,7 +123,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
             return 292000, "live"
 
         with (
-            patch.object(settings, "price_markup_percent", 18.0),
+            patch.object(settings, "price_use_tiered_strategy", True),
             patch.object(settings, "usd_auto_check_interval_seconds", 30),
             patch.object(settings, "usd_auto_refresh_min_delta_toman", 100),
             patch("scripts.sync_prices.fetch_daily_usd_rate", side_effect=fake_fetch),
@@ -132,10 +135,14 @@ class UsdAutoRefreshTests(unittest.TestCase):
 
         self.assertEqual(fetch_calls, 1)
         self.assertTrue(all(len(r[0]) == 79 and r[2] == 292000 and r[3] == "live" for r in results))
-        # 20 * 292,000 * 1.18 = 6,891,200 + 16,000 = 6,907,200 -> ceil 6,908,000
-        self.assertEqual(results[0][0]["chatgpt-plus"], 6908000.0)
-        # 30 * 292,000 * 1.18 = 10,336,800 + 16,000 = 10,352,800 -> ceil 10,353,000
-        self.assertEqual(results[0][0]["grok-ai"], 10353000.0)
+        # chatgpt-plus ($20, anchor 9.5%): 20 * 292,000 * 1.095 + 16,000 = 6,410,800 -> ceil 6,411,000
+        self.assertEqual(results[0][0]["chatgpt-plus"], 6411000.0)
+        # grok-ai ($30, anchor 9.5%): 30 * 292,000 * 1.095 + 16,000 = 9,608,200 -> ceil 9,609,000
+        self.assertEqual(results[0][0]["grok-ai"], 9609000.0)
+        # suno-ai-pro ($10, mid 11.5%): 10 * 292,000 * 1.115 = 3,255,800 + 16,000 = 3,271,800 -> ceil 3,272,000
+        self.assertEqual(results[0][0]["suno-ai-pro"], 3272000.0)
+        # inshot-pro ($4.99, small 14.0%): 4.99 * 292,000 * 1.14 = 1,661,071.2 + fee 8,805 = 1,669,876.2 -> ceil 1,670,000
+        self.assertEqual(results[0][0]["inshot-pro"], 1670000.0)
         mock_persist.assert_called_once()
 
         from app.api.v1.endpoints.admin import _ADMIN_PANEL_HTML

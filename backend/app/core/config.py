@@ -36,8 +36,9 @@ class Settings(BaseSettings):
     debug: bool = False
     admin_secret: str = ""
 
-    # USD-based dynamic catalog pricing (includes FX conversion buffer + Zarinpal gateway fee).
-    price_markup_percent: float = 18.0
+    # USD-based dynamic catalog pricing (3-tier competitive markup + Zarinpal gateway fee).
+    price_use_tiered_strategy: bool = True
+    price_markup_percent: float = 11.5
     zarinpal_fee_percent: float = 0.5
     zarinpal_fee_fixed_toman: int = 500
     zarinpal_fee_cap_toman: int = 16000

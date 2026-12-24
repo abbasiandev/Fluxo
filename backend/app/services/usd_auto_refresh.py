@@ -37,13 +37,18 @@ def _infer_baseline_rate(
 ) -> Optional[int]:
     if not overrides or not usd_map:
         return None
-    from scripts.sync_prices import calculate_zarinpal_fee
+    from scripts.sync_prices import calculate_zarinpal_fee, resolve_product_markup_percent
 
     for slug in ("chatgpt-plus", "cursor-pro", "gemini-advanced", "grok-ai", "suno-ai-pro"):
         price = overrides.get(slug)
         usd_base = usd_map.get(slug)
         if price and usd_base and usd_base > 0:
-            divisor = usd_base * (1.0 + markup_percent / 100.0)
+            effective_markup = resolve_product_markup_percent(
+                slug,
+                usd_base,
+                None if settings.price_use_tiered_strategy else markup_percent,
+            )
+            divisor = usd_base * (1.0 + effective_markup / 100.0)
             if divisor > 0:
                 est_fee = calculate_zarinpal_fee(price)
                 net = max(0.0, price - est_fee)
@@ -155,7 +160,7 @@ def ensure_live_catalog_prices(
                 catalog=catalog,
                 existing_slugs=set(),
                 usd_rate=live_rate,
-                markup_percent=settings.price_markup_percent,
+                markup_percent=None if settings.price_use_tiered_strategy else settings.price_markup_percent,
                 usd_map=usd_map,
             ),
             key=lambda item: item.catalog.slug or item.catalog.name,
@@ -283,7 +288,7 @@ def _run_check_and_refresh(reason: str) -> None:
             return
 
         result = sync_catalog_prices(
-            markup_percent=settings.price_markup_percent,
+            markup_percent=None if settings.price_use_tiered_strategy else settings.price_markup_percent,
             usd_rate_source_url=settings.usd_rate_source_url,
             fallback_usd_rate=fallback_rate,
             usd_price_source_url=settings.usd_price_source_url,

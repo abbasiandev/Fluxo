@@ -267,10 +267,40 @@ def _resolve_usd_pricing() -> Path:
 
 USD_PRICING_FILE = _resolve_usd_pricing()
 DEFAULT_USD_TO_TOMAN_RATE = 295000
-DEFAULT_MARKUP_PERCENT = 18.0
+DEFAULT_MARKUP_PERCENT = 11.5
+ANCHOR_SLUGS = frozenset({
+    "chatgpt-plus",
+    "cursor-pro",
+    "gemini-advanced",
+    "grok-ai",
+    "microsoft-copilot-pro",
+    "kimi-ai-pro",
+    "tradingview-pro",
+    "coursera-plus",
+    "uptodate-clinical-reference",
+})
+TIER_MARKUP_ANCHOR = 9.5   # High-competition flagship AI & $50+ tools
+TIER_MARKUP_MID = 11.5     # $12–$49.99 dedicated tools (+ suno-ai-pro)
+TIER_MARKUP_SMALL = 14.0   # Under-$12 tools (protects against fixed card fees)
 ZARINPAL_FEE_PERCENT = 0.5
 ZARINPAL_FEE_FIXED_TOMAN = 500
 ZARINPAL_FEE_CAP_TOMAN = 16_000
+
+
+def resolve_product_markup_percent(
+    slug: str,
+    usd_base: float,
+    override_markup: float | None = None,
+) -> float:
+    """Resolve the competitive zero-loss markup percentage for a single product."""
+
+    if override_markup is not None:
+        return float(override_markup)
+    if slug in ANCHOR_SLUGS or usd_base >= 50.0:
+        return TIER_MARKUP_ANCHOR
+    if slug == "suno-ai-pro" or usd_base >= 12.0:
+        return TIER_MARKUP_MID
+    return TIER_MARKUP_SMALL
 
 
 def round_toman(value: float) -> int:
@@ -487,7 +517,7 @@ def build_usd_fallback_matches(
     catalog: Sequence[PriceRecord],
     existing_slugs: set[str],
     usd_rate: int,
-    markup_percent: float = DEFAULT_MARKUP_PERCENT,
+    markup_percent: float | None = None,
     usd_map: dict[str, float] | None = None,
 ) -> list[ProductMatch]:
     """Generate USD-based marked-up matches for catalog slugs not yet matched."""
@@ -500,10 +530,11 @@ def build_usd_fallback_matches(
         usd_base = pricing_map.get(item.slug)
         if not usd_base or usd_base <= 0:
             continue
+        effective_markup = resolve_product_markup_percent(item.slug, usd_base, markup_percent)
         computed = compute_final_toman_price(
             usd_base=usd_base,
             usd_rate=usd_rate,
-            markup_percent=markup_percent,
+            markup_percent=effective_markup,
         )
         generated.append(
             ProductMatch(
@@ -588,7 +619,7 @@ def _match_and_update_database_from_catalog(
 def sync_catalog_prices(
     minimum_score: float = 0.62,
     minimum_matches: int = 1,
-    markup_percent: float = DEFAULT_MARKUP_PERCENT,
+    markup_percent: float | None = None,
     usd_rate_source_url: str = "",
     fallback_usd_rate: int = DEFAULT_USD_TO_TOMAN_RATE,
     usd_price_source_url: str = "",
@@ -622,8 +653,14 @@ def sync_catalog_prices(
             all_matches,
             minimum_score=minimum_score,
         )
+        strategy_label = (
+            f"tiered ({TIER_MARKUP_ANCHOR}% / {TIER_MARKUP_MID}% / {TIER_MARKUP_SMALL}%) + zarinpal"
+            if markup_percent is None
+            else f"flat ({markup_percent}%) + zarinpal"
+        )
         return {
             "mode": "usd",
+            "pricing_strategy": strategy_label,
             "matched": len(all_matches),
             "usd_priced": len(all_matches),
             "total_published": len(all_matches),
@@ -633,7 +670,7 @@ def sync_catalog_prices(
             "usd_price_source": usd_price_source,
             "usd_rate": usd_rate,
             "usd_rate_source": usd_rate_source,
-            "markup_percent": markup_percent,
+            "markup_percent": markup_percent if markup_percent is not None else TIER_MARKUP_MID,
             "updated_at": datetime.now(timezone.utc).isoformat(),
         }
 
@@ -692,8 +729,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--markup-percent",
         type=float,
-        default=DEFAULT_MARKUP_PERCENT,
-        help="Markup percentage to apply on top of USD base prices (default: 12.0)",
+        default=None,
+        help="Optional flat markup percentage override (omit to use 3-tier competitive strategy)",
     )
     parser.add_argument("--min-score", type=float, default=0.62, help="Minimum automatic match score")
     parser.add_argument("--min-matches", type=int, default=1, help="Abort if fewer matches are found")
@@ -729,9 +766,14 @@ def main() -> int:
             ),
             key=lambda item: item.catalog.slug or item.catalog.name,
         )
+        mode_label = (
+            f"tiered {TIER_MARKUP_ANCHOR}%/{TIER_MARKUP_MID}%/{TIER_MARKUP_SMALL}%"
+            if args.markup_percent is None
+            else f"flat {args.markup_percent:.1f}%"
+        )
         print(
             f"USD rate: {usd_rate:,} Toman ({usd_rate_source}), "
-            f"price map: {usd_price_source}, markup: {args.markup_percent:.1f}%"
+            f"price map: {usd_price_source}, strategy: {mode_label} + zarinpal"
         )
         print_report(matches, len(catalog), len(usd_map))
 

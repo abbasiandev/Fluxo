@@ -337,7 +337,7 @@ def admin_sync_prices():
         from scripts.sync_prices import sync_catalog_prices
 
         result = sync_catalog_prices(
-            markup_percent=settings.price_markup_percent,
+            markup_percent=None if settings.price_use_tiered_strategy else settings.price_markup_percent,
             usd_rate_source_url=settings.usd_rate_source_url,
             fallback_usd_rate=settings.usd_to_toman_rate,
             usd_price_source_url=settings.usd_price_source_url,
