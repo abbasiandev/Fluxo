@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/generate-sitemap.mjs && next build && node scripts/pack-export.mjs",
+    "build": "node scripts/generate-sitemap.mjs && next build",
     "preview": "npx serve out -l 3000",
     "start": "npm run preview",
     "lint": "next lint"

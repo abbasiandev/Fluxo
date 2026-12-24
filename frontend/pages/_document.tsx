@@ -15,44 +15,39 @@ export default function Document() {
         <script dangerouslySetInnerHTML={{ __html: `document.addEventListener('click',function(e){if(window.__FLUXO_HYDRATED__)return;var t=e.target;if(!t||!t.closest)return;var n=t.closest('[data-need-id]');if(n){window.__FLUXO_PENDING_NEED__=n.getAttribute('data-need-id');return;}var b=t.closest('[data-budget-id]');if(b){window.__FLUXO_PENDING_BUDGET__=b.getAttribute('data-budget-id');}},true);` }} />
         <script dangerouslySetInnerHTML={{ __html: `
           (function () {
-            var path = location.pathname;
-            if (path !== '/' && path !== '/products' && !path.startsWith('/products/')) return;
-            // This recovery path must work even if React has not downloaded.
-            var attempts = 0;
-            var timerId;
-            function recover() {
-              if (window.__fluxoEntryStarted || window.__FLUXO_HYDRATED__) return;
-              if (document.readyState === 'loading') {
-                clearTimeout(timerId);
-                timerId = setTimeout(recover, 250);
-                return;
-              }
-              var entry = document.querySelector('script[data-fluxo-entry]');
-              if (!entry) return;
-              clearTimeout(timerId);
-              if (attempts >= 1) {
-                document.documentElement.setAttribute('data-entry-error', '');
-                return;
-              }
-              attempts++;
-              var replacement = document.createElement('script');
-              replacement.src = entry.src.split('?')[0] + '?retry=' + Date.now();
-              replacement.setAttribute('data-fluxo-entry', '');
-              timerId = setTimeout(recover, 12000);
-              document.head.appendChild(replacement);
-            }
             window.addEventListener('error', function (event) {
-              if (event.target instanceof HTMLScriptElement && event.target.hasAttribute('data-fluxo-entry')) recover();
+              var el = event.target;
+              if (!el || el.tagName !== 'SCRIPT' || !el.src || el.src.indexOf('/_next/static/') === -1) return;
+              try {
+                var key = 'fluxo_chunk_reload_at';
+                var last = Number(sessionStorage.getItem(key) || '0');
+                if (Date.now() - last < 60000) return;
+                sessionStorage.setItem(key, String(Date.now()));
+              } catch (e) { return; }
+              var reload = function () { location.reload(); };
+              if (window.caches && caches.keys) {
+                caches.keys().then(function (keys) {
+                  return Promise.all(keys.filter(function (k) { return k.indexOf('fluxo-pages-') === 0; }).map(function (k) { return caches.delete(k); }));
+                }).then(reload, reload);
+              } else {
+                reload();
+              }
             }, true);
-            document.addEventListener('click', function (event) {
-              if (!event.target.closest || !event.target.closest('[data-retry-entry]')) return;
-              document.documentElement.removeAttribute('data-entry-error');
-              attempts = 0;
-              recover();
-            });
-            timerId = setTimeout(recover, 12000);
+
+            var path = location.pathname;
+            if (path !== '/' && path !== '/products' && path.indexOf('/products/') !== 0) return;
+            try {
+              var raw = sessionStorage.getItem('fluxo_live_prices_v2');
+              if (raw) {
+                var parsed = JSON.parse(raw);
+                if (parsed && parsed.ts && parsed.prices && Date.now() - parsed.ts < 1800000 && Object.keys(parsed.prices).length > 0) {
+                  return;
+                }
+              }
+            } catch (e) {}
+
             var controller = new AbortController();
-            var timer = setTimeout(function () { controller.abort(); }, 10000);
+            var timer = setTimeout(function () { controller.abort(); }, 8000);
             window.__priceStart = performance.now();
             window.__priceRequest = fetch('/api/v1/products/catalog-prices', {
               cache: 'no-store', credentials: 'omit', signal: controller.signal

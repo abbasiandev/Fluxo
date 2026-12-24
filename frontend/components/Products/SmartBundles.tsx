@@ -12,11 +12,27 @@ const PurchaseModal = dynamic(
 );
 
 export function SmartBundles({ products }: { products: Product[] }) {
-  const { prices, retry } = usePrices();
+  const { prices, status, ensureLivePrices } = usePrices();
   const bundles = useMemo(() => resolveBundles(products), [products]);
   const [selectedBundle, setSelectedBundle] = useState<ResolvedBundle | null>(null);
+  const [confirmingBundleId, setConfirmingBundleId] = useState<string | null>(null);
 
   if (bundles.length === 0) return null;
+
+  const handleSelectBundle = async (bundle: ResolvedBundle) => {
+    const liveReady = status === 'live' && bundle.items.every((item) => Boolean(prices?.[item.slug]));
+    if (liveReady) {
+      setSelectedBundle(bundle);
+      return;
+    }
+    setConfirmingBundleId(bundle.id);
+    try {
+      await ensureLivePrices();
+    } finally {
+      setConfirmingBundleId(null);
+      setSelectedBundle(bundle);
+    }
+  };
 
   return (
     <section id="bundles" className="smart-bundles-section site-container" aria-labelledby="bundles-title">
@@ -27,47 +43,51 @@ export function SmartBundles({ products }: { products: Product[] }) {
       </div>
 
       <div className="bundle-grid">
-        {bundles.map((bundle) => (
-          <article key={bundle.id} className="bundle-card">
-            <div className="bundle-card-top">
-              <div className="bundle-logos">
-                <img src={asset(bundle.items[0].brandLogoPath)} width="38" height="38" alt={bundle.items[0].nameEn} loading="lazy" />
-                <span className="bundle-plus" aria-hidden="true">+</span>
-                <img src={asset(bundle.items[1].brandLogoPath)} width="38" height="38" alt={bundle.items[1].nameEn} loading="lazy" />
+        {bundles.map((bundle) => {
+          const busy = confirmingBundleId === bundle.id;
+          return (
+            <article key={bundle.id} className="bundle-card">
+              <div className="bundle-card-top">
+                <div className="bundle-logos">
+                  <img src={asset(bundle.items[0].brandLogoPath)} width="38" height="38" alt={bundle.items[0].nameEn} loading="lazy" />
+                  <span className="bundle-plus" aria-hidden="true">+</span>
+                  <img src={asset(bundle.items[1].brandLogoPath)} width="38" height="38" alt={bundle.items[1].nameEn} loading="lazy" />
+                </div>
+                <span className="bundle-savings-pill">{bundle.discountPercent}٪ تخفیف پک</span>
               </div>
-              <span className="bundle-savings-pill">{bundle.discountPercent}٪ تخفیف پک</span>
-            </div>
 
-            <span className="bundle-highlight">{bundle.highlightBadge}</span>
-            <h3>{bundle.title}</h3>
-            <p>{bundle.subtitle}</p>
+              <span className="bundle-highlight">{bundle.highlightBadge}</span>
+              <h3>{bundle.title}</h3>
+              <p>{bundle.subtitle}</p>
 
-            <ul className="bundle-items-list">
-              {bundle.items.map((item) => (
-                <li key={item.id}>
-                  <Link href={`/products/${item.slug}`} prefetch={false} dir="ltr">{item.nameEn}</Link>
-                  <span><Amount value={item.price} slug={item.slug} /> تومان</span>
-                </li>
-              ))}
-            </ul>
+              <ul className="bundle-items-list">
+                {bundle.items.map((item) => (
+                  <li key={item.id}>
+                    <Link href={`/products/${item.slug}`} prefetch={false} dir="ltr">{item.nameEn}</Link>
+                    <span><Amount value={item.price} slug={item.slug} /> تومان</span>
+                  </li>
+                ))}
+              </ul>
 
-            <div className="bundle-price-box">
-              <div>
-                <del>{bundle.originalTotal.toLocaleString('fa-IR')} تومان</del>
-                <strong>{bundle.bundlePrice.toLocaleString('fa-IR')} <span>تومان</span></strong>
+              <div className="bundle-price-box">
+                <div>
+                  <del>{bundle.originalTotal.toLocaleString('fa-IR')} تومان</del>
+                  <strong>{bundle.bundlePrice.toLocaleString('fa-IR')} <span>تومان</span></strong>
+                </div>
+                <small>صرفه‌جویی {bundle.savings.toLocaleString('fa-IR')} تومان</small>
               </div>
-              <small>صرفه‌جویی {bundle.savings.toLocaleString('fa-IR')} تومان</small>
-            </div>
 
-            <button
-              type="button"
-              className="site-button bundle-cta"
-              disabled={!prices} onClick={bundle.items.every(item => prices?.[item.slug]) ? () => setSelectedBundle(bundle) : retry}
-            >
-              {prices && !bundle.items.every(item => prices[item.slug]) ? "دریافت مجدد قیمت" : "انتخاب این پک"} <span aria-hidden="true">↙</span>
-            </button>
-          </article>
-        ))}
+              <button
+                type="button"
+                className="site-button bundle-cta"
+                disabled={busy}
+                onClick={() => handleSelectBundle(bundle)}
+              >
+                {busy ? 'در حال تایید قیمت روز…' : 'انتخاب این پک'} <span aria-hidden="true">↙</span>
+              </button>
+            </article>
+          );
+        })}
       </div>
 
       {selectedBundle && (

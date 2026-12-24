@@ -1,4 +1,5 @@
 import { invalidatePrices } from '@/lib/live-prices';
+import { usePrices } from '@/components/LivePrices';
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -51,6 +52,7 @@ function isValidActivationEmail(raw: string): boolean {
  */
 export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, selectedPlan }) => {
   const { user } = useAuth();
+  const { retry: retryPrices } = usePrices();
   const basePrice = selectedPlan ? selectedPlan.price : product.price;
   const effectiveDuration = selectedPlan ? selectedPlan.durationLabel : product.duration;
   const effectiveProductName = selectedPlan ? `${product.name} — ${selectedPlan.label}` : product.name;
@@ -203,6 +205,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
     } catch (err) {
       if (err instanceof Error && 'status' in err && err.status === 409) {
         invalidatePrices();
+        retryPrices();
       }
       setFormError(err instanceof Error ? err.message : 'اتصال به درگاه پرداخت ناموفق بود.');
       submitInFlightRef.current = false;

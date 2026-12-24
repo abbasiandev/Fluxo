@@ -4,17 +4,9 @@ import { reportApiError, reportSlowApi } from "@/lib/telemetry";
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 const DEFAULT_API = SITE_URL;
 
-function isLocalDev(): boolean {
-    return (
-        typeof window !== "undefined" &&
-        (window.location.hostname === "localhost" ||
-            window.location.hostname === "127.0.0.1")
-    );
-}
-
 function resolveUrl(path: string): string {
     if (BASE) return `${BASE}${path}`;
-    if (process.env.NODE_ENV === "development" && isLocalDev()) {
+    if (typeof window !== "undefined") {
         return path;
     }
     return `${DEFAULT_API}${path}`;
@@ -87,9 +79,10 @@ async function request<T>(
     options: RequestInit = {},
     timeoutMs = 8000,
 ): Promise<T> {
+    const incomingHeaders = (options.headers as Record<string, string>) || {};
     const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        ...(options.headers as Record<string, string>),
+        ...(options.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...incomingHeaders,
     };
     if (_token) headers["Authorization"] = `Bearer ${_token}`;
 
@@ -210,8 +203,8 @@ export async function getCatalogPriceOverrides() {
         usd_rate_source?: string;
     }>(
         "/api/v1/products/catalog-prices",
-        { cache: "no-store" },
-        10000,
+        { cache: "no-store", credentials: "omit" },
+        8000,
     );
 }
 

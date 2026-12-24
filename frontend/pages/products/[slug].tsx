@@ -38,13 +38,27 @@ interface ProductDetailPageProps {
 const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternatives }) => {
   const router = useRouter();
   const [isPurchaseModalOpen, setIsPurchaseModalOpen] = useState(false);
+  const [confirmingPrice, setConfirmingPrice] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState<'1m' | '3m' | '6m'>('1m');
-  const { prices, retry } = usePrices();
+  const { prices, status, ensureLivePrices } = usePrices();
   const [displayedProduct, ...liveAlternatives] = useMemo(
     () => applyCatalogPriceOverrides([product, ...alternatives], prices || {}),
     [product, alternatives, prices],
   );
-  const ready = Boolean(prices?.[product.slug]);
+  const ready = status === 'live' && Boolean(prices?.[product.slug]);
+  const handleOpenPurchase = async () => {
+    if (ready) {
+      setIsPurchaseModalOpen(true);
+      return;
+    }
+    setConfirmingPrice(true);
+    try {
+      await ensureLivePrices();
+    } finally {
+      setConfirmingPrice(false);
+      setIsPurchaseModalOpen(true);
+    }
+  };
   const planVariants = useMemo(() => getPlanVariants(displayedProduct), [displayedProduct]);
   const activeVariant = useMemo(
     () => planVariants.find((variant) => variant.id === selectedVariantId) ?? planVariants[0] ?? null,
@@ -273,10 +287,11 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
                     <div className="product-cta-row">
                       <button
                         type="button"
-                        disabled={!prices} onClick={ready ? () => setIsPurchaseModalOpen(true) : retry}
+                        disabled={confirmingPrice}
+                        onClick={handleOpenPurchase}
                         className="purchase-button"
                       >
-                        {ready ? "انتخاب و ثبت سفارش" : prices ? "تلاش دوباره برای دریافت قیمت" : "دریافت قیمت…"} <span aria-hidden="true">↙</span>
+                        {confirmingPrice ? "در حال تایید قیمت روز…" : "انتخاب و ثبت سفارش"} <span aria-hidden="true">↙</span>
                       </button>
                       <a
                         href={quickConsultUrl}
@@ -484,9 +499,10 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
         <button
           type="button"
           className="site-button product-sticky-btn"
-          disabled={!prices} onClick={ready ? () => setIsPurchaseModalOpen(true) : retry}
+          disabled={confirmingPrice}
+          onClick={handleOpenPurchase}
         >
-          {ready ? "انتخاب و ثبت سفارش" : prices ? "تلاش دوباره برای دریافت قیمت" : "دریافت قیمت…"}
+          {confirmingPrice ? "در حال تایید قیمت روز…" : "انتخاب و ثبت سفارش"}
         </button>
       </div>
 

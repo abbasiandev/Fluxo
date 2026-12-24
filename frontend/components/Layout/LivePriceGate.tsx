@@ -1,200 +1,159 @@
-export function LivePriceGate({ failed, retry }: { failed: boolean; retry: () => void }) {
+export function LivePriceGate({
+  status,
+  retry,
+  onDismiss,
+}: {
+  status: 'loading' | 'fallback';
+  retry: () => void;
+  onDismiss: () => void;
+}) {
   return (
     <div
       id="fluxo-live-price-gate"
-      className="live-price-gate"
+      className="live-price-toast-wrap"
       role="status"
       aria-live="polite"
-      aria-busy={!failed}
+      aria-busy={status === 'loading'}
     >
-      <div className="live-price-card" dir="rtl">
-        {failed ? <>
-          <p className="live-price-title">دریافت قیمت‌ها ناموفق بود</p>
-          <button autoFocus className="site-button" onClick={retry}>تلاش دوباره برای دریافت قیمت</button>
-        </> : <>
-        <button type="button" className="entry-retry site-button" data-retry-entry="">تلاش دوباره برای اتصال به سایت</button>
-        <div className="live-price-spinner" aria-hidden="true" />
-        <p className="live-price-title">در حال به‌روزرسانی قیمت‌ها</p>
-        <div className="live-price-track" aria-hidden="true">
-          <div className="live-price-bar" />
-        </div>
-        </>}
+      <div className="live-price-pill" dir="rtl">
+        {status === 'loading' ? (
+          <>
+            <span className="live-price-spinner" aria-hidden="true" />
+            <span className="live-price-text">در حال به‌روزرسانی قیمت روز…</span>
+          </>
+        ) : (
+          <>
+            <span className="live-price-dot" aria-hidden="true" />
+            <span className="live-price-text">قیمت‌های پایه نمایش داده شد</span>
+            <button type="button" className="live-price-action" onClick={retry}>
+              به‌روزرسانی
+            </button>
+            <button
+              type="button"
+              className="live-price-close"
+              onClick={onDismiss}
+              aria-label="بستن اعلان"
+            >
+              ×
+            </button>
+          </>
+        )}
       </div>
 
       <style jsx>{`
-        .live-price-gate {
+        .live-price-toast-wrap {
           position: fixed;
-          inset: 0;
-          z-index: 99999;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 20px;
-          background: rgba(8, 12, 22, 0.28);
-          backdrop-filter: blur(10px) saturate(145%) !important;
-          -webkit-backdrop-filter: blur(10px) saturate(145%) !important;
-          overscroll-behavior: contain;
-          opacity: 1;
-          visibility: visible;
-          transition:
-            opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-            visibility 0.28s ease;
-        }
-        :global([data-theme="light"]) .live-price-gate {
-          background: rgba(248, 250, 252, 0.34);
-        }
-        .entry-retry { display: none; }
-        :global(html[data-entry-error]) .entry-retry { display: block; }
-        :global(html[data-entry-error]) .entry-retry ~ * { display: none; }
-        .live-price-card {
-          position: relative;
-          overflow: hidden;
-          width: min(360px, calc(100vw - 36px));
-          padding: 28px 26px 24px;
-          border-radius: 28px;
-          background: linear-gradient(
-            145deg,
-            rgba(255, 255, 255, 0.22) 0%,
-            rgba(255, 255, 255, 0.08) 54%,
-            rgba(45, 212, 191, 0.14) 100%
-          );
-          border: 1px solid rgba(255, 255, 255, 0.34);
-          backdrop-filter: blur(26px) saturate(190%) !important;
-          -webkit-backdrop-filter: blur(26px) saturate(190%) !important;
-          box-shadow:
-            0 24px 60px rgba(0, 0, 0, 0.32),
-            inset 0 1.5px 1px rgba(255, 255, 255, 0.48),
-            inset 0 -1px 1px rgba(45, 212, 191, 0.22);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          text-align: center;
-          gap: 10px;
-        }
-        .live-price-card::before {
-          content: "";
-          position: absolute;
-          inset: 0;
+          inset-inline: 16px;
+          inset-block-end: 18px;
+          z-index: 60;
           pointer-events: none;
-          border-radius: inherit;
-          background: linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.26) 0%,
-            rgba(255, 255, 255, 0.04) 36%,
-            transparent 60%
-          );
+          display: flex;
+          justify-content: center;
         }
-        :global([data-theme="light"]) .live-price-card {
+        .live-price-pill {
+          pointer-events: auto;
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          max-width: min(420px, calc(100vw - 24px));
+          padding: 10px 14px;
+          border-radius: 999px;
           background: linear-gradient(
             145deg,
-            rgba(255, 255, 255, 0.68) 0%,
-            rgba(255, 255, 255, 0.44) 60%,
-            rgba(45, 212, 191, 0.14) 100%
+            rgba(18, 24, 38, 0.72) 0%,
+            rgba(15, 23, 42, 0.62) 60%,
+            rgba(45, 212, 191, 0.16) 100%
           );
-          border: 1px solid rgba(255, 255, 255, 0.78);
+          border: 1px solid rgba(255, 255, 255, 0.22);
+          backdrop-filter: blur(20px) saturate(180%);
+          -webkit-backdrop-filter: blur(20px) saturate(180%);
           box-shadow:
-            0 20px 52px rgba(15, 23, 42, 0.14),
-            inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
-            inset 0 -1px 1px rgba(15, 23, 42, 0.06);
+            0 12px 32px rgba(0, 0, 0, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.24);
+          color: #f8fafc;
+          font-family: var(--site-body, 'Vazirmatn', system-ui, sans-serif);
+          font-size: 13px;
+          font-weight: 600;
+          line-height: 1.4;
+        }
+        :global([data-theme='light']) .live-price-pill {
+          background: linear-gradient(
+            145deg,
+            rgba(255, 255, 255, 0.84) 0%,
+            rgba(241, 245, 249, 0.74) 60%,
+            rgba(45, 212, 191, 0.16) 100%
+          );
+          border: 1px solid rgba(15, 23, 42, 0.14);
+          box-shadow:
+            0 10px 28px rgba(15, 23, 42, 0.12),
+            inset 0 1px 0 rgba(255, 255, 255, 0.9);
+          color: #0f172a;
         }
         .live-price-spinner {
-          position: relative;
-          z-index: 1;
-          width: 42px;
-          height: 42px;
+          flex-shrink: 0;
+          width: 16px;
+          height: 16px;
           border-radius: 50%;
-          border: 3px solid rgba(255, 255, 255, 0.22);
+          border: 2px solid rgba(255, 255, 255, 0.24);
           border-top-color: #2dd4bf;
           border-right-color: #38bdf8;
-          animation: lpg-spin 0.85s linear infinite;
-          margin-bottom: 4px;
+          animation: lpg-spin 0.8s linear infinite;
         }
-        :global([data-theme="light"]) .live-price-spinner {
-          border-color: rgba(15, 23, 42, 0.14);
+        :global([data-theme='light']) .live-price-spinner {
+          border-color: rgba(15, 23, 42, 0.16);
           border-top-color: #0d9488;
           border-right-color: #0284c7;
         }
-        .live-price-title {
-          position: relative;
-          z-index: 1;
-          margin: 0;
-          font-family: var(--site-body, "Vazirmatn", system-ui, sans-serif);
-          font-size: 19px;
-          font-weight: 800;
-          color: #f8fafc;
-          letter-spacing: -0.01em;
-          text-shadow: 0 1px 12px rgba(0, 0, 0, 0.24);
+        .live-price-dot {
+          flex-shrink: 0;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #fbbf24;
+          box-shadow: 0 0 8px rgba(251, 191, 36, 0.65);
         }
-        :global([data-theme="light"]) .live-price-title {
-          color: #0f172a;
-          text-shadow: none;
+        .live-price-text {
+          white-space: nowrap;
         }
-        .live-price-track {
-          position: relative;
-          z-index: 1;
-          width: 100%;
-          height: 5px;
+        .live-price-action {
+          border: 1px solid rgba(45, 212, 191, 0.45);
+          background: rgba(45, 212, 191, 0.18);
+          color: #5eead4;
           border-radius: 999px;
-          background: rgba(255, 255, 255, 0.16);
-          overflow: hidden;
-          margin-top: 8px;
-          box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
+          padding: 4px 10px;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: background 0.15s ease;
         }
-        :global([data-theme="light"]) .live-price-track {
-          background: rgba(15, 23, 42, 0.1);
-          box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+        .live-price-action:hover {
+          background: rgba(45, 212, 191, 0.3);
         }
-        .live-price-bar {
-          position: relative;
-          width: 100%;
-          height: 100%;
-          border-radius: 999px;
-          background: linear-gradient(90deg, #38bdf8, #2dd4bf, #5eead4);
-          transform-origin: right center;
-          transform: scaleX(0.08);
-          animation: lpg-fill 1.5s ease-in-out infinite alternate;
-          overflow: hidden;
+        :global([data-theme='light']) .live-price-action {
+          color: #0f766e;
+          border-color: rgba(13, 148, 136, 0.4);
+          background: rgba(13, 148, 136, 0.12);
         }
-        .live-price-bar::after {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(
-            90deg,
-            transparent 0%,
-            rgba(255, 255, 255, 0.55) 50%,
-            transparent 100%
-          );
-          animation: lpg-shimmer 1.15s linear infinite;
+        .live-price-close {
+          border: none;
+          background: transparent;
+          color: inherit;
+          opacity: 0.72;
+          font-size: 18px;
+          line-height: 1;
+          padding: 0 2px;
+          cursor: pointer;
+        }
+        .live-price-close:hover {
+          opacity: 1;
         }
         @keyframes lpg-spin {
           to {
             transform: rotate(360deg);
           }
         }
-        @keyframes lpg-fill {
-          0% {
-            transform: scaleX(0.08);
-          }
-          35% {
-            transform: scaleX(0.56);
-          }
-          70% {
-            transform: scaleX(0.82);
-          }
-          100% {
-            transform: scaleX(0.94);
-          }
-        }
-        @keyframes lpg-shimmer {
-          0% {
-            transform: translateX(100%);
-          }
-          100% {
-            transform: translateX(-100%);
-          }
-        }
       `}</style>
     </div>
   );
-};
+}
