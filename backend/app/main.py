@@ -1,13 +1,16 @@
 from contextlib import asynccontextmanager
 import logging
+import traceback
 
-from fastapi import FastAPI, Response
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.metrics import metrics_middleware, render_metrics
+from app.schemas.schemas import TelemetryErrorIn
+from app.services.telemetry import TelemetryService
 from app.services.usd_auto_refresh import get_usd_refresh_status, maybe_trigger_usd_refresh
 from app.telegram.handlers import handle_update
 
@@ -59,6 +62,28 @@ app.add_middleware(
 
 if settings.metrics_enabled:
     app.middleware("http")(metrics_middleware)
+
+
+@app.middleware("http")
+async def crash_capture_middleware(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception as exc:
+        try:
+            tb = traceback.format_exc()[-1500:]
+            TelemetryService().record_error(
+                TelemetryErrorIn(
+                    source="backend_500",
+                    route=request.url.path[:180],
+                    message=f"{type(exc).__name__}: {exc}"[:480],
+                    stack=tb,
+                    device="server",
+                )
+            )
+        except Exception:
+            pass
+        raise
+
 
 app.include_router(api_router)
 

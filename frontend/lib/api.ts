@@ -1,4 +1,5 @@
 import { SITE_URL } from "@/lib/constants";
+import { reportApiError } from "@/lib/telemetry";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
 const DEFAULT_API = SITE_URL;
@@ -114,6 +115,7 @@ async function request<T>(
         if (!res.ok) {
             const body = await res.json().catch(() => null);
             const message = formatValidationError(body) ?? res.statusText ?? "خطا در ارتباط با سرور";
+            if (res.status >= 500) reportApiError(path, `HTTP ${res.status}: ${message}`);
             throw new ApiError(message, res.status, parseRetryAfter(res.headers.get("Retry-After")));
         }
         if (res.status === 204) return undefined as T;
@@ -122,9 +124,12 @@ async function request<T>(
         clearTimeout(timeoutId);
         if (error instanceof ApiError) throw error;
         if (error instanceof DOMException && error.name === 'AbortError') {
+            reportApiError(path, "Request timeout");
             throw new ApiError('زمان اتصال به سرور به پایان رسید');
         }
-        throw new ApiError(error instanceof Error ? error.message : 'خطا در ارتباط با سرور');
+        const msg = error instanceof Error ? error.message : 'خطا در ارتباط با سرور';
+        reportApiError(path, msg);
+        throw new ApiError(msg);
     }
 }
 

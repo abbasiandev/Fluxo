@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { waitForInitialLivePrices } from "@/lib/live-prices";
+import { getCachedLivePrices, waitForInitialLivePrices } from "@/lib/live-prices";
 
 interface FluxoGateWindow extends Window {
   __FLUXO_HYDRATED__?: boolean;
@@ -22,37 +22,18 @@ export const LivePriceGate: React.FC = () => {
     const win = window as FluxoGateWindow;
     win.__FLUXO_HYDRATED__ = true;
 
-    if (!isPricePage || win.__FLUXO_GATE_DISMISSED__) {
+    if (!isPricePage || win.__FLUXO_GATE_DISMISSED__ || getCachedLivePrices()) {
       win.__FLUXO_CLEAR_GATE_TIMER__?.();
+      win.__FLUXO_GATE_DISMISSED__ = true;
       setPhase("done");
       return;
-    }
-
-    try {
-      const warmAt = Number(window.sessionStorage.getItem("fluxo_prices_warm") || "0");
-      if (warmAt > 0 && Date.now() - warmAt < 60000) {
-        win.__FLUXO_CLEAR_GATE_TIMER__?.();
-        win.__FLUXO_GATE_DISMISSED__ = true;
-        setPhase("done");
-        return;
-      }
-    } catch {
-      /* sessionStorage optional */
     }
 
     let active = true;
     let fadeTimer: number | undefined;
     let rafId: number | undefined;
 
-    waitForInitialLivePrices(2400).then((prices) => {
-      if (prices && Object.keys(prices).length > 0) {
-        try {
-          window.sessionStorage.setItem("fluxo_prices_warm", String(Date.now()));
-        } catch {
-          /* sessionStorage optional */
-        }
-      }
-    }).finally(() => {
+    waitForInitialLivePrices(2400).finally(() => {
       if (!active) return;
       win.__FLUXO_CLEAR_GATE_TIMER__?.();
       win.__FLUXO_GATE_DISMISSED__ = true;

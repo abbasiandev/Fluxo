@@ -103,19 +103,23 @@ def ensure_live_catalog_prices(
     now_mono = time.monotonic()
 
     wait_event: Optional[threading.Event] = None
+    spawn_refresh = False
     with _LOCK:
-        if (
-            not force
-            and _last_prices_snapshot
-            and _last_checked_monotonic > 0
-            and (now_mono - _last_checked_monotonic) < interval
-        ):
-            return (
-                dict(_last_prices_snapshot),
-                _last_checked_at,
-                _last_live_rate,
-                _last_rate_source,
-            )
+        if not force and _last_prices_snapshot:
+            if _last_checked_monotonic > 0 and (now_mono - _last_checked_monotonic) >= interval and _SYNC_EVENT is None:
+                spawn_refresh = True
+            snap = dict(_last_prices_snapshot)
+            checked_at = _last_checked_at
+            live_r = _last_live_rate
+            rate_src = _last_rate_source
+            if spawn_refresh:
+                threading.Thread(
+                    target=ensure_live_catalog_prices,
+                    kwargs={"force": True},
+                    name="usd-swr-refresh",
+                    daemon=True,
+                ).start()
+            return snap, checked_at, live_r, rate_src
         if _SYNC_EVENT is not None:
             wait_event = _SYNC_EVENT
         else:
@@ -214,8 +218,8 @@ def ensure_live_catalog_prices(
 
 
 def _run_check_and_refresh(reason: str) -> None:
-    global _in_flight, _last_checked_at, _last_refreshed_at
-    global _last_live_rate, _last_synced_rate, _last_status, _last_rate_source
+    global _in_flight, _last_checked_at, _last_refreshed_at, _last_checked_monotonic
+    global _last_live_rate, _last_synced_rate, _last_status, _last_rate_source, _last_prices_snapshot
 
     try:
         from scripts.sync_prices import (
@@ -255,7 +259,13 @@ def _run_check_and_refresh(reason: str) -> None:
             logger.info("USD auto-check (%s): live rate unavailable, keeping current prices", reason)
             return
 
-        overrides, _ = ProductService().list_catalog_price_overrides()
+        overrides, overrides_updated_at = ProductService().list_catalog_price_overrides()
+        if overrides:
+            with _LOCK:
+                if not _last_prices_snapshot:
+                    _last_prices_snapshot = dict(overrides)
+                    _last_checked_at = overrides_updated_at or now_iso
+                    _last_checked_monotonic = time.monotonic()
         usd_map = load_usd_pricing_map()
         min_delta = max(0, int(settings.usd_auto_refresh_min_delta_toman))
 
@@ -295,10 +305,15 @@ def _run_check_and_refresh(reason: str) -> None:
         )
         invalidate_catalog_price_cache()
         refreshed_rate = int(result.get("usd_rate") or live_rate)
+        fresh_overrides, fresh_updated_at = ProductService().list_catalog_price_overrides()
         with _LOCK:
             _last_synced_rate = refreshed_rate
             _last_refreshed_at = datetime.now(timezone.utc).isoformat()
             _last_status = "refreshed"
+            if fresh_overrides:
+                _last_prices_snapshot = dict(fresh_overrides)
+                _last_checked_at = fresh_updated_at or _last_refreshed_at
+                _last_checked_monotonic = time.monotonic()
         logger.info(
             "USD auto-refresh (%s): updated %s prices at rate=%s",
             reason,

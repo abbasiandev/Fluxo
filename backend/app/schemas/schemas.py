@@ -442,3 +442,35 @@ class RenewalDispatchOut(BaseModel):
     sent_count: int
     skipped_reason: Optional[str] = None
     items: list[RenewalOut]
+
+
+TelemetryErrorSource = Literal["frontend_js", "frontend_promise", "frontend_api", "backend_500"]
+TelemetryBeaconKind = Literal["pageview", "vitals", "error"]
+
+
+class TelemetryErrorIn(BaseModel):
+    source: TelemetryErrorSource = "frontend_js"
+    route: str = Field(default="/", max_length=180)
+    message: str = Field(..., min_length=1, max_length=500)
+    stack: Optional[str] = Field(default=None, max_length=1600)
+    device: Optional[str] = Field(default=None, max_length=120)
+    connection_type: Optional[str] = Field(default=None, max_length=32)
+
+
+class TelemetryVitalsIn(BaseModel):
+    route: str = Field(default="/", max_length=180)
+    is_mobile: bool = False
+    connection_type: Optional[str] = Field(default=None, max_length=32)
+    ttfb_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    fcp_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    lcp_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    dom_interactive_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    load_total_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+    prices_api_ms: Optional[int] = Field(default=None, ge=0, le=120000)
+
+
+class TelemetryBeaconIn(BaseModel):
+    kind: TelemetryBeaconKind
+    route: str = Field(default="/", max_length=180)
+    vitals: Optional[TelemetryVitalsIn] = None
+    error: Optional[TelemetryErrorIn] = None

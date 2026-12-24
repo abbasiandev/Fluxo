@@ -365,6 +365,54 @@ MIGRATIONS = [
     CREATE INDEX IF NOT EXISTS idx_ticket_messages_ticket
         ON ticket_messages(ticket_id, id ASC)
     """,
+    """
+    CREATE TABLE IF NOT EXISTS telemetry_errors (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        fingerprint     TEXT UNIQUE NOT NULL,
+        source          TEXT NOT NULL,
+        route           TEXT NOT NULL,
+        message         TEXT NOT NULL,
+        stack           TEXT,
+        device          TEXT,
+        connection_type TEXT,
+        count           INTEGER NOT NULL DEFAULT 1,
+        first_seen_at   TEXT NOT NULL DEFAULT (datetime('now')),
+        last_seen_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS telemetry_vitals (
+        id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+        route              TEXT NOT NULL,
+        is_mobile          INTEGER NOT NULL DEFAULT 0,
+        connection_type    TEXT,
+        ttfb_ms            INTEGER,
+        fcp_ms             INTEGER,
+        lcp_ms             INTEGER,
+        dom_interactive_ms INTEGER,
+        load_total_ms      INTEGER,
+        prices_api_ms      INTEGER,
+        created_at         TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_vitals_created
+        ON telemetry_vitals(created_at DESC)
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS daily_visits (
+        visit_date      TEXT PRIMARY KEY,
+        unique_visitors INTEGER NOT NULL DEFAULT 0,
+        pageviews       INTEGER NOT NULL DEFAULT 0
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS daily_visitor_hashes (
+        visit_date   TEXT NOT NULL,
+        visitor_hash TEXT NOT NULL,
+        PRIMARY KEY (visit_date, visitor_hash)
+    )
+    """,
 ]
 
 

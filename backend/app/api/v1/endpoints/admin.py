@@ -26,6 +26,7 @@ from app.services.inquiry import InquiryService
 from app.services.product import ProductService
 from app.services.renewal import RenewalService
 from app.services.review import ReviewService
+from app.services.telemetry import TelemetryService
 from app.services.ticket import TicketService
 from app.services.usd_auto_refresh import get_usd_refresh_status
 
@@ -267,6 +268,32 @@ _ADMIN_PANEL_HTML = """<!doctype html>
     .reply-actions select { width: auto; min-width: 145px; }
     .row-edit { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .status-feedback { font-size: 12px; font-weight: 700; }
+    .tel-table-wrap { overflow-x: auto; margin-top: 8px; }
+    table.tel-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.tel-table th, table.tel-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #1e293b;
+      text-align: right;
+      white-space: nowrap;
+    }
+    table.tel-table th { color: #94a3b8; font-weight: 700; background: rgba(255,255,255,0.02); }
+    table.tel-table td.num { direction: ltr; text-align: left; font-family: ui-monospace, monospace; }
+    .tel-subhead { margin: 16px 0 6px; font-size: 14px; font-weight: 800; color: #e2e8f0; }
+    details.err-stack summary { cursor: pointer; font-size: 12px; color: #93c5fd; margin-top: 6px; }
+    details.err-stack pre {
+      margin: 6px 0 0;
+      padding: 10px;
+      border-radius: 9px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      color: #cbd5e1;
+      font-size: 11.5px;
+      direction: ltr;
+      text-align: left;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
     .hidden { display: none !important; }
     @media (max-width: 600px) {
       body { padding: 10px; }
@@ -311,6 +338,10 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         <div id="kpi-open-tickets" class="kpi-val teal">۰</div>
       </div>
       <div class="kpi-card">
+        <div class="kpi-label">بازدید یکتای امروز</div>
+        <div id="kpi-today-visitors" class="kpi-val teal">۰</div>
+      </div>
+      <div class="kpi-card">
         <div class="kpi-label">نرخ لحظه‌ای دلار (تومان)</div>
         <div id="kpi-usd-rate" class="kpi-val">-</div>
       </div>
@@ -319,6 +350,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
     <div class="tabs" role="tablist" aria-label="بخش‌های پنل مدیریت">
       <button type="button" class="tab-btn is-active" data-tab="orders">سفارش‌ها و وضعیت خرید <span id="badge-orders" class="tab-badge hidden">0</span></button>
       <button type="button" class="tab-btn" data-tab="tickets">تیکت‌های پشتیبانی <span id="badge-tickets" class="tab-badge hidden">0</span></button>
+      <button type="button" class="tab-btn" data-tab="telemetry">کرش ریپورتر، سرعت و بازدید <span id="badge-errors" class="tab-badge hidden">0</span></button>
       <button type="button" class="tab-btn" data-tab="coupons">کدهای تخفیف</button>
       <button type="button" class="tab-btn" data-tab="renewals">یادآوری تمدید</button>
     </div>
@@ -374,6 +406,30 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       <div id="tickets-list"><p class="muted">در حال بارگذاری...</p></div>
     </section>
 
+    <section id="tab-telemetry" class="card hidden">
+      <div class="header" style="margin-bottom:10px">
+        <div>
+          <h2>کرش ریپورتر، سرعت واقعی و بازدید روزانه (۱۰۰٪ داخلی)</h2>
+          <p id="tel-source-note" class="muted">تمام داده‌ها مستقیماً روی سرور خودتان و Turso ثبت می‌شوند (بدون وابستگی به Sentry/Google/Yandex).</p>
+        </div>
+        <div class="actions">
+          <button id="refresh-tel-btn" type="button" class="btn btn-ghost">بارگذاری مجدد</button>
+          <button id="export-tel-btn" type="button" class="btn btn-accent">دانلود گزارش JSON</button>
+          <button id="clear-err-btn" type="button" class="btn btn-danger">پاک کردن خطاها</button>
+        </div>
+      </div>
+      <div id="tel-msg" class="msg hidden"></div>
+
+      <div class="tel-subhead">آمار بازدید روزانه (۱۴ روز اخیر)</div>
+      <div id="tel-visits-box"><p class="muted">در حال بارگذاری...</p></div>
+
+      <div class="tel-subhead">سرعت واقعی کاربران (موبایل و دسکتاپ — میلی‌ثانیه)</div>
+      <div id="tel-vitals-box"><p class="muted">در حال بارگذاری...</p></div>
+
+      <div class="tel-subhead">گزارش کرش‌ها و خطاهای سایت و سرور</div>
+      <div id="tel-errors-box"><p class="muted">در حال بارگذاری...</p></div>
+    </section>
+
     <section id="tab-coupons" class="card hidden">
       <div class="header" style="margin-bottom:12px">
         <div>
@@ -427,9 +483,21 @@ _ADMIN_PANEL_HTML = """<!doctype html>
 
       var kpiPendingOrders = document.getElementById("kpi-pending-orders");
       var kpiOpenTickets = document.getElementById("kpi-open-tickets");
+      var kpiTodayVisitors = document.getElementById("kpi-today-visitors");
       var kpiUsdRate = document.getElementById("kpi-usd-rate");
       var badgeOrders = document.getElementById("badge-orders");
       var badgeTickets = document.getElementById("badge-tickets");
+      var badgeErrors = document.getElementById("badge-errors");
+
+      var telSourceNote = document.getElementById("tel-source-note");
+      var telVisitsBox = document.getElementById("tel-visits-box");
+      var telVitalsBox = document.getElementById("tel-vitals-box");
+      var telErrorsBox = document.getElementById("tel-errors-box");
+      var telMsg = document.getElementById("tel-msg");
+      var refreshTelBtn = document.getElementById("refresh-tel-btn");
+      var exportTelBtn = document.getElementById("export-tel-btn");
+      var clearErrBtn = document.getElementById("clear-err-btn");
+      var lastTelData = null;
 
       var inquiriesEl = document.getElementById("inquiries-list");
       var refreshInquiriesBtn = document.getElementById("refresh-inquiries-btn");
@@ -525,7 +593,7 @@ _ADMIN_PANEL_HTML = """<!doctype html>
         for (var i = 0; i < btns.length; i++) {
           btns[i].classList.toggle("is-active", btns[i].getAttribute("data-tab") === tabName);
         }
-        var sections = ["orders", "tickets", "coupons", "renewals"];
+        var sections = ["orders", "tickets", "telemetry", "coupons", "renewals"];
         for (var j = 0; j < sections.length; j++) {
           var sec = document.getElementById("tab-" + sections[j]);
           if (sec) sec.classList.toggle("hidden", sections[j] !== tabName);
@@ -1062,9 +1130,194 @@ _ADMIN_PANEL_HTML = """<!doctype html>
           });
       }
 
+      function fmtMs(val) {
+        if (val === null || val === undefined) return "-";
+        return formatPrice(val) + " ms";
+      }
+
+      function renderTelemetrySummary(data) {
+        lastTelData = data;
+        if (!data) return;
+        if (telSourceNote) {
+          telSourceNote.textContent = data.source === "turso"
+            ? "منبع داده: دیتابیس ابری Turso (پایدار در جابجایی سرور و مستقل از سرویس‌های خارجی)"
+            : "منبع داده: حافظه موقت سرور (Memory Fallback — Turso موقتاً در دسترس نبود)";
+        }
+        var todayUnique = (data.today && data.today.unique_visitors) || 0;
+        if (kpiTodayVisitors) kpiTodayVisitors.textContent = formatPrice(todayUnique);
+        setBadge(badgeErrors, Number(data.total_error_groups || 0));
+
+        // 1. Daily visits table
+        telVisitsBox.innerHTML = "";
+        var visits = data.daily_visits || [];
+        if (!visits.length) {
+          var ev = document.createElement("p");
+          ev.className = "muted";
+          ev.textContent = "هنوز بازدیدی ثبت نشده است.";
+          telVisitsBox.appendChild(ev);
+        } else {
+          var vWrap = document.createElement("div");
+          vWrap.className = "tel-table-wrap";
+          var vt = document.createElement("table");
+          vt.className = "tel-table";
+          var vHead = document.createElement("thead");
+          var vhTr = document.createElement("tr");
+          ["تاریخ (UTC)", "بازدیدکننده یکتا", "کل بازدید صفحات"].forEach(function (h) {
+            var th = document.createElement("th");
+            th.textContent = h;
+            vhTr.appendChild(th);
+          });
+          vHead.appendChild(vhTr);
+          vt.appendChild(vHead);
+          var vBody = document.createElement("tbody");
+          for (var vi = 0; vi < visits.length; vi++) {
+            var vd = visits[vi];
+            var vtr = document.createElement("tr");
+            var tdDate = document.createElement("td"); tdDate.className = "num"; tdDate.textContent = vd.date;
+            var tdUniq = document.createElement("td"); tdUniq.textContent = formatPrice(vd.unique_visitors);
+            var tdPv = document.createElement("td"); tdPv.textContent = formatPrice(vd.pageviews);
+            vtr.appendChild(tdDate); vtr.appendChild(tdUniq); vtr.appendChild(tdPv);
+            vBody.appendChild(vtr);
+          }
+          vt.appendChild(vBody);
+          vWrap.appendChild(vt);
+          telVisitsBox.appendChild(vWrap);
+        }
+
+        // 2. Real-user speed vitals table
+        telVitalsBox.innerHTML = "";
+        var vData = data.vitals || {};
+        var sRows = [
+          { label: "همه کاربران", stats: vData.overall },
+          { label: "موبایل", stats: vData.mobile },
+          { label: "دسکتاپ", stats: vData.desktop }
+        ];
+        var routes = vData.by_route || [];
+        for (var ri = 0; ri < routes.length; ri++) {
+          sRows.push({ label: routes[ri].route, stats: routes[ri] });
+        }
+        if (!vData.overall || !vData.overall.samples) {
+          var noV = document.createElement("p");
+          noV.className = "muted";
+          noV.textContent = "هنوز نمونه سرعت واقعی از کاربران ثبت نشده است.";
+          telVitalsBox.appendChild(noV);
+        } else {
+          var sWrap = document.createElement("div");
+          sWrap.className = "tel-table-wrap";
+          var st = document.createElement("table");
+          st.className = "tel-table";
+          var sHead = document.createElement("thead");
+          var shTr = document.createElement("tr");
+          ["بخش / مسیر", "نمونه", "TTFB (میانگین/P90)", "FCP (میانگین/P90)", "LCP (میانگین/P90)", "Load", "قیمت API"].forEach(function (h) {
+            var th = document.createElement("th");
+            th.textContent = h;
+            shTr.appendChild(th);
+          });
+          sHead.appendChild(shTr);
+          st.appendChild(sHead);
+          var sBody = document.createElement("tbody");
+          function pairTxt(obj) {
+            if (!obj || (obj.avg === null && obj.p90 === null)) return "-";
+            return fmtMs(obj.avg) + " / " + fmtMs(obj.p90);
+          }
+          for (var si = 0; si < sRows.length; si++) {
+            var sr = sRows[si];
+            if (!sr.stats || !sr.stats.samples) continue;
+            var str = document.createElement("tr");
+            var t0 = document.createElement("td"); t0.textContent = sr.label;
+            if (sr.label.charAt(0) === "/") t0.className = "num";
+            var t1 = document.createElement("td"); t1.textContent = formatPrice(sr.stats.samples);
+            var t2 = document.createElement("td"); t2.className = "num"; t2.textContent = pairTxt(sr.stats.ttfb_ms);
+            var t3 = document.createElement("td"); t3.className = "num"; t3.textContent = pairTxt(sr.stats.fcp_ms);
+            var t4 = document.createElement("td"); t4.className = "num"; t4.textContent = pairTxt(sr.stats.lcp_ms);
+            var t5 = document.createElement("td"); t5.className = "num"; t5.textContent = fmtMs(sr.stats.load_total_ms && sr.stats.load_total_ms.avg);
+            var t6 = document.createElement("td"); t6.className = "num"; t6.textContent = fmtMs(sr.stats.prices_api_ms && sr.stats.prices_api_ms.avg);
+            str.appendChild(t0); str.appendChild(t1); str.appendChild(t2); str.appendChild(t3); str.appendChild(t4); str.appendChild(t5); str.appendChild(t6);
+            sBody.appendChild(str);
+          }
+          st.appendChild(sBody);
+          sWrap.appendChild(st);
+          telVitalsBox.appendChild(sWrap);
+        }
+
+        // 3. Crash Reporter list
+        telErrorsBox.innerHTML = "";
+        var errs = data.errors || [];
+        if (!errs.length) {
+          var okP = document.createElement("p");
+          okP.className = "muted";
+          okP.style.color = "#6ee7b7";
+          okP.textContent = "هیچ کرش یا خطای ثبت‌شده‌ای وجود ندارد ✓";
+          telErrorsBox.appendChild(okP);
+          return;
+        }
+        var SRC_LABELS = {
+          frontend_js: "JS فرانت‌اند",
+          frontend_promise: "Promise فرانت‌اند",
+          frontend_api: "خطای API / تایم‌اوت",
+          backend_500: "کرش سرور (500)"
+        };
+        for (var ei = 0; ei < errs.length; ei++) {
+          var er = errs[ei];
+          var card = document.createElement("div");
+          card.className = "row";
+          var top = document.createElement("div");
+          top.className = "row-top";
+          var left = document.createElement("div");
+          left.className = "row-title";
+          left.appendChild(makePill(SRC_LABELS[er.source] || er.source, er.source === "backend_500" ? "bad" : "warn"));
+          var rtSpan = document.createElement("span");
+          rtSpan.dir = "ltr";
+          rtSpan.textContent = er.route;
+          left.appendChild(rtSpan);
+          top.appendChild(left);
+          top.appendChild(makePill("تکرار: " + formatPrice(er.count), "bad"));
+          card.appendChild(top);
+
+          var msgDiv = document.createElement("div");
+          msgDiv.className = "meta-note";
+          msgDiv.dir = "ltr";
+          msgDiv.textContent = er.message;
+          card.appendChild(msgDiv);
+
+          var meta = document.createElement("div");
+          meta.className = "meta-line";
+          if (er.device) { var d1 = document.createElement("span"); d1.textContent = "دستگاه: " + er.device; meta.appendChild(d1); }
+          if (er.connection_type) { var d2 = document.createElement("span"); d2.textContent = "شبکه: " + er.connection_type; meta.appendChild(d2); }
+          if (er.last_seen_at) { var d3 = document.createElement("span"); d3.dir = "ltr"; d3.textContent = "آخرین بار: " + er.last_seen_at; meta.appendChild(d3); }
+          card.appendChild(meta);
+
+          if (er.stack) {
+            var det = document.createElement("details");
+            det.className = "err-stack";
+            var sum = document.createElement("summary");
+            sum.textContent = "نمایش Stack Trace";
+            var pre = document.createElement("pre");
+            pre.textContent = er.stack;
+            det.appendChild(sum);
+            det.appendChild(pre);
+            card.appendChild(det);
+          }
+          telErrorsBox.appendChild(card);
+        }
+      }
+
+      function loadTelemetry() {
+        hide(telMsg);
+        telVisitsBox.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
+        telVitalsBox.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
+        telErrorsBox.innerHTML = '<p class="muted">در حال بارگذاری...</p>';
+        apiFetch("/api/v1/admin/telemetry/summary?days=14", { method: "GET" }, 20000)
+          .then(renderTelemetrySummary)
+          .catch(function () {
+            telErrorsBox.innerHTML = '<p class="muted" style="color:#fca5a5">خطا در دریافت گزارش‌های داخلی</p>';
+          });
+      }
+
       function loadAll() {
         loadInquiries();
         loadTickets();
+        loadTelemetry();
         loadCoupons();
         loadRenewals();
       }
@@ -1124,6 +1377,36 @@ _ADMIN_PANEL_HTML = """<!doctype html>
       if (refreshAllBtn) refreshAllBtn.addEventListener("click", loadAll);
       if (refreshInquiriesBtn) refreshInquiriesBtn.addEventListener("click", loadInquiries);
       if (refreshTicketsBtn) refreshTicketsBtn.addEventListener("click", loadTickets);
+      if (refreshTelBtn) refreshTelBtn.addEventListener("click", loadTelemetry);
+      if (exportTelBtn) {
+        exportTelBtn.addEventListener("click", function () {
+          if (!lastTelData) return;
+          var blob = new Blob([JSON.stringify(lastTelData, null, 2)], { type: "application/json" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "fluxo-telemetry-report.json";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+      }
+      if (clearErrBtn) {
+        clearErrBtn.addEventListener("click", function () {
+          hide(telMsg);
+          clearErrBtn.disabled = true;
+          apiFetch("/api/v1/admin/telemetry/errors", { method: "DELETE" }, 15000)
+            .then(function () {
+              showOk(telMsg, "لیست خطاها پاک شد.");
+              loadTelemetry();
+            })
+            .catch(function (err) {
+              showErr(telMsg, (err && err.message) || "خطا در پاک کردن لیست خطاها");
+            })
+            .finally(function () { clearErrBtn.disabled = false; });
+        });
+      }
       if (inqSearchBtn) inqSearchBtn.addEventListener("click", loadInquiries);
       if (inqKindFilter) inqKindFilter.addEventListener("change", loadInquiries);
       if (inqSearchInput) inqSearchInput.addEventListener("keydown", function (e) { if (e.key === "Enter") loadInquiries(); });
@@ -1299,6 +1582,17 @@ def update_admin_ticket_status(ticket_code: str, body: AdminTicketStatusUpdate):
     if not updated:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Ticket not found")
     return updated
+
+
+@router.get("/telemetry/summary", dependencies=[Depends(verify_admin_key)])
+def get_admin_telemetry_summary(days: int = Query(default=14, ge=1, le=30)):
+    return TelemetryService().get_admin_summary(days=days)
+
+
+@router.delete("/telemetry/errors", dependencies=[Depends(verify_admin_key)])
+def clear_admin_telemetry_errors():
+    cleared = TelemetryService().clear_errors()
+    return {"cleared": True, "memory_cleared": cleared}
 
 
 @router.get("/coupons", response_model=list[CouponOut], dependencies=[Depends(verify_admin_key)])

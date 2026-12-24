@@ -8,6 +8,7 @@ import { FloatingSupport } from "@/components/Layout/FloatingSupport";
 import { LivePriceGate } from "@/components/Layout/LivePriceGate";
 import { RouteProgressBar } from "@/components/Layout/RouteProgressBar";
 import { BUSINESS_PROFILE, SITE_URL } from "@/lib/constants";
+import { initTelemetry } from "@/lib/telemetry";
 import "@/styles/globals.css";
 import "@/styles/rive-redesign.css";
 
@@ -37,6 +38,11 @@ export default function App({ Component, pageProps }: AppProps) {
   const rawPath = (router.asPath || "/").split("#")[0].split("?")[0];
   const normalizedPath = rawPath === "/" ? "/" : `${rawPath.replace(/\/+$/, "")}/`;
   const canonicalUrl = `${SITE_URL}${normalizedPath}`;
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") return;
+    return initTelemetry(router);
+  }, [router]);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
