@@ -869,24 +869,8 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 
 /* Compact Hero + Trust Badges + Top 5 Quick Picks */
 .flash-hero {
-  min-height: clamp(500px, 68svh, 700px) !important;
-  padding: 96px var(--site-gutter) 52px !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.flash-hero-content {
-  width: 100%;
-  padding: 0 !important;
-  text-align: center;
-}
-.flash-hero h1 {
-  margin: 16px auto 18px;
-  text-align: center;
-}
-.flash-hero p {
-  margin: 0 auto;
-  text-align: center;
+  min-height: clamp(560px, 74svh, 780px) !important;
+  padding: 116px var(--site-gutter) 56px !important;
 }
 .hero-trust-strip {
   display: flex;
@@ -1325,7 +1309,7 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   .account-guest-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
-  .flash-hero { min-height: auto !important; padding: 84px var(--site-gutter) 40px !important; }
+  .flash-hero { min-height: auto !important; padding: 104px var(--site-gutter) 44px !important; }
   .hero-quick-chip { padding: 7px 11px; font-size: 11px; }
   .catalog-request-form { grid-template-columns: 1fr; }
 }
@@ -1883,28 +1867,22 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   pointer-events: none;
   overflow: hidden;
   contain: layout style paint;
+  display: grid;
+  place-items: center;
   opacity: 1;
-  background:
-    radial-gradient(circle at 50% 40%, rgba(139, 92, 246, 0.28), transparent 30%),
-    radial-gradient(circle at 50% 44%, rgba(0, 245, 255, 0.1), transparent 38%),
-    var(--color-canvas);
 }
 .hero-orbit-core {
   position: absolute;
-  left: 50%;
-  top: 40%;
   width: clamp(210px, 34vw, 390px);
   height: clamp(210px, 34vw, 390px);
   border-radius: 50%;
   background: radial-gradient(circle, rgba(244, 213, 72, 0.24) 0%, rgba(118, 87, 255, 0.14) 42%, transparent 70%);
-  transform: translate3d(-50%, -50%, 0) scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
   animation: fluxoCorePulse 5.5s ease-in-out infinite;
   will-change: transform, opacity;
 }
 .hero-orbit-ring {
   position: absolute;
-  left: 50%;
-  top: 40%;
   border-radius: 50%;
   border: 1px solid rgba(244, 213, 72, 0.34);
   box-shadow: 0 0 28px rgba(244, 213, 72, 0.08);
@@ -1913,39 +1891,29 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 .hero-orbit-ring-a {
   width: clamp(280px, 50vw, 620px);
   height: clamp(140px, 24vw, 290px);
-  transform: translate3d(-50%, -50%, 0) rotate(-16deg);
+  transform: translate3d(0, 0, 0) rotate(-16deg);
   animation: fluxoOrbitA 18s linear infinite;
 }
 .hero-orbit-ring-b {
   width: clamp(320px, 58vw, 720px);
   height: clamp(170px, 29vw, 350px);
   border-color: rgba(86, 224, 194, 0.26);
-  transform: translate3d(-50%, -50%, 0) rotate(22deg);
+  transform: translate3d(0, 0, 0) rotate(22deg);
   animation: fluxoOrbitB 24s linear infinite;
 }
 @keyframes fluxoCorePulse {
-  0%, 100% { transform: translate3d(-50%, -50%, 0) scale(0.95); opacity: 0.72; }
-  50% { transform: translate3d(-50%, -50%, 0) scale(1.08); opacity: 1; }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.95); opacity: 0.72; }
+  50% { transform: translate3d(0, 0, 0) scale(1.08); opacity: 1; }
 }
 @keyframes fluxoOrbitA {
-  0% { transform: translate3d(-50%, -50%, 0) rotate(-16deg) scale(1); }
-  50% { transform: translate3d(-50%, -50%, 0) rotate(164deg) scale(1.04); }
-  100% { transform: translate3d(-50%, -50%, 0) rotate(344deg) scale(1); }
+  0% { transform: translate3d(0, 0, 0) rotate(-16deg) scale(1); }
+  50% { transform: translate3d(0, 0, 0) rotate(164deg) scale(1.04); }
+  100% { transform: translate3d(0, 0, 0) rotate(344deg) scale(1); }
 }
 @keyframes fluxoOrbitB {
-  0% { transform: translate3d(-50%, -50%, 0) rotate(22deg) scale(1.03); }
-  50% { transform: translate3d(-50%, -50%, 0) rotate(-158deg) scale(0.96); }
-  100% { transform: translate3d(-50%, -50%, 0) rotate(-338deg) scale(1.03); }
-}
-@media (max-width: 768px) {
-  .flash-fallback {
-    background:
-      radial-gradient(circle at 50% 34%, rgba(139, 92, 246, 0.28), transparent 34%),
-      radial-gradient(circle at 50% 38%, rgba(0, 245, 255, 0.1), transparent 42%),
-      var(--color-canvas);
-  }
-  .hero-orbit-core,
-  .hero-orbit-ring { top: 34%; }
+  0% { transform: translate3d(0, 0, 0) rotate(22deg) scale(1.03); }
+  50% { transform: translate3d(0, 0, 0) rotate(-158deg) scale(0.96); }
+  100% { transform: translate3d(0, 0, 0) rotate(-338deg) scale(1.03); }
 }
 .flash-hero.hero-offscreen .hero-orbit-core,
 .flash-hero.hero-offscreen .hero-orbit-ring {
