@@ -14,6 +14,7 @@ export interface Product {
   slug: string;
   brandLogoPath: string;
   category: 'ai' | 'music' | 'devTools' | 'design' | 'media' | 'productivity';
+  extraCategories?: Product['category'][];
   price: number;
   originalPrice?: number | null;
   hasDiscount: boolean;
@@ -158,6 +159,7 @@ const catalogProducts: Product[] = [
     "slug": "chatgpt-plus",
     "brandLogoPath": asset('/brands/openai.svg'),
     "category": "ai",
+    "extraCategories": ["devTools"],
     "price": 5399000.0,
     "originalPrice": 6208000.0,
     "hasDiscount": true,
@@ -462,6 +464,7 @@ const catalogProducts: Product[] = [
     "slug": "grok-ai",
     "brandLogoPath": asset('/brands/grok.webp'),
     "category": "ai",
+    "extraCategories": ["devTools"],
     "price": 7999000.0,
     "originalPrice": 9198000.0,
     "hasDiscount": true,
@@ -2853,7 +2856,9 @@ export const products: Product[] = catalogProducts.map((product) => {
 });
 
 export const getProductsByCategory = (category: Product['category']): Product[] => {
-  return products.filter(p => p.category === category);
+  return products.filter(
+    p => p.category === category || Boolean(p.extraCategories?.includes(category)),
+  );
 };
 
 export const getFeaturedProducts = (): Product[] => {

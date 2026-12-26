@@ -49,14 +49,21 @@ export default function Catalog({ products, initialLimit }: { products: Product[
     [products, deferredScope],
   );
   const visibleCategories = Object.entries(categoryLabels).filter(([value]) =>
-    scopedProducts.some((product) => product.category === value),
+    scopedProducts.some(
+      (product) =>
+        product.category === value ||
+        Boolean(product.extraCategories?.includes(value as Product['category'])),
+    ),
   );
   const matches = useMemo(() => {
     const normalizedQuery = deferredQuery.trim().toLocaleLowerCase();
     const filtered = scopedProducts.filter(
       (product) =>
         (deferredCategory === 'all' ||
-          (deferredCategory === 'popular' ? Boolean(product.popular) : product.category === deferredCategory)) &&
+          (deferredCategory === 'popular'
+            ? Boolean(product.popular)
+            : product.category === deferredCategory ||
+              Boolean(product.extraCategories?.includes(deferredCategory as Product['category'])))) &&
         `${product.name} ${product.nameEn} ${product.description}`.toLocaleLowerCase().includes(normalizedQuery),
     );
     if (deferredSortBy === 'price-asc') {
