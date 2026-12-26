@@ -6,65 +6,74 @@ import { DeferredImg } from '@/components/DeferredImg';
 
 export type ArticlePreview = Pick<
   Article,
-  'id' | 'slug' | 'title' | 'excerpt' | 'category' | 'imagePath' | 'readTime' | 'publishDate'
->;
+  'id' | 'slug' | 'title' | 'excerpt' | 'imagePath' | 'readTime' | 'publishDate'
+> & {
+  category: Article['category'] | string;
+};
 
 interface ArticleCardProps {
   article: ArticlePreview;
+  headingAs?: 'h2' | 'h3';
+  eagerAfterLoad?: boolean;
 }
 
 /**
  * Article Card Component
- * Displays article preview with real image and metadata
+ * Canonical Fluxo flat bordered card with 16/9 cover and `--site-*` tokens.
  */
-export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
-  const imageSource = asset(article.imagePath);
+export const ArticleCard: React.FC<ArticleCardProps> = ({
+  article,
+  headingAs = 'h3',
+  eagerAfterLoad = false,
+}) => {
+  const imageSource = article.imagePath ? asset(article.imagePath) : '';
+  const Heading = headingAs;
+  const categoryLabel = getCategoryLabel(article.category);
 
   return (
     <>
       <Link href={`/blog/${article.slug}`} prefetch={false} className="article-card-link">
-        <div className="article-card">
-          {/* Article Image */}
+        <article className="article-card">
           <div className="article-image-container">
-            <DeferredImg
-              src={imageSource}
-              alt={article.title}
-              width={640}
-              height={360}
-              className="article-image"
-            />
-            
-            {/* Category Badge */}
-            <span className="category-badge">
-              {getCategoryLabel(article.category)}
-            </span>
+            {imageSource ? (
+              <DeferredImg
+                src={imageSource}
+                alt={article.title}
+                width={640}
+                height={360}
+                eagerAfterLoad={eagerAfterLoad}
+                className="article-image"
+              />
+            ) : (
+              <div className="article-image-fallback">{categoryLabel}</div>
+            )}
+
+            <span className="category-badge">{categoryLabel}</span>
           </div>
 
-          {/* Article Content */}
           <div className="article-content">
-            <h3 className="article-title">{article.title}</h3>
+            <Heading className="article-title">{article.title}</Heading>
             <p className="article-excerpt">{article.excerpt}</p>
-            
+
             <div className="article-meta">
               <span className="read-time">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5"/>
-                  <path d="M8 4v4l3 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="7" stroke="currentColor" strokeWidth="1.5" />
+                  <path d="M8 4v4l3 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
                 {article.readTime} دقیقه مطالعه
               </span>
-              <span className="publish-date">
-                {formatDate(article.publishDate)}
-              </span>
+              <span className="publish-date">{formatDate(article.publishDate)}</span>
             </div>
           </div>
-        </div>
+        </article>
       </Link>
 
       <style jsx>{`
         .article-card {
           display: flex;
           flex-direction: column;
+          width: 100%;
           background: var(--site-surface, #111);
           border: 1px solid var(--site-line, #292929);
           border-radius: 20px;
@@ -95,6 +104,16 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
           transition: transform 0.35s ease;
         }
 
+        .article-image-fallback {
+          width: 100%;
+          height: 100%;
+          display: grid;
+          place-items: center;
+          color: var(--site-accent-text, #f4d548);
+          font-size: 14px;
+          font-weight: 700;
+        }
+
         .article-card:hover .article-image-container :global(.article-image) {
           transform: scale(1.04);
         }
@@ -105,8 +124,6 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
           right: 12px;
           padding: 6px 12px;
           background: rgba(5, 5, 5, 0.78);
-          backdrop-filter: blur(8px);
-          -webkit-backdrop-filter: blur(8px);
           color: #f5f5f7;
           font-size: 11px;
           font-weight: 600;
@@ -179,27 +196,30 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
             padding: 16px;
           }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+          .article-card:hover,
+          .article-card:hover .article-image-container :global(.article-image) {
+            transform: none;
+          }
+        }
       `}</style>
     </>
   );
 };
 
-/**
- * Get category label in Persian
- */
-const getCategoryLabel = (category: Article['category']): string => {
-  const labels: Record<Article['category'], string> = {
+const getCategoryLabel = (category: string): string => {
+  const labels: Record<string, string> = {
     guide: 'راهنما',
+    guides: 'راهنما',
     tutorial: 'آموزش',
+    tips: 'ترفند و آموزش',
     news: 'اخبار',
     comparison: 'مقایسه',
   };
   return labels[category] || category;
 };
 
-/**
- * Format date to Persian
- */
 const formatDate = (dateString: string): string => {
   const date = new Date(dateString);
   return new Intl.DateTimeFormat('fa-IR', {
