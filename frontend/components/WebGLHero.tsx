@@ -1,5 +1,5 @@
 import { Amount } from '@/components/LivePrices';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Product } from '@/data/products';
@@ -7,47 +7,86 @@ import { asset } from '@/lib/assets';
 import { ENAMAD_VERIFY_URL } from '@/lib/constants';
 import type { SceneState } from './OrbitalScene';
 
+const HeroAtmosphere = dynamic(() => import('./HeroAtmosphere'), { ssr: false });
 const OrbitalScene = dynamic(() => import('./OrbitalScene'), { ssr: false });
 
 export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?: Product[] }) {
   const heroRef = useRef<HTMLElement>(null);
   const [sceneState, setSceneState] = useState<SceneState>({ active: false, supported: true, ready: false });
+  const [shouldLoadAtmosphere, setShouldLoadAtmosphere] = useState(false);
+  const [atmosphereReady, setAtmosphereReady] = useState(false);
   const [shouldLoad3D, setShouldLoad3D] = useState(false);
   const [heroPaused, setHeroPaused] = useState(false);
-  const handleStateChange = React.useCallback((state: SceneState) => setSceneState(state), []);
+  const handleStateChange = useCallback((state: SceneState) => setSceneState(state), []);
+  const handleAtmosphereReady = useCallback(() => setAtmosphereReady(true), []);
 
   useEffect(() => {
     const connection = (navigator as Navigator & {
-      connection?: { saveData?: boolean };
+      connection?: { saveData?: boolean; effectiveType?: string };
     }).connection;
+    const eff = connection?.effectiveType;
     if (process.env.NEXT_PUBLIC_DISABLE_WEBGL === '1' || connection?.saveData) {
       return;
     }
+
+    const isDesktopFine =
+      window.innerWidth >= 1024 && window.matchMedia('(pointer: fine)').matches;
 
     let cancelled = false;
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     };
+    let rafId: number | undefined;
     let idleId: number | undefined;
     let timerId: number | undefined;
-    const rafId = window.requestAnimationFrame(() => {
-      if (cancelled) return;
+    let waitingForLoad = false;
+
+    const scheduleIdle = (cb: () => void, timeout: number, fallbackMs: number) => {
       if (typeof w.requestIdleCallback === 'function') {
         idleId = w.requestIdleCallback(() => {
-          if (!cancelled) setShouldLoad3D(true);
-        }, { timeout: 250 });
+          if (!cancelled) cb();
+        }, { timeout });
       } else {
         timerId = window.setTimeout(() => {
-          if (!cancelled) setShouldLoad3D(true);
-        }, 60);
+          if (!cancelled) cb();
+        }, fallbackMs);
       }
-    });
+    };
+
+    const startMobile3D = () => {
+      if (cancelled) return;
+      timerId = window.setTimeout(() => {
+        if (cancelled) return;
+        scheduleIdle(() => setShouldLoad3D(true), 1400, 100);
+      }, 900);
+    };
+
+    if (isDesktopFine) {
+      rafId = window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        scheduleIdle(() => {
+          setShouldLoadAtmosphere(true);
+          setShouldLoad3D(true);
+        }, 250, 60);
+      });
+    } else if (eff !== 'slow-2g' && eff !== '2g') {
+      // Keep mobile LCP/hydration completely uncontested; mount OrbitalScene after load settles.
+      if (document.readyState === 'complete') {
+        timerId = window.setTimeout(() => {
+          if (!cancelled) scheduleIdle(() => setShouldLoad3D(true), 1400, 100);
+        }, 1200);
+      } else {
+        waitingForLoad = true;
+        window.addEventListener('load', startMobile3D, { once: true });
+      }
+    }
 
     return () => {
       cancelled = true;
-      window.cancelAnimationFrame(rafId);
+      if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       if (timerId !== undefined) window.clearTimeout(timerId);
+      if (waitingForLoad) window.removeEventListener('load', startMobile3D);
       if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
         w.cancelIdleCallback(idleId);
       }
@@ -89,11 +128,11 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
       className={`flash-hero ${sceneState.supported && sceneState.ready ? 'webgl-ready' : 'webgl-fallback'}${heroPaused ? ' hero-offscreen' : ''}`}
       aria-labelledby="hero-title"
     >
-      <div className="flash-grid" aria-hidden="true" />
-      <div className="flash-fallback" aria-hidden="true">
-        <span className="hero-orbit-core" />
-        <span className="hero-orbit-ring hero-orbit-ring-a" />
-        <span className="hero-orbit-ring hero-orbit-ring-b" />
+      <div className={`hero-atmosphere ${atmosphereReady ? 'is-webgl-live' : ''}`} aria-hidden="true">
+        <span className="hero-light-bloom hero-light-warm" />
+        <span className="hero-light-bloom hero-light-cool" />
+        {shouldLoadAtmosphere && <HeroAtmosphere onReady={handleAtmosphereReady} />}
+        <span className="hero-edge-vignette" />
       </div>
       {shouldLoad3D && <OrbitalScene onStateChange={handleStateChange} />}
       <div className="flash-hero-content">
@@ -151,7 +190,11 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
       </div>
       <div className="flash-corner top">FLUXO / ۰۱</div>
       <div className="flash-corner bottom">جریان انتخاب را دنبال کنید <span aria-hidden="true">↓</span></div>
-      <span className="sr-only">{sceneState.supported && sceneState.ready ? 'نمایش سه‌بعدی فعال است' : 'نمایش گرافیکی پس‌زمینه فعال است'}</span>
+      <span className="sr-only">
+        {atmosphereReady || (sceneState.supported && sceneState.ready)
+          ? 'پس‌زمینه نوری طبیعی فعال است'
+          : 'پس‌زمینه گرافیکی فعال است'}
+      </span>
     </section>
   );
 }

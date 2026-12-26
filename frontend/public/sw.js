@@ -1,6 +1,6 @@
 // Only fingerprinted Next assets and public, query-free HTML are reusable.
-const STATIC = 'fluxo-static-v9';
-const PAGES = 'fluxo-pages-v9';
+const STATIC = 'fluxo-static-v10';
+const PAGES = 'fluxo-pages-v10';
 const PUBLIC = /^\/(?:products(?:\/[\w-]+)?|blog(?:\/[\w-]+)?|about|contact|terms|policy)?\/?$/;
 
 self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()));
@@ -96,7 +96,7 @@ self.addEventListener('fetch', (event) => {
 
       let timerId;
       const timeoutFallback = new Promise((resolve) => {
-        timerId = setTimeout(() => resolve(cached), 2500);
+        timerId = setTimeout(() => resolve(cached), 750);
       });
 
       try {

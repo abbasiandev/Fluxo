@@ -869,6 +869,7 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 
 /* Compact Hero + Trust Badges + Top 5 Quick Picks */
 .flash-hero {
+  background: var(--site-bg) !important;
   min-height: clamp(560px, 74svh, 780px) !important;
   padding: 116px var(--site-gutter) 56px !important;
 }
@@ -1837,87 +1838,121 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   }
 }
 
-/* === Instant t=0 GPU Orbital Hero Animation (Zero JS Wait) === */
-.flash-fallback {
+/* === Natural Silk-Light Hero Atmosphere (WebGL on desktop, pure CSS on mobile) === */
+.hero-atmosphere {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 0;
   pointer-events: none;
   overflow: hidden;
-  contain: layout style paint;
-  display: grid;
-  place-items: center;
+  contain: strict;
+  background: var(--site-bg);
+}
+.hero-atmosphere-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hero-atmosphere.is-webgl-live .hero-atmosphere-canvas {
   opacity: 1;
-  transition: opacity 0.6s ease;
+}
+.hero-light-bloom {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.9s ease;
+}
+.hero-atmosphere.is-webgl-live .hero-light-bloom {
+  opacity: 0.14;
+}
+.hero-light-warm {
+  width: clamp(380px, 68vw, 940px);
+  height: clamp(300px, 50vw, 680px);
+  top: -8%;
+  inset-inline-end: -10%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(244, 213, 72, 0.14) 0%,
+    rgba(232, 190, 96, 0.05) 45%,
+    transparent 72%
+  );
+  transform: translate3d(0, 0, 0) scale(1);
+  animation: heroSilkDriftA 16s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+.hero-light-cool {
+  width: clamp(360px, 64vw, 880px);
+  height: clamp(300px, 48vw, 660px);
+  bottom: -14%;
+  inset-inline-start: -12%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(72, 178, 172, 0.12) 0%,
+    rgba(56, 78, 136, 0.06) 46%,
+    transparent 72%
+  );
+  transform: translate3d(0, 0, 0) scale(1);
+  animation: heroSilkDriftB 21s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+:root[data-theme='light'] .hero-light-warm {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(234, 198, 108, 0.24) 0%,
+    rgba(242, 224, 174, 0.1) 46%,
+    transparent 72%
+  );
+}
+:root[data-theme='light'] .hero-light-cool {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(130, 178, 194, 0.2) 0%,
+    rgba(186, 204, 216, 0.09) 48%,
+    transparent 72%
+  );
+}
+.hero-edge-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--site-bg) 0%,
+    transparent 18%,
+    transparent 72%,
+    var(--site-bg) 100%
+  );
 }
 .flash-hero .flash-canvas {
+  z-index: 1;
   opacity: 0;
-  transition: opacity 0.55s ease;
+  transition: opacity 0.65s ease;
   contain: strict;
 }
 .flash-hero.webgl-ready .flash-canvas {
-  opacity: 0.92;
+  opacity: 0.86;
 }
 @media (max-width: 1023px), (pointer: coarse) {
   .flash-hero.webgl-ready .flash-canvas {
-    opacity: 0.78;
+    opacity: 0.72;
   }
 }
-.flash-hero.webgl-ready .flash-fallback {
-  opacity: 0.28;
+@keyframes heroSilkDriftA {
+  0% { transform: translate3d(-3%, 2%, 0) scale(0.96); opacity: 0.82; }
+  100% { transform: translate3d(6%, -4%, 0) scale(1.06); opacity: 1; }
 }
-.hero-orbit-core {
-  position: absolute;
-  width: clamp(210px, 34vw, 390px);
-  height: clamp(210px, 34vw, 390px);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(244, 213, 72, 0.24) 0%, rgba(118, 87, 255, 0.14) 42%, transparent 70%);
-  transform: translate3d(0, 0, 0) scale(1);
-  animation: fluxoCorePulse 5.5s ease-in-out infinite;
-  will-change: transform, opacity;
+@keyframes heroSilkDriftB {
+  0% { transform: translate3d(4%, -2%, 0) scale(1.04); opacity: 0.78; }
+  100% { transform: translate3d(-5%, 5%, 0) scale(0.95); opacity: 1; }
 }
-.hero-orbit-ring {
-  position: absolute;
-  border-radius: 50%;
-  border: 1px solid rgba(244, 213, 72, 0.34);
-  box-shadow: 0 0 28px rgba(244, 213, 72, 0.08);
-  will-change: transform;
-}
-.hero-orbit-ring-a {
-  width: clamp(280px, 50vw, 620px);
-  height: clamp(140px, 24vw, 290px);
-  transform: translate3d(0, 0, 0) rotate(-16deg);
-  animation: fluxoOrbitA 18s linear infinite;
-}
-.hero-orbit-ring-b {
-  width: clamp(320px, 58vw, 720px);
-  height: clamp(170px, 29vw, 350px);
-  border-color: rgba(86, 224, 194, 0.26);
-  transform: translate3d(0, 0, 0) rotate(22deg);
-  animation: fluxoOrbitB 24s linear infinite;
-}
-@keyframes fluxoCorePulse {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(0.95); opacity: 0.72; }
-  50% { transform: translate3d(0, 0, 0) scale(1.08); opacity: 1; }
-}
-@keyframes fluxoOrbitA {
-  0% { transform: translate3d(0, 0, 0) rotate(-16deg) scale(1); }
-  50% { transform: translate3d(0, 0, 0) rotate(164deg) scale(1.04); }
-  100% { transform: translate3d(0, 0, 0) rotate(344deg) scale(1); }
-}
-@keyframes fluxoOrbitB {
-  0% { transform: translate3d(0, 0, 0) rotate(22deg) scale(1.03); }
-  50% { transform: translate3d(0, 0, 0) rotate(-158deg) scale(0.96); }
-  100% { transform: translate3d(0, 0, 0) rotate(-338deg) scale(1.03); }
-}
-.flash-hero.hero-offscreen .hero-orbit-core,
-.flash-hero.hero-offscreen .hero-orbit-ring {
+.flash-hero.hero-offscreen .hero-light-bloom {
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-orbit-core,
-  .hero-orbit-ring-a,
-  .hero-orbit-ring-b {
+  .hero-light-bloom {
     animation: none;
   }
 }
@@ -2074,7 +2109,6 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   50% { opacity: 0.88; }
 }
 @media (max-width: 1023px), (pointer: coarse) {
-  .hero-orbit-ring { box-shadow: none; will-change: auto; }
-  .hero-orbit-core { will-change: auto; }
+  .hero-light-bloom { will-change: auto; }
   .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--site-bg, #101116); }
 }
