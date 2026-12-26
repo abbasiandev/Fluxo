@@ -6,7 +6,6 @@ import { usePrices } from '@/components/LivePrices';
 import { NavigationBar, Footer } from '@/components/Layout';
 import WebGLHero from '@/components/WebGLHero';
 import NeedFinder from '@/components/NeedFinder';
-import Catalog from '@/components/Products/Catalog';
 import SmartBundles from '@/components/Products/SmartBundles';
 import { ArticleCard, type ArticlePreview } from '@/components/Articles/ArticleCard';
 import { products } from '@/data/products';
@@ -114,18 +113,11 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
 
         <NeedFinder products={liveProducts} />
 
-        <section id="products" className="catalog-section" aria-labelledby="catalog-title">
-          <div className="site-container">
-            <h2 id="catalog-title" className="sr-only">اکانت‌های هوش مصنوعی و سایر سرویس‌های دیجیتال</h2>
-            <Catalog products={liveProducts} initialLimit={12} />
-          </div>
-        </section>
-
         <SmartBundles products={liveProducts} />
 
         <section id="faq" className="home-process-faq site-container" aria-labelledby="process-title">
           <div className="process-header">
-            <span className="eyebrow">۰۳ · مسیر ساده خرید و پاسخ به سوالات</span>
+            <span className="eyebrow">۰۲ · مسیر ساده خرید و پاسخ به سوالات</span>
             <h2 id="process-title">در ۳ قدم ساده، <span className="accent-text">فعال و آماده استفاده.</span></h2>
           </div>
 
@@ -165,7 +157,7 @@ export default function HomePage({ featuredArticles }: { featuredArticles: Artic
 
         <section id="articles" className="guides-section site-container" aria-labelledby="guides-title">
           <div className="editorial-heading">
-            <span className="eyebrow">۰۴ · راهنمای انتخاب</span>
+            <span className="eyebrow">۰۳ · راهنمای انتخاب</span>
             <h2 id="guides-title">کمتر جست‌وجو کنید.<br /><span className="accent-text">بهتر انتخاب کنید.</span></h2>
             <p>راهنماها و مقایسه‌هایی برای فهمیدن تفاوت ابزارها قبل از خرید.</p>
           </div>

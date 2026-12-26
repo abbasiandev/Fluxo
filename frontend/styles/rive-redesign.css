@@ -1460,10 +1460,13 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   cursor: pointer;
 }
 .need-budget-pill.is-active {
-  background: var(--site-accent);
-  border-color: var(--site-accent);
-  color: #171713;
+  background: rgba(244, 213, 72, 0.12);
+  border-color: var(--site-accent-text);
+  color: var(--site-accent-text);
   font-weight: 700;
+}
+:root[data-theme='light'] .need-budget-pill.is-active {
+  background: rgba(244, 213, 72, 0.18);
 }
 .need-pick-card { position: relative; }
 .need-pick-card.is-top-pick { border-color: var(--site-accent-text); }

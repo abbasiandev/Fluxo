@@ -269,9 +269,9 @@ export default function NeedFinder({ products }: { products: Product[] }) {
             مقایسه این {recommended.length.toLocaleString('fa-IR')} گزینه کنار هم ⇄
           </button>
         )}
-        <a href="#products" className="text-link">
-          مقایسه همه اکانت‌ها در کاتالوگ <span aria-hidden="true">↓</span>
-        </a>
+        <Link href="/products" prefetch={false} className="site-button">
+          مشاهده همه {products.length.toLocaleString('fa-IR')} اکانت در کاتالوگ <span aria-hidden="true">←</span>
+        </Link>
       </div>
 
       {compareOpen && recommended.length >= 2 && (

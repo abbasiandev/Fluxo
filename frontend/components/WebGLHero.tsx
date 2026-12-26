@@ -56,7 +56,7 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
         <p>نیازتان را مشخص کنید، ابزارها را کنار هم بسنجید و اکانت اصلی را با قیمت شفاف و ضمانت فعال‌سازی انتخاب کنید.</p>
         <div className="flash-actions hero-cta-group">
           <a href="#need-finder" className="flash-button primary">شروع انتخاب سریع (۳۰ ثانیه) <span aria-hidden="true">↙</span></a>
-          <a href="#products" className="flash-button secondary">مشاهده همه اکانت‌ها</a>
+          <Link href="/products" prefetch={false} className="flash-button secondary">مشاهده همه اکانت‌ها</Link>
         </div>
         <div className="hero-trust-strip" aria-label="مزیت‌های خرید از فلوکسو">
           <a href={ENAMAD_VERIFY_URL} referrerPolicy="origin" target="_blank" className="hero-trust-link">

@@ -55,16 +55,7 @@ export function NavigationBar() {
     if (router.pathname !== '/') return;
 
     const updateActiveSection = () => {
-      const marker = window.scrollY + Math.min(window.innerHeight * 0.35, 280);
-      let nextSection = 'home';
-
-      links.forEach((link) => {
-        if (link.section === 'support' || link.section === 'articles') return;
-        const section = document.getElementById(link.section);
-        if (section && section.offsetTop <= marker) nextSection = link.section;
-      });
-
-      setActiveSection(nextSection);
+      setActiveSection('home');
     };
 
     updateActiveSection();
@@ -131,8 +122,8 @@ export function NavigationBar() {
     router.pathname === href || (href !== '/' && router.pathname.startsWith(`${href}/`));
 
   const linkHref = (link: (typeof links)[number]) => {
-    if (link.section === 'articles' || link.section === 'support') return link.href;
-    return router.pathname === '/' ? `#${link.section}` : link.href;
+    if (link.section === 'home') return router.pathname === '/' ? '#home' : '/';
+    return link.href;
   };
 
   const isLinkActive = (link: (typeof links)[number]) =>
