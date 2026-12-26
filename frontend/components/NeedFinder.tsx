@@ -12,7 +12,7 @@ interface NeedOption {
   id: string;
   label: string;
   subtitle: string;
-  fallbackCategories: Product['category'][];
+  fallbackSlugs: string[];
   picks: {
     slug: string;
     role: string;
@@ -31,7 +31,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'writing',
     label: 'نوشتن و تحقیق',
     subtitle: 'گفت‌وگو، نگارش، خلاصه‌سازی PDF و پژوهش سریع',
-    fallbackCategories: ['ai', 'productivity'],
+    fallbackSlugs: ['kimi-ai-pro', 'quillbot-premium', 'grammarly-premium', 'ginger-software-premium', 'microsoft-copilot-pro'],
     picks: [
       { slug: 'chatgpt-plus', role: 'اختصاصی رسمی ($۲۰) · همه‌کاره' },
       { slug: 'grok-ai', role: 'اختصاصی SuperGrok · متصل به وب زنده' },
@@ -42,7 +42,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'coding',
     label: 'برنامه‌نویسی',
     subtitle: 'تکمیل کد، دیباگ، ریفکتور و ساخت سریع‌تر محصول',
-    fallbackCategories: ['devTools', 'ai'],
+    fallbackSlugs: ['kimi-ai-pro', 'sololearn-pro', 'grok-ai'],
     picks: [
       { slug: 'cursor-pro', role: 'اختصاصی رسمی ($۲۰) · بهترین IDE هوشمند' },
       { slug: 'chatgpt-plus', role: 'تحلیل کد، دیباگ و طراحی معماری' },
@@ -53,7 +53,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'design',
     label: 'طراحی و تصویر',
     subtitle: 'ساخت تصویر تبلیغاتی، لوگو، رندر و ادیت حرفه‌ای',
-    fallbackCategories: ['design', 'ai'],
+    fallbackSlugs: ['fotor-pro', 'davinci-ai-art', 'remini-pro-ai', 'adobe-lightroom', 'picsart-gold', 'procreate-digital-art', 'vecteezy-pro'],
     picks: [
       { slug: 'leonardo-ai-pro', role: 'پلن Apprentice · کنترل کامل سبک و رندر' },
       { slug: 'canva-pro', role: 'اختصاصی رسمی فردی (غیراشتراکی)' },
@@ -64,7 +64,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'video',
     label: 'ویدیو و محتوا',
     subtitle: 'تولید ویدیو از متن، تدوین هوشمند و زیرنویس خودکار',
-    fallbackCategories: ['media', 'design', 'ai'],
+    fallbackSlugs: ['higgsfield-ai-cinema', 'captions-ai-pro', 'inshot-pro', 'inmelo-vip', 'reface-ai-pro'],
     picks: [
       { slug: 'runway-gen3-pro', role: 'پلن Standard · تولید ویدیو سینمایی' },
       { slug: 'capcut-pro', role: 'اختصاصی رسمی · محبوب برای ریلز' },
@@ -75,7 +75,7 @@ const NEED_OPTIONS: NeedOption[] = [
     id: 'audio-language',
     label: 'موسیقی و زبان',
     subtitle: 'ساخت آهنگ با AI، استریم موسیقی و یادگیری زبان',
-    fallbackCategories: ['music', 'productivity'],
+    fallbackSlugs: ['soundful-ai-music', 'apple-music', 'youtube-music-premium', 'soundcloud-go-plus', 'epidemic-sound', 'talkpal-ai-premium', 'learna-ai-tutor', 'reallife-english', 'busuu-premium-plus', 'drops-language-learning', 'yousician-premium-plus', 'ultimate-guitar-pro'],
     picks: [
       { slug: 'suno-ai-pro', role: 'اقتصادی · ساخت آهنگ کامل از متن' },
       { slug: 'spotify-premium', role: 'اختصاصی ریجن آمریکا · بدون تبلیغ' },
@@ -142,14 +142,12 @@ export default function NeedFinder({ products }: { products: Product[] }) {
     const usedIds = new Set(matchingCurated.map((entry) => entry.product.id));
 
     if (matchingCurated.length < 3) {
-      const extras = products
+      const extras = selectedNeed.fallbackSlugs
+        .map((slug) => products.find((item) => item.slug === slug))
         .filter(
-          (item) =>
-            !usedIds.has(item.id) &&
-            selectedNeed.fallbackCategories.includes(item.category) &&
-            matchesBudget(item.price, budget),
+          (item): item is Product =>
+            item !== undefined && !usedIds.has(item.id) && matchesBudget(item.price, budget),
         )
-        .sort((a, b) => a.price - b.price)
         .slice(0, 3 - matchingCurated.length)
         .map((product) => ({ product, role: 'متناسب با بودجه انتخابی' }));
       return [...matchingCurated, ...extras];

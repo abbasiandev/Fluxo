@@ -134,7 +134,7 @@ class UsdAutoRefreshTests(unittest.TestCase):
             time.sleep(0.05)
 
         self.assertEqual(fetch_calls, 1)
-        self.assertTrue(all(len(r[0]) == 78 and r[2] == 292000 and r[3] == "live" for r in results))
+        self.assertTrue(all(len(r[0]) == 73 and r[2] == 292000 and r[3] == "live" for r in results))
         # chatgpt-plus ($20, anchor 10.5%): 20 * 292,000 * 1.105 + 16,000 = 6,469,200 -> ceil 6,470,000
         self.assertEqual(results[0][0]["chatgpt-plus"], 6470000.0)
         # grok-ai ($30, anchor 10.5%): 30 * 292,000 * 1.105 + 16,000 = 9,695,800 -> ceil 9,696,000

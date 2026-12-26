@@ -30,7 +30,7 @@ export interface Product {
 // The catalog contains related digital services as well as AI accounts. Keep the
 // AI-first storefront explicit so visitors can start with the products Fluxo is
 // positioned around without losing access to the wider inventory.
-const AI_PRODUCT_IDS = new Set([1, 2, 3, 4, 7, 11, 12, 15, 19, 25, 28, 31, 32, 43, 49, 52, 53, 55, 58, 60, 64, 65, 68, 71, 74, 76]);
+const AI_PRODUCT_IDS = new Set([1, 2, 3, 4, 7, 11, 12, 15, 19, 25, 43, 49, 52, 53, 58, 60, 64, 65, 68, 71, 74, 76]);
 
 export function isAiProduct(product: Product): boolean {
   return AI_PRODUCT_IDS.has(product.id);
@@ -43,7 +43,7 @@ const catalogProducts: Product[] = [
     "nameEn": "Leonardo AI Apprentice",
     "slug": "leonardo-ai-pro",
     "brandLogoPath": asset('/brands/leonardo.webp'),
-    "category": "ai",
+    "category": "design",
     "price": 3999000.0,
     "originalPrice": null,
     "hasDiscount": false,
@@ -111,7 +111,7 @@ const catalogProducts: Product[] = [
         "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
       }
     ],
-    "popular": false
+    "popular": true
   },
   {
     "id": 3,
@@ -491,7 +491,7 @@ const catalogProducts: Product[] = [
         "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
       }
     ],
-    "popular": false
+    "popular": true
   },
   {
     "id": 13,
@@ -605,7 +605,7 @@ const catalogProducts: Product[] = [
         "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
       }
     ],
-    "popular": false
+    "popular": true
   },
   {
     "id": 16,
@@ -955,7 +955,7 @@ const catalogProducts: Product[] = [
     "nameEn": "Kling AI Pro",
     "slug": "kling-ai-pro",
     "brandLogoPath": asset('/brands/kling.webp'),
-    "category": "ai",
+    "category": "design",
     "price": 1199000.0,
     "originalPrice": null,
     "hasDiscount": false,
@@ -1042,120 +1042,6 @@ const catalogProducts: Product[] = [
       "فیلترهای سینمایی و هنری انحصاری VIP",
       "تبدیل عکس‌های واقعی به کاراکترهای فانتزی AI",
       "ادیت همزمان چند لایه عکس با کیفیت فوق‌العاده"
-    ],
-    "specifications": [
-      {
-        "label": "نوع اشتراک",
-        "value": "اکانت قانونی و اختصاصی / روی ایمیل شما"
-      },
-      {
-        "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
-      },
-      {
-        "label": "پشتیبانی",
-        "value": "پشتیبانی فلوکسو در تلگرام"
-      },
-      {
-        "label": "گارانتی",
-        "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
-      }
-    ],
-    "popular": false
-  },
-  {
-    "id": 28,
-    "name": "هوش مصنوعی تولید ویدیو گوگل Veo 3 AI Pro",
-    "nameEn": "Google Veo 3 AI",
-    "slug": "google-veo-3-ai",
-    "brandLogoPath": asset('/brands/veo.svg'),
-    "category": "ai",
-    "price": 1599000.0,
-    "originalPrice": 1838000.0,
-    "hasDiscount": true,
-    "duration": "۱ ماه (قابل تمدید)",
-    "description": "مدل نسل جدید هوش مصنوعی گوگل برای تولید ویدیوهای سینمایی با صداگذاری بومی، درک عمیق از فیزیک نور، زوایای دوربین و پرامپت‌های پیچیده.",
-    "features": [
-      "تولید صحنه‌های سینمایی با زوایای دوربین سفارشی",
-      "درک فوق‌العاده از دستورات متنی و تعامل اشیا",
-      "رندر با رزولوشن Full HD و کیفیت پایدار",
-      "اتصال به زیرساخت هوش مصنوعی پیشرفته گوگل"
-    ],
-    "specifications": [
-      {
-        "label": "نوع اشتراک",
-        "value": "اکانت قانونی و اختصاصی / روی ایمیل شما"
-      },
-      {
-        "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
-      },
-      {
-        "label": "پشتیبانی",
-        "value": "پشتیبانی فلوکسو در تلگرام"
-      },
-      {
-        "label": "گارانتی",
-        "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
-      }
-    ],
-    "popular": false
-  },
-  {
-    "id": 31,
-    "name": "اشتراک دستیار پژوهشی گوگل NotebookLM Pro",
-    "nameEn": "Google NotebookLM Pro",
-    "slug": "google-notebooklm",
-    "brandLogoPath": asset('/brands/notebooklm.svg'),
-    "category": "ai",
-    "price": 1599000.0,
-    "originalPrice": null,
-    "hasDiscount": false,
-    "duration": "۱ ماه (قابل تمدید)",
-    "description": "دستیار هوشمند یادداشت‌برداری و تحقیق دانشگاهی با قابلیت تبدیل یادداشت‌ها و فایل‌های PDF به پادکست‌های صوتی گفتگو محور.",
-    "features": [
-      "تحلیل و یادگیری مستقیم از منابع و PDFهای آپلودشده",
-      "تولید خودکار پادکست گفتگومحور صوتی از جزوه‌ها",
-      "استخراج خلاصه، جدول زمانی و نکات کلیدی متون",
-      "ارجاع مستقیم به شماره صفحه منابع برای جلوگیری از خطا"
-    ],
-    "specifications": [
-      {
-        "label": "نوع اشتراک",
-        "value": "اکانت قانونی و اختصاصی / روی ایمیل شما"
-      },
-      {
-        "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
-      },
-      {
-        "label": "پشتیبانی",
-        "value": "پشتیبانی فلوکسو در تلگرام"
-      },
-      {
-        "label": "گارانتی",
-        "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
-      }
-    ],
-    "popular": false
-  },
-  {
-    "id": 32,
-    "name": "اکانت نانو بنانا Nano Banana AI",
-    "nameEn": "Nano Banana AI",
-    "slug": "nano-banana-ai",
-    "brandLogoPath": asset('/brands/nano-banana.svg'),
-    "category": "ai",
-    "price": 1999000.0,
-    "originalPrice": 2298000.0,
-    "hasDiscount": true,
-    "duration": "۱ ماه (قابل تمدید)",
-    "description": "ابزار هوش مصنوعی نسل جدید گوگل برای تولید و ویرایش دقیق تصاویر با حفظ ثبات کاراکتر، نورپردازی طبیعی و اجرای دقیق جزئیات پرامپت.",
-    "features": [
-      "تولید و ویرایش فوتورئالیستی تصاویر با کنترل دقیق روی جزئیات",
-      "حفظ ثبات چهره، محصول و استایل در چندین فریم مختلف",
-      "پشتیبانی عالی از رندر متن و گرافیک تبلیغاتی در تصویر",
-      "سرعت رندر بالا و خروجی آماده برای طراحی و شبکه‌های اجتماعی"
     ],
     "specifications": [
       {
@@ -1525,7 +1411,7 @@ const catalogProducts: Product[] = [
     "nameEn": "Ultimate Guitar Pro",
     "slug": "ultimate-guitar-pro",
     "brandLogoPath": asset('/brands/ultimateguitar.webp'),
-    "category": "productivity",
+    "category": "music",
     "price": 990000.0,
     "originalPrice": 1138000.0,
     "hasDiscount": true,
@@ -1719,7 +1605,7 @@ const catalogProducts: Product[] = [
     "price": 599000.0,
     "originalPrice": null,
     "hasDiscount": false,
-    "duration": "۱ ماه (قابل تمدید)",
+    "duration": "دائمی (ساخت یک‌باره)",
     "description": "ساخت کاملاً قانونی و شخصی‌سازی‌شده Apple ID با ریجن معتبر ایالات متحده، بدون قفل، بدون محدودیت و با امنیت ۱۰۰ درصدی.",
     "features": [
       "ریجن معتبر آمریکا برای دسترسی به تمام اپلیکیشن‌ها",
@@ -1734,7 +1620,7 @@ const catalogProducts: Product[] = [
       },
       {
         "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
+        "value": "دائمی (اختصاصی روی اطلاعات شما)"
       },
       {
         "label": "پشتیبانی",
@@ -1905,7 +1791,7 @@ const catalogProducts: Product[] = [
     "nameEn": "Microsoft Copilot Pro",
     "slug": "microsoft-copilot-pro",
     "brandLogoPath": asset('/brands/copilot.svg'),
-    "category": "devTools",
+    "category": "productivity",
     "price": 2799000.0,
     "originalPrice": 3218000.0,
     "hasDiscount": true,
@@ -2014,44 +1900,6 @@ const catalogProducts: Product[] = [
     "popular": false
   },
   {
-    "id": 55,
-    "name": "دسترسی اختصاصی به مدل‌های باز گوگل Gemma AI Developer",
-    "nameEn": "Google Gemma Developer",
-    "slug": "google-gemma",
-    "brandLogoPath": asset('/brands/gemma.svg'),
-    "category": "ai",
-    "price": 1599000.0,
-    "originalPrice": null,
-    "hasDiscount": false,
-    "duration": "۱ ماه (قابل تمدید)",
-    "description": "خانواده مدل‌های سبک و قدرتمند متن‌باز گوگل توسعه‌یافته بر پایه فناوری Gemini برای ساخت اپلیکیشن‌ها و فاین‌تیون اختصاصی.",
-    "features": [
-      "دسترسی به معماری پیشرفته مدل‌های باز گوگل",
-      "بهینه‌سازی شده برای اجرای سریع روی سرور و دستگاه",
-      "ایده‌آل برای ساخت بات‌ها و سرویس‌های هوشمند سفارشی",
-      "پشتیبانی عالی از برنامه‌نویسی پایتون و ابزارهای داده"
-    ],
-    "specifications": [
-      {
-        "label": "نوع اشتراک",
-        "value": "اکانت قانونی و اختصاصی / روی ایمیل شما"
-      },
-      {
-        "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
-      },
-      {
-        "label": "پشتیبانی",
-        "value": "پشتیبانی فلوکسو در تلگرام"
-      },
-      {
-        "label": "گارانتی",
-        "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
-      }
-    ],
-    "popular": false
-  },
-  {
     "id": 56,
     "name": "اشتراک پایگاه دانش تیمی تترا Tettra Knowledge Management",
     "nameEn": "Tettra Knowledge Base",
@@ -2133,7 +1981,7 @@ const catalogProducts: Product[] = [
     "nameEn": "Cursor Pro AI IDE",
     "slug": "cursor-pro",
     "brandLogoPath": asset('/brands/cursor.webp'),
-    "category": "ai",
+    "category": "devTools",
     "price": 5999000.0,
     "originalPrice": 6898000.0,
     "hasDiscount": true,
@@ -2327,7 +2175,7 @@ const catalogProducts: Product[] = [
     "price": 2999000.0,
     "originalPrice": null,
     "hasDiscount": false,
-    "duration": "۱ ماه (قابل تمدید)",
+    "duration": "دائمی (لایسنس یک‌باره)",
     "description": "استاندارد بی‌رقیب نقاشی دیجیتال، طراحی کاراکتر و تصویرسازی روی آیپد با صدها قلم‌مو (Brush)، سیستم لایه‌ها و پویانمایی تعاملی.",
     "features": [
       "موتور قلم‌موی فوق‌سریع و پاسخگو به فشار Apple Pencil",
@@ -2342,7 +2190,7 @@ const catalogProducts: Product[] = [
       },
       {
         "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
+        "value": "دائمی (لایسنس رسمی App Store آیپد)"
       },
       {
         "label": "پشتیبانی",
@@ -2361,7 +2209,7 @@ const catalogProducts: Product[] = [
     "nameEn": "DaVinci AI Art Pro",
     "slug": "davinci-ai-art",
     "brandLogoPath": asset('/brands/davinci.webp'),
-    "category": "ai",
+    "category": "design",
     "price": 1699000.0,
     "originalPrice": 1953000.0,
     "hasDiscount": true,
@@ -2432,44 +2280,6 @@ const catalogProducts: Product[] = [
     "popular": false
   },
   {
-    "id": 66,
-    "name": "اشتراک ساخت تمپلیت ویدیویی InMelo Pro Music Video Maker",
-    "nameEn": "InMelo Music Video Pro",
-    "slug": "inmelo-video-maker",
-    "brandLogoPath": asset('/brands/inmelo.webp'),
-    "category": "design",
-    "price": 5999000.0,
-    "originalPrice": 6898000.0,
-    "hasDiscount": true,
-    "duration": "۱ ماه (قابل تمدید)",
-    "description": "نرم‌افزار هوشمند ساخت کلیپ‌های کوتاه و ریلزهای جذاب اینستاگرام و تیک‌تاک با صدها ترنزیشن انیمیشنی هماهنگ با موسیقی.",
-    "features": [
-      "هزاران افکت و جلوه ویژه برای ساخت کلیپ‌های وایرال",
-      "بدون تبلیغات و خروجی با حداکثر بیت‌ریت ممکن",
-      "کتابخانه غنی از آهنگ‌های ترند شبکه‌های اجتماعی",
-      "کاربری بسیار سریع و بدون نیاز به مهارت تدوینگری"
-    ],
-    "specifications": [
-      {
-        "label": "نوع اشتراک",
-        "value": "اکانت قانونی و اختصاصی / روی ایمیل شما"
-      },
-      {
-        "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
-      },
-      {
-        "label": "پشتیبانی",
-        "value": "پشتیبانی فلوکسو در تلگرام"
-      },
-      {
-        "label": "گارانتی",
-        "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
-      }
-    ],
-    "popular": false
-  },
-  {
     "id": 67,
     "name": "اشتراک دانلود نامحدود وکتور وکتزی Vecteezy Pro Subscription",
     "nameEn": "Vecteezy Pro Subscription",
@@ -2513,7 +2323,7 @@ const catalogProducts: Product[] = [
     "nameEn": "Runway AI Video Standard",
     "slug": "runway-gen3-pro",
     "brandLogoPath": asset('/brands/runway.webp'),
-    "category": "ai",
+    "category": "design",
     "price": 4999000.0,
     "originalPrice": 5748000.0,
     "hasDiscount": true,
@@ -2741,7 +2551,7 @@ const catalogProducts: Product[] = [
     "nameEn": "Higgsfield AI Cinema",
     "slug": "higgsfield-ai-cinema",
     "brandLogoPath": asset('/brands/higgsfield.webp'),
-    "category": "ai",
+    "category": "design",
     "price": 4399000.0,
     "originalPrice": 5058000.0,
     "hasDiscount": true,
@@ -3076,7 +2886,7 @@ export const categoryLabels: Record<Product['category'], string> = {
   ai: 'هوش مصنوعی',
   music: 'موسیقی',
   devTools: 'ابزار توسعه',
-  design: 'طراحی',
+  design: 'طراحی و ویدیو',
   media: 'رسانه',
   productivity: 'بهره‌وری',
 };

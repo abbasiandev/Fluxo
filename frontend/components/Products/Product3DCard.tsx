@@ -8,7 +8,7 @@ import { getProductDeliveryMeta } from '@/lib/product-meta';
 
 export const categoryLabels: Record<Product['category'], string> = {
   ai: 'هوش مصنوعی',
-  design: 'طراحی',
+  design: 'طراحی و ویدیو',
   devTools: 'برنامه‌نویسی',
   music: 'موسیقی',
   media: 'فیلم و سریال',

@@ -654,7 +654,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'news',
     tags: ['Gemini', 'Google', 'هوش مصنوعی', 'پژوهش'],
     coverImage: '/blog/gemini-advanced-new-features.webp',
-    productSlugs: ['monica-ai-pro', 'google-notebooklm'],
+    productSlugs: ['monica-ai-pro', 'kimi-ai-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''
@@ -680,7 +680,7 @@ upbeat tempo, female vocals, catchy chorus"
 
 ## ۲. ترکیب عالی با NotebookLM برای مطالعه و تحقیق
 
-اگر بخش اصلی کارتان یادداشت‌برداری دانشگاهی یا مرور منابع تخصصی است، استفاده همزمان از [NotebookLM Pro](/products/google-notebooklm) در کنار Gemini کمک می‌کند خروجی‌ها دقیقاً به منابع آپلودشده خودتان ارجاع داشته باشند و احتمال خطا یا اطلاعات ساختگی به حداقل برسد.
+اگر بخش اصلی کارتان یادداشت‌برداری دانشگاهی یا مرور منابع تخصصی است، استفاده همزمان از [NotebookLM Pro](/products) در کنار Gemini کمک می‌کند خروجی‌ها دقیقاً به منابع آپلودشده خودتان ارجاع داشته باشند و احتمال خطا یا اطلاعات ساختگی به حداقل برسد.
 
 ## ۳. کاهش جابه‌جایی بین تب‌ها در کارهای اداری
 
