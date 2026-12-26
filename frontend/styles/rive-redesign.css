@@ -1848,23 +1848,6 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   display: grid;
   place-items: center;
   opacity: 1;
-  transition: opacity 0.6s ease;
-}
-.flash-hero .flash-canvas {
-  opacity: 0;
-  transition: opacity 0.55s ease;
-  contain: strict;
-}
-.flash-hero.webgl-ready .flash-canvas {
-  opacity: 0.92;
-}
-@media (max-width: 1023px), (pointer: coarse) {
-  .flash-hero.webgl-ready .flash-canvas {
-    opacity: 0.78;
-  }
-}
-.flash-hero.webgl-ready .flash-fallback {
-  opacity: 0.28;
 }
 .hero-orbit-core {
   position: absolute;
