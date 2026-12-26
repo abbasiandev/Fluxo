@@ -43,11 +43,10 @@ class PricingSyncTests(unittest.TestCase):
         self.assertEqual(compute_final_toman_price(20.0, 288_900, 18.0), 6_835_000)
 
     def test_tiered_competitive_markup_rules(self) -> None:
-        self.assertEqual(resolve_product_markup_percent("chatgpt-plus", 20.0), 9.5)
-        self.assertEqual(resolve_product_markup_percent("cursor-pro", 20.0), 9.5)
-        self.assertEqual(resolve_product_markup_percent("gemini-advanced", 19.99), 9.5)
-        self.assertEqual(resolve_product_markup_percent("grok-ai", 30.0), 9.5)
-        self.assertEqual(resolve_product_markup_percent("coursera-plus", 59.0), 9.5)
+        self.assertEqual(resolve_product_markup_percent("chatgpt-plus", 20.0), 10.5)
+        self.assertEqual(resolve_product_markup_percent("cursor-pro", 20.0), 10.5)
+        self.assertEqual(resolve_product_markup_percent("grok-ai", 30.0), 10.5)
+        self.assertEqual(resolve_product_markup_percent("coursera-plus", 59.0), 10.5)
         self.assertEqual(resolve_product_markup_percent("suno-ai-pro", 10.0), 11.5)
         self.assertEqual(resolve_product_markup_percent("canva-pro", 15.0), 11.5)
         self.assertEqual(resolve_product_markup_percent("inshot-pro", 4.99), 14.0)

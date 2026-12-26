@@ -67,7 +67,7 @@ export const BUSINESS_PROFILE = {
 export const TOP_PRODUCT_SLUGS = [
   "chatgpt-plus",
   "grok-ai",
-  "gemini-advanced",
+  "suno-ai-pro",
   "cursor-pro",
   "spotify-premium",
 ] as const;
@@ -75,7 +75,7 @@ export const TOP_PRODUCT_SLUGS = [
 export const FOOTER_POPULAR_SLUGS = [
   "chatgpt-plus",
   "grok-ai",
-  "gemini-advanced",
+  "suno-ai-pro",
   "cursor-pro",
   "leonardo-ai-pro",
   "spotify-premium",
@@ -84,8 +84,8 @@ export const FOOTER_POPULAR_SLUGS = [
 export const FOOTER_POPULAR_ITEMS = [
   { slug: "chatgpt-plus", nameEn: "ChatGPT Plus" },
   { slug: "grok-ai", nameEn: "Grok AI (X Premium)" },
-  { slug: "gemini-advanced", nameEn: "Google Gemini Advanced" },
+  { slug: "suno-ai-pro", nameEn: "Suno AI Pro" },
   { slug: "cursor-pro", nameEn: "Cursor Pro AI IDE" },
-  { slug: "leonardo-ai-pro", nameEn: "Leonardo AI Pro" },
+  { slug: "leonardo-ai-pro", nameEn: "Leonardo AI Apprentice" },
   { slug: "spotify-premium", nameEn: "Spotify Premium" },
 ] as const;

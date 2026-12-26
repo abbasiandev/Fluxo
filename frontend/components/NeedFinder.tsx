@@ -6,7 +6,7 @@ import { asset } from '@/lib/assets';
 import { DeferredImg } from '@/components/DeferredImg';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
 
-type BudgetFilter = 'all' | 'under-2m' | '2m-to-6m' | 'over-6m';
+type BudgetFilter = 'all' | 'under-4m' | '4m-to-7m' | 'over-7m';
 
 interface NeedOption {
   id: string;
@@ -21,9 +21,9 @@ interface NeedOption {
 
 const BUDGET_OPTIONS: { id: BudgetFilter; label: string }[] = [
   { id: 'all', label: 'همه بودجه‌ها' },
-  { id: 'under-2m', label: 'اقتصادی (زیر ۲ میلیون)' },
-  { id: '2m-to-6m', label: 'حرفه‌ای (۲ تا ۶ میلیون)' },
-  { id: 'over-6m', label: 'پلن‌های پیشرفته (+۶ میلیون)' },
+  { id: 'under-4m', label: 'اقتصادی (زیر ۴ میلیون)' },
+  { id: '4m-to-7m', label: 'حرفه‌ای (۴ تا ۷ میلیون)' },
+  { id: 'over-7m', label: 'پلن‌های پیشرفته (+۷ میلیون)' },
 ];
 
 const NEED_OPTIONS: NeedOption[] = [
@@ -33,9 +33,9 @@ const NEED_OPTIONS: NeedOption[] = [
     subtitle: 'گفت‌وگو، نگارش، خلاصه‌سازی PDF و پژوهش سریع',
     fallbackCategories: ['ai', 'productivity'],
     picks: [
-      { slug: 'chatgpt-plus', role: 'همه‌کاره و محبوب' },
-      { slug: 'grok-ai', role: 'سریع، تحلیلی و متصل به وب زنده' },
-      { slug: 'gemini-advanced', role: 'اقتصادی و متصل به گوگل' },
+      { slug: 'chatgpt-plus', role: 'اختصاصی رسمی ($۲۰) · همه‌کاره' },
+      { slug: 'grok-ai', role: 'اختصاصی SuperGrok · متصل به وب زنده' },
+      { slug: 'monica-ai-pro', role: 'اقتصادی · دسترسی همزمان به چند مدل AI' },
     ],
   },
   {
@@ -44,9 +44,9 @@ const NEED_OPTIONS: NeedOption[] = [
     subtitle: 'تکمیل کد، دیباگ، ریفکتور و ساخت سریع‌تر محصول',
     fallbackCategories: ['devTools', 'ai'],
     picks: [
-      { slug: 'cursor-pro', role: 'بهترین IDE هوش مصنوعی' },
+      { slug: 'cursor-pro', role: 'اختصاصی رسمی ($۲۰) · بهترین IDE هوشمند' },
       { slug: 'chatgpt-plus', role: 'تحلیل کد، دیباگ و طراحی معماری' },
-      { slug: 'microsoft-copilot-pro', role: 'هماهنگ با اکوسیستم مایکروسافت' },
+      { slug: 'google-colab-pro', role: 'اقتصادی · GPU ابری برای پایتون و AI' },
     ],
   },
   {
@@ -55,8 +55,8 @@ const NEED_OPTIONS: NeedOption[] = [
     subtitle: 'ساخت تصویر تبلیغاتی، لوگو، رندر و ادیت حرفه‌ای',
     fallbackCategories: ['design', 'ai'],
     picks: [
-      { slug: 'leonardo-ai-pro', role: 'کنترل کامل سبک و رندر' },
-      { slug: 'canva-pro', role: 'سریع‌ترین برای گرافیک و شبکه‌های اجتماعی' },
+      { slug: 'leonardo-ai-pro', role: 'پلن Apprentice · کنترل کامل سبک و رندر' },
+      { slug: 'canva-pro', role: 'اختصاصی رسمی فردی (غیراشتراکی)' },
       { slug: 'freepik-premium', role: 'بانک فایل لایه‌باز و ابزار AI' },
     ],
   },
@@ -66,9 +66,9 @@ const NEED_OPTIONS: NeedOption[] = [
     subtitle: 'تولید ویدیو از متن، تدوین هوشمند و زیرنویس خودکار',
     fallbackCategories: ['media', 'design', 'ai'],
     picks: [
-      { slug: 'runway-gen3-pro', role: 'استاندارد تولید ویدیو سینمایی' },
-      { slug: 'capcut-pro', role: 'محبوب‌ترین برای ریلز و تیک‌تاک' },
-      { slug: 'kling-ai-pro', role: 'اقتصادی با خروجی باکیفیت' },
+      { slug: 'runway-gen3-pro', role: 'پلن Standard · تولید ویدیو سینمایی' },
+      { slug: 'capcut-pro', role: 'اختصاصی رسمی · محبوب برای ریلز' },
+      { slug: 'kling-ai-pro', role: 'حرفه‌ای · خروجی سینمایی باکیفیت بالا' },
     ],
   },
   {
@@ -77,17 +77,17 @@ const NEED_OPTIONS: NeedOption[] = [
     subtitle: 'ساخت آهنگ با AI، استریم موسیقی و یادگیری زبان',
     fallbackCategories: ['music', 'productivity'],
     picks: [
-      { slug: 'suno-ai-pro', role: 'ساخت آهنگ کامل از متن' },
-      { slug: 'spotify-premium', role: 'موسیقی بدون تبلیغ و آفلاین' },
-      { slug: 'duolingo-super', role: 'یادگیری پیوسته زبان با تمرین' },
+      { slug: 'suno-ai-pro', role: 'اقتصادی · ساخت آهنگ کامل از متن' },
+      { slug: 'spotify-premium', role: 'اختصاصی ریجن آمریکا · بدون تبلیغ' },
+      { slug: 'duolingo-super', role: 'پلن Super · یادگیری بدون تبلیغ' },
     ],
   },
 ];
 
 function matchesBudget(price: number, budget: BudgetFilter): boolean {
-  if (budget === 'under-2m') return price < 2_000_000;
-  if (budget === '2m-to-6m') return price >= 2_000_000 && price <= 6_000_000;
-  if (budget === 'over-6m') return price > 6_000_000;
+  if (budget === 'under-4m') return price < 4_000_000;
+  if (budget === '4m-to-7m') return price >= 4_000_000 && price <= 7_000_000;
+  if (budget === 'over-7m') return price > 7_000_000;
   return true;
 }
 
@@ -228,7 +228,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
                 <div className="need-pick-body">
                   <span className="catalog-english" dir="ltr">{product.nameEn}</span>
                   <h3>{product.name}</h3>
-                  <span className="need-card-activation">{meta.activationBadge} · تحویل {meta.deliveryBadge}</span>
+                  <span className="need-card-activation">{meta.activationBadge} · {meta.deliveryBadge}</span>
                   <ul className="need-pick-features">
                     {product.features.slice(0, 2).map((feature) => (
                       <li key={feature}>{feature}</li>

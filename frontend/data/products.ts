@@ -30,7 +30,7 @@ export interface Product {
 // The catalog contains related digital services as well as AI accounts. Keep the
 // AI-first storefront explicit so visitors can start with the products Fluxo is
 // positioned around without losing access to the wider inventory.
-const AI_PRODUCT_IDS = new Set([1, 2, 3, 4, 7, 11, 12, 15, 19, 25, 28, 30, 31, 32, 43, 49, 52, 53, 55, 58, 60, 64, 65, 68, 71, 74, 76]);
+const AI_PRODUCT_IDS = new Set([1, 2, 3, 4, 7, 11, 12, 15, 19, 25, 28, 31, 32, 43, 49, 52, 53, 55, 58, 60, 64, 65, 68, 71, 74, 76]);
 
 export function isAiProduct(product: Product): boolean {
   return AI_PRODUCT_IDS.has(product.id);
@@ -39,8 +39,8 @@ export function isAiProduct(product: Product): boolean {
 const catalogProducts: Product[] = [
   {
     "id": 1,
-    "name": "اکانت لئوناردو هوش مصنوعی Leonardo AI Pro",
-    "nameEn": "Leonardo AI Pro",
+    "name": "اکانت لئوناردو هوش مصنوعی Leonardo AI Apprentice",
+    "nameEn": "Leonardo AI Apprentice",
     "slug": "leonardo-ai-pro",
     "brandLogoPath": asset('/brands/leonardo.webp'),
     "category": "ai",
@@ -875,7 +875,7 @@ const catalogProducts: Product[] = [
   },
   {
     "id": 23,
-    "name": "اشتراک دولینگو سوپر / مکس Duolingo Super / Max",
+    "name": "اشتراک دولینگو سوپر Duolingo Super",
     "nameEn": "Duolingo Super",
     "slug": "duolingo-super",
     "brandLogoPath": asset('/brands/duolingo.svg'),
@@ -1100,44 +1100,6 @@ const catalogProducts: Product[] = [
       }
     ],
     "popular": false
-  },
-  {
-    "id": 30,
-    "name": "اکانت گوگل جمینای پرو Google AI Pro (Gemini)",
-    "nameEn": "Google Gemini Advanced",
-    "slug": "gemini-advanced",
-    "brandLogoPath": asset('/brands/gemini.svg'),
-    "category": "ai",
-    "price": 1499000.0,
-    "originalPrice": 1723000.0,
-    "hasDiscount": true,
-    "duration": "۱ ماه (قابل تمدید)",
-    "description": "اشتراک رسمی Google AI Pro با دسترسی به جدیدترین مدل‌های پرچم‌دار Gemini، پژوهش عمیق (Deep Research)، پنجره زمینه گسترده، یکپارچگی با Gmail/Docs/Drive و ۲ ترابایت فضای ابری.",
-    "features": [
-      "دسترسی به جدیدترین نسل مدل‌های پرچم‌دار و استدلالی Gemini",
-      "پنجره زمینه گسترده برای تحلیل PDFهای حجیم، کد و ویدیو",
-      "۲ ترابایت فضای ذخیره‌سازی ابری Google One",
-      "یکپارچگی کامل با جیمیل، داکس و جستجوی گوگل"
-    ],
-    "specifications": [
-      {
-        "label": "نوع اشتراک",
-        "value": "اکانت قانونی و اختصاصی / روی ایمیل شما"
-      },
-      {
-        "label": "مدت اعتبار",
-        "value": "۳۰ روزه (امکان تمدید دوره‌ای)"
-      },
-      {
-        "label": "پشتیبانی",
-        "value": "پشتیبانی فلوکسو در تلگرام"
-      },
-      {
-        "label": "گارانتی",
-        "value": "تضمین ۱۰۰٪ اصالت و بازگشت وجه در صورت قطعی"
-      }
-    ],
-    "popular": true
   },
   {
     "id": 31,
@@ -2547,7 +2509,7 @@ const catalogProducts: Product[] = [
   },
   {
     "id": 68,
-    "name": "اشتراک تولید و تدوین ویدیوی هوش مصنوعی ران‌وی Runway Pro",
+    "name": "اشتراک تولید و تدوین ویدیوی هوش مصنوعی ران‌وی Runway Standard",
     "nameEn": "Runway AI Video Standard",
     "slug": "runway-gen3-pro",
     "brandLogoPath": asset('/brands/runway.webp'),
@@ -2585,8 +2547,8 @@ const catalogProducts: Product[] = [
   },
   {
     "id": 69,
-    "name": "اکانت پریمیوم فری‌پیک Freepik Premium Unlimited Download",
-    "nameEn": "Freepik Premium Unlimited",
+    "name": "اکانت پریمیوم فری‌پیک Freepik Premium",
+    "nameEn": "Freepik Premium",
     "slug": "freepik-premium",
     "brandLogoPath": asset('/brands/freepik.svg'),
     "category": "design",
@@ -2594,7 +2556,7 @@ const catalogProducts: Product[] = [
     "originalPrice": null,
     "hasDiscount": false,
     "duration": "۱ ماه (قابل تمدید)",
-    "description": "محبوب‌ترین بانک گرافیکی دنیا با دسترسی نامحدود به میلیون‌ها فایل PSD لایه‌باز، وکتورهای حرفه‌ای، موکاپ‌های باکیفیت و عکس‌های استوک.",
+    "description": "محبوب‌ترین بانک گرافیکی دنیا با دسترسی روزانه تا ۱۰۰ دانلود از میلیون‌ها فایل PSD لایه‌باز، وکتورهای حرفه‌ای، موکاپ‌های باکیفیت و عکس‌های استوک.",
     "features": [
       "دانلود ۱۰۰ فایل روزانه از بخش Premium فری‌پیک",
       "دسترسی به فایل‌های PSD موکاپ‌های فوق‌العاده باکیفیت",

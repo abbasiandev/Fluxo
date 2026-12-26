@@ -39,7 +39,7 @@ def _infer_baseline_rate(
         return None
     from scripts.sync_prices import calculate_zarinpal_fee, resolve_product_markup_percent
 
-    for slug in ("chatgpt-plus", "cursor-pro", "gemini-advanced", "grok-ai", "suno-ai-pro"):
+    for slug in ("chatgpt-plus", "cursor-pro", "grok-ai", "suno-ai-pro"):
         price = overrides.get(slug)
         usd_base = usd_map.get(slug)
         if price and usd_base and usd_base > 0:

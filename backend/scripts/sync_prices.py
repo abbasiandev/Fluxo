@@ -271,7 +271,6 @@ DEFAULT_MARKUP_PERCENT = 11.5
 ANCHOR_SLUGS = frozenset({
     "chatgpt-plus",
     "cursor-pro",
-    "gemini-advanced",
     "grok-ai",
     "microsoft-copilot-pro",
     "kimi-ai-pro",
@@ -279,7 +278,7 @@ ANCHOR_SLUGS = frozenset({
     "coursera-plus",
     "uptodate-clinical-reference",
 })
-TIER_MARKUP_ANCHOR = 9.5   # High-competition flagship AI & $50+ tools
+TIER_MARKUP_ANCHOR = 10.5  # High-competition flagship AI & $50+ tools (zero-loss w/ card & 3% promo)
 TIER_MARKUP_MID = 11.5     # $12–$49.99 dedicated tools (+ suno-ai-pro)
 TIER_MARKUP_SMALL = 14.0   # Under-$12 tools (protects against fixed card fees)
 ZARINPAL_FEE_PERCENT = 0.5

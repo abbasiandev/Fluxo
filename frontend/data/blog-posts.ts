@@ -215,7 +215,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'comparison',
     tags: ['جایگزین کلاد', 'ChatGPT Plus', 'Gemini Advanced', 'Cursor Pro', 'Kimi AI'],
     coverImage: '/blog/claude-alternatives.webp',
-    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'cursor-pro'],
+    productSlugs: ['chatgpt-plus', 'monica-ai-pro', 'cursor-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''
@@ -250,7 +250,7 @@ upbeat tempo, female vocals, catchy chorus"
 
 ## ۲. Gemini Advanced؛ بهترین گزینه برای فایل‌های طولانی و تحقیق
 
-وقتی سروکارتان با PDFهای چندصدصفحه‌ای، یادداشت‌های Google Docs یا مقایسه همزمان چندین منبع است، [Gemini Advanced](/products/gemini-advanced) سرعت و دقت بسیار بالایی ارائه می‌دهد. ترکیب آن با ابزارهای گوگل باعث می‌شود از نوشتن تا آرشیو کردن خروجی، همه‌چیز در یک مسیر ساده انجام شود.
+وقتی سروکارتان با PDFهای چندصدصفحه‌ای، یادداشت‌های Google Docs یا مقایسه همزمان چندین منبع است، [Gemini Advanced](/products) سرعت و دقت بسیار بالایی ارائه می‌دهد. ترکیب آن با ابزارهای گوگل باعث می‌شود از نوشتن تا آرشیو کردن خروجی، همه‌چیز در یک مسیر ساده انجام شود.
 
 ## ۳. Cursor Pro؛ انتخاب تخصصی برای برنامه‌نویسان
 
@@ -277,7 +277,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'guides',
     tags: ['چک‌لیست خرید', 'اکانت هوش مصنوعی', 'امنیت حساب', 'راهنمای خرید'],
     coverImage: '/blog/ai-subscription-checklist-iran.webp',
-    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'cursor-pro'],
+    productSlugs: ['chatgpt-plus', 'monica-ai-pro', 'cursor-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''
@@ -303,7 +303,7 @@ upbeat tempo, female vocals, catchy chorus"
 
 ## ۲. اشتراک را بر اساس کار هفتگی انتخاب کنید، نه تبلیغات
 
-فقط چون یک ابزار در شبکه‌های اجتماعی پرسرصدا است، لزوماً بهترین گزینه برای شما نیست. اگر ۸۰٪ استفاده‌تان نوشتن کپشن، ایمیل و تحلیل متن است، [ChatGPT Plus](/products/chatgpt-plus) خروجی سریع‌تر و یکدست‌تری می‌دهد. اگر در اکوسیستم گوگل کار می‌کنید و زیاد با PDF و Drive سروکار دارید، [Gemini Advanced](/products/gemini-advanced) منطقی‌تر است. برای کدنویسی روزانه هم [Cursor Pro](/products/cursor-pro) معمولاً ارزش خرید بالاتری از یک چت‌بات عمومی دارد.
+فقط چون یک ابزار در شبکه‌های اجتماعی پرسرصدا است، لزوماً بهترین گزینه برای شما نیست. اگر ۸۰٪ استفاده‌تان نوشتن کپشن، ایمیل و تحلیل متن است، [ChatGPT Plus](/products/chatgpt-plus) خروجی سریع‌تر و یکدست‌تری می‌دهد. اگر در اکوسیستم گوگل کار می‌کنید و زیاد با PDF و Drive سروکار دارید، [Gemini Advanced](/products) منطقی‌تر است. برای کدنویسی روزانه هم [Cursor Pro](/products/cursor-pro) معمولاً ارزش خرید بالاتری از یک چت‌بات عمومی دارد.
 
 ## ۳. ایمیل فعال‌سازی را قبل از سفارش آماده کنید
 
@@ -335,7 +335,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'guides',
     tags: ['امنیت اکانت', 'جلوگیری از بن', 'نشت DNS', 'اتصال امن', 'WebRTC'],
     coverImage: '/blog/prevent-ai-account-ban.webp',
-    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'grok-ai'],
+    productSlugs: ['chatgpt-plus', 'monica-ai-pro', 'grok-ai'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''
@@ -346,7 +346,7 @@ upbeat tempo, female vocals, catchy chorus"
 
 بیشتر مسدودسازی‌های ناگهانی در سرویس‌های هوش مصنوعی تصادفی نیستند. سیستم‌های ضدتقلب این پلتفرم‌ها مجموعه‌ای از سیگنال‌های رفتاری و شبکه‌ای را بررسی می‌کنند و وقتی الگوی اتصال شما غیرعادی به نظر برسد، حساب را محدود یا موقتاً قفل می‌کنند.
 
-خبر خوب این است که با شناخت چند دلیل اصلی و رعایت چند عادت ساده، می‌توان ریسک محدودشدن اشتراک‌هایی مثل [ChatGPT Plus](/products/chatgpt-plus)، [Gemini Advanced](/products/gemini-advanced) یا [Grok AI](/products/grok-ai) را به‌شکل محسوسی کاهش داد.
+خبر خوب این است که با شناخت چند دلیل اصلی و رعایت چند عادت ساده، می‌توان ریسک محدودشدن اشتراک‌هایی مثل [ChatGPT Plus](/products/chatgpt-plus)، [Gemini Advanced](/products) یا [Grok AI](/products/grok-ai) را به‌شکل محسوسی کاهش داد.
 
 ## مهم‌ترین دلایل واقعی محدود شدن حساب
 
@@ -386,7 +386,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'tips',
     tags: ['پرامپت‌نویسی', 'بهره‌وری', 'ChatGPT Plus', 'Gemini Advanced', 'آموزش AI'],
     coverImage: '/blog/prompt-engineering-mistakes.webp',
-    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'kimi-ai-pro'],
+    productSlugs: ['chatgpt-plus', 'monica-ai-pro', 'kimi-ai-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''
@@ -395,7 +395,7 @@ upbeat tempo, female vocals, catchy chorus"
     readTime: 11,
     content: `# چرا پاسخ‌های هوش مصنوعی کلیشه‌ای می‌شوند؟ ۹ خطای پرامپت‌نویسی و راه اصلاح آن‌ها
 
-اگر تا به حال از ابزارهایی مثل [ChatGPT Plus](/products/chatgpt-plus)، [Gemini Advanced](/products/gemini-advanced) یا [Kimi AI](/products/kimi-ai-pro) جواب‌های کلی، طولانی یا بی‌روح گرفته‌اید، در ۹۰٪ موارد مشکل از توان مدل نیست؛ بلکه اطلاعاتی که برای تصمیم‌گیری به آن داده‌اید ناقص بوده است.
+اگر تا به حال از ابزارهایی مثل [ChatGPT Plus](/products/chatgpt-plus)، [Gemini Advanced](/products) یا [Kimi AI](/products/kimi-ai-pro) جواب‌های کلی، طولانی یا بی‌روح گرفته‌اید، در ۹۰٪ موارد مشکل از توان مدل نیست؛ بلکه اطلاعاتی که برای تصمیم‌گیری به آن داده‌اید ناقص بوده است.
 
 ## فرمول ۵ بخشی یک پرامپت حرفه‌ای
 
@@ -463,7 +463,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'comparison',
     tags: ['ChatGPT Plus', 'Gemini Advanced', 'Grok AI', 'مقایسه هوش مصنوعی'],
     coverImage: '/blog/chatgpt-vs-gemini-vs-grok.webp',
-    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'grok-ai'],
+    productSlugs: ['chatgpt-plus', 'monica-ai-pro', 'grok-ai'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''
@@ -491,7 +491,7 @@ upbeat tempo, female vocals, catchy chorus"
 
 ## کی Gemini Advanced ارزش بیشتری دارد؟
 
-اگر بخش بزرگی از زندگی کاری‌تان داخل Google Drive، Docs و Gmail می‌گذرد یا مدام با فایل‌های PDF طولانی، مقالات انگلیسی و پژوهش‌های چندمنبعی سروکار دارید، [Gemini Advanced](/products/gemini-advanced) سرعت بی‌نظیری در اتصال اطلاعات و جمع‌بندی به شما می‌دهد.
+اگر بخش بزرگی از زندگی کاری‌تان داخل Google Drive، Docs و Gmail می‌گذرد یا مدام با فایل‌های PDF طولانی، مقالات انگلیسی و پژوهش‌های چندمنبعی سروکار دارید، [Gemini Advanced](/products) سرعت بی‌نظیری در اتصال اطلاعات و جمع‌بندی به شما می‌دهد.
 
 ## کی Grok AI برگ برنده است؟
 
@@ -532,7 +532,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'tips',
     tags: ['بهره‌وری', 'ترفندها', 'ChatGPT', 'Gemini'],
     coverImage: '/blog/ai-productivity-tips.webp',
-    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'cursor-pro'],
+    productSlugs: ['chatgpt-plus', 'monica-ai-pro', 'cursor-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''
@@ -548,7 +548,7 @@ upbeat tempo, female vocals, catchy chorus"
 | نوع کار روزانه | ابزار پیشنهادی | خروجی مورد انتظار |
 | --- | --- | --- |
 | نگارش ایمیل، کپشن و گزارش سریع | [ChatGPT Plus](/products/chatgpt-plus) | پیش‌نویس تمیز با لحن قابل‌تنظیم |
-| تحلیل PDF، تحقیق و کار با Docs | [Google AI Pro](/products/gemini-advanced) | خلاصه مستند و جدول مقایسه |
+| تحلیل PDF، تحقیق و کار با Docs | [Google AI Pro](/products) | خلاصه مستند و جدول مقایسه |
 | کدنویسی، ریفکتور و دیباگ | [Cursor Pro](/products/cursor-pro) | ویرایش چندفایلی و بررسی دقیق تغییرات |
 
 ## ۱. جمع‌بندی جلسات بلافاصله پس از پایان
@@ -654,7 +654,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'news',
     tags: ['Gemini', 'Google', 'هوش مصنوعی', 'پژوهش'],
     coverImage: '/blog/gemini-advanced-new-features.webp',
-    productSlugs: ['gemini-advanced', 'google-notebooklm'],
+    productSlugs: ['monica-ai-pro', 'google-notebooklm'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''
@@ -663,7 +663,7 @@ upbeat tempo, female vocals, catchy chorus"
     readTime: 8,
     content: `# بررسی کاربردی Google AI Pro (Gemini)؛ چه قابلیت‌هایی واقعاً به کارتان می‌آید؟
 
-زمانی که قرار است بین یک اشتراک همه‌کاره و [Google AI Pro (Gemini)](/products/gemini-advanced) تصمیم بگیرید، مهم‌ترین پرسش این است که کدام قابلیت‌ها در عمل برای کار روزانه شما ارزش دارند، نه صرفاً در تبلیغات. در این بررسی کوتاه روی چهار مزیت واقعی تمرکز می‌کنیم که تفاوت ملموسی در سرعت کار ایجاد می‌کنند.
+زمانی که قرار است بین یک اشتراک همه‌کاره و [Google AI Pro (Gemini)](/products) تصمیم بگیرید، مهم‌ترین پرسش این است که کدام قابلیت‌ها در عمل برای کار روزانه شما ارزش دارند، نه صرفاً در تبلیغات. در این بررسی کوتاه روی چهار مزیت واقعی تمرکز می‌کنیم که تفاوت ملموسی در سرعت کار ایجاد می‌کنند.
 
 ## مقایسه سریع قابلیت‌های کلیدی
 
@@ -695,7 +695,7 @@ upbeat tempo, female vocals, catchy chorus"
     category: 'tips',
     tags: ['امنیت', 'خرید مطمئن', 'راهنما'],
     coverImage: '/blog/secure-ai-account-purchase.webp',
-    productSlugs: ['chatgpt-plus', 'gemini-advanced', 'cursor-pro'],
+    productSlugs: ['chatgpt-plus', 'monica-ai-pro', 'cursor-pro'],
     author: {
       name: 'تیم فلوکسو',
       avatar: ''

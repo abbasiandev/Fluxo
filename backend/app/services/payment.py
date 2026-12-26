@@ -29,7 +29,7 @@ _BUNDLES = {
     "bundle-video": ("runway-gen3-pro", "capcut-pro"),
 }
 _EXTENDED_PLANS = {
-    "chatgpt-plus", "grok-ai", "gemini-advanced", "cursor-pro", "leonardo-ai-pro",
+    "chatgpt-plus", "grok-ai", "monica-ai-pro", "cursor-pro", "leonardo-ai-pro",
     "suno-ai-pro", "canva-pro", "capcut-pro", "spotify-premium", "youtube-premium",
 }
 
