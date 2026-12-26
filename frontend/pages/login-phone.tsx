@@ -225,7 +225,7 @@ export default function LoginPhone() {
           <div className="bg-white/5 backdrop-blur-2xl rounded-3xl p-8 md:p-10 border border-white/10 shadow-2xl">
             {/* Logo */}
             <div className="flex justify-center mb-8">
-              <Link href="/" aria-label="فلوکسو، بازگشت به صفحه اصلی">
+              <Link href="/" prefetch={false} aria-label="فلوکسو، بازگشت به صفحه اصلی">
                 <Logo variant="full" size="lg" color="white" />
               </Link>
             </div>
@@ -286,7 +286,7 @@ export default function LoginPhone() {
 
                 <p className="text-center text-xs text-gray-400 mt-6 leading-relaxed">
                    با ورود به فلوکسو،{' '}
-                  <Link href={ROUTES.terms} className="text-blue-400 hover:text-blue-300">قوانین و مقررات</Link>
+                  <Link href={ROUTES.terms} prefetch={false} className="text-blue-400 hover:text-blue-300">قوانین و مقررات</Link>
                   {' '}را می‌پذیرید
                 </p>
               </>
@@ -378,7 +378,7 @@ export default function LoginPhone() {
 
           {/* Back to home */}
           <div className="text-center mt-6">
-            <Link href="/" className="text-gray-400 hover:text-white transition-colors text-sm">
+            <Link href="/" prefetch={false} className="text-gray-400 hover:text-white transition-colors text-sm">
               بازگشت به صفحه اصلی
             </Link>
           </div>

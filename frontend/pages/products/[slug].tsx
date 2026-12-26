@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import { NavigationBar, Footer } from '@/components/Layout';
+import { DeferredImg } from '@/components/DeferredImg';
 import type { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import {
@@ -347,7 +348,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
               <h3>فروشگاه اینترنتی {BUSINESS_PROFILE.brandNameFa} ({BUSINESS_PROFILE.domain})</h3>
               <p>
                 دارای نماد اعتماد الکترونیکی شناسه <strong dir="ltr">{BUSINESS_PROFILE.enamadId}</strong>.{' '}
-                <Link href="/about" className="order-policy-link">مشاهده شناسنامه کسب‌وکار ←</Link>
+                <Link href="/about" prefetch={false} className="order-policy-link">مشاهده شناسنامه کسب‌وکار ←</Link>
               </p>
             </article>
             <article className="before-buy-card">
@@ -373,7 +374,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
             <article className="before-buy-card">
               <span>۰۶ · پیش‌نیاز فنی و پشتیبانی</span>
               <h3>{deliveryMeta.needsVpn ? 'نیاز به آی‌پی غیرایرانی' : 'دسترسی آسان'}</h3>
-              <p>{deliveryMeta.vpnNote} <Link href="/policy#warranty" className="order-policy-link">قوانین کامل ←</Link></p>
+              <p>{deliveryMeta.vpnNote} <Link href="/policy#warranty" prefetch={false} className="order-policy-link">قوانین کامل ←</Link></p>
             </article>
           </div>
         </section>
@@ -472,7 +473,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
                 <Link key={item.id} href={`/products/${item.slug}`} prefetch={false} className="similar-card">
                   <div className="similar-card-top">
                     <div className="catalog-logo">
-                      <img src={asset(item.brandLogoPath)} width="38" height="38" alt="" loading="lazy" />
+                      <DeferredImg src={asset(item.brandLogoPath)} width={38} height={38} alt="" />
                     </div>
                     <span dir="ltr" className="catalog-english">{item.nameEn}</span>
                   </div>

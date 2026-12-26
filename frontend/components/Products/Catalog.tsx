@@ -384,6 +384,7 @@ export default function Catalog({ products, initialLimit }: { products: Product[
                       <td key={product.id}>
                         <Link
                           href={`/products/${product.slug}`}
+                          prefetch={false}
                           className="site-button compare-select-link"
                           onClick={() => setCompareOpen(false)}
                         >

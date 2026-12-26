@@ -409,7 +409,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                     <span dir="ltr">{phoneInput}</span> تماس می‌گیرد.
                   </p>
                   <div className="order-callback-links">
-                    <Link href="/account#track" className="pay-button order-telegram-cta" onClick={onClose}>
+                    <Link href="/account#track" prefetch={false} className="pay-button order-telegram-cta" onClick={onClose}>
                       پیگیری وضعیت سفارش ←
                     </Link>
                     <a
@@ -496,9 +496,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
                       }}
                     />
                     <span>
-                      <Link href={ROUTES.terms} className="order-policy-link">قوانین و مقررات</Link>،{' '}
-                      <Link href={`${ROUTES.policy}#delivery`} className="order-policy-link">شرایط تحویل دیجیتال</Link> و{' '}
-                      <Link href={`${ROUTES.policy}#warranty`} className="order-policy-link">رویه لغو و بازگشت وجه</Link> را مطالعه کرده و می‌پذیرم.
+                      <Link href={ROUTES.terms} prefetch={false} className="order-policy-link">قوانین و مقررات</Link>،{' '}
+                      <Link href={`${ROUTES.policy}#delivery`} prefetch={false} className="order-policy-link">شرایط تحویل دیجیتال</Link> و{' '}
+                      <Link href={`${ROUTES.policy}#warranty`} prefetch={false} className="order-policy-link">رویه لغو و بازگشت وجه</Link> را مطالعه کرده و می‌پذیرم.
                     </span>
                   </label>
 
@@ -548,7 +548,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
 
               <p className="security-note">
                 اطلاعات شما فقط برای فعال‌سازی و پیگیری سفارش استفاده می‌شود.{' '}
-                <Link href={ROUTES.terms} className="order-policy-link">قوانین و مقررات و بازگشت وجه</Link>
+                <Link href={ROUTES.terms} prefetch={false} className="order-policy-link">قوانین و مقررات و بازگشت وجه</Link>
               </p>
             </div>
           ) : (

@@ -75,14 +75,14 @@ export default function PaymentResultPage() {
           <div className="payment-result-actions">
             {isSuccess ? (
               <>
-                <Link href="/account#track" className="site-button">پیگیری وضعیت سفارش ←</Link>
+                <Link href="/account#track" prefetch={false} className="site-button">پیگیری وضعیت سفارش ←</Link>
                 <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="compare-clear-btn">
                   ارسال کد در تلگرام ↗
                 </a>
               </>
             ) : (
               <>
-                <Link href="/products" className="site-button">بازگشت به کاتالوگ اکانت‌ها ←</Link>
+                <Link href="/products" prefetch={false} className="site-button">بازگشت به کاتالوگ اکانت‌ها ←</Link>
                 <a href={telegramUrl} target="_blank" rel="noopener noreferrer" className="compare-clear-btn">
                   ارتباط با پشتیبانی تلگرام ↗
                 </a>

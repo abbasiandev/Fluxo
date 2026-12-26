@@ -11,6 +11,9 @@ export default function Document() {
           type="font/woff2"
           crossOrigin="anonymous"
         />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <script dangerouslySetInnerHTML={{ __html: `try{document.documentElement.dataset.theme=localStorage.getItem('fluxo-theme')==='light'?'light':'dark'}catch(e){document.documentElement.dataset.theme='dark'}` }} />
         <script dangerouslySetInnerHTML={{ __html: `document.addEventListener('click',function(e){if(window.__FLUXO_HYDRATED__)return;var t=e.target;if(!t||!t.closest)return;var n=t.closest('[data-need-id]');if(n){window.__FLUXO_PENDING_NEED__=n.getAttribute('data-need-id');return;}var b=t.closest('[data-budget-id]');if(b){window.__FLUXO_PENDING_BUDGET__=b.getAttribute('data-budget-id');}},true);` }} />
         <script dangerouslySetInnerHTML={{ __html: `
@@ -50,7 +53,7 @@ export default function Document() {
             var timer = setTimeout(function () { controller.abort(); }, 8000);
             window.__priceStart = performance.now();
             window.__priceRequest = fetch('/api/v1/products/catalog-prices', {
-              cache: 'no-store', credentials: 'omit', signal: controller.signal
+              cache: 'no-store', credentials: 'omit', priority: 'low', signal: controller.signal
             }).then(function (r) { return r.ok ? r.json() : null; })
               .catch(function () { return null; })
               .finally(function () { clearTimeout(timer); window.__FLUXO_PRICES_MS__ = performance.now() - window.__priceStart; });

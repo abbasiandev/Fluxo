@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
@@ -27,16 +27,6 @@ export function NavigationBar() {
   const [activeSection, setActiveSection] = useState('home');
   const toggleRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-
-  const prefetchRoute = useCallback(
-    (href: string) => {
-      if (!href.startsWith('/')) return;
-      const cleanPath = href.split('#')[0].split('?')[0];
-      if (!cleanPath || cleanPath === router.pathname) return;
-      router.prefetch(cleanPath).catch(() => undefined);
-    },
-    [router],
-  );
 
   useEffect(() => {
     setLight(document.documentElement.dataset.theme === 'light');
@@ -159,8 +149,6 @@ export function NavigationBar() {
             prefetch={false}
             className="site-wordmark"
             aria-label="فلوکسو، صفحه اصلی"
-            onPointerEnter={() => prefetchRoute('/')}
-            onTouchStart={() => prefetchRoute('/')}
           >
             <span className="wordmark-symbol" aria-hidden="true">F<span>.</span></span>
             <span>فلوکسو</span>
@@ -176,8 +164,6 @@ export function NavigationBar() {
                   prefetch={false}
                   className={active ? 'is-active' : undefined}
                   aria-current={active ? 'location' : undefined}
-                  onPointerEnter={() => prefetchRoute(href)}
-                  onTouchStart={() => prefetchRoute(href)}
                 >
                   {link.label}
                 </Link>
@@ -203,8 +189,6 @@ export function NavigationBar() {
               prefetch={false}
               aria-label={user ? 'حساب کاربری' : 'پیگیری سفارش و حساب کاربری'}
               title={user ? 'حساب کاربری' : 'پیگیری سفارش'}
-              onPointerEnter={() => prefetchRoute('/account')}
-              onTouchStart={() => prefetchRoute('/account')}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
                 <circle cx="12" cy="8" r="4" />
@@ -215,8 +199,6 @@ export function NavigationBar() {
               className="nav-account"
               href={accountHref}
               prefetch={false}
-              onPointerEnter={() => prefetchRoute(accountHref)}
-              onTouchStart={() => prefetchRoute(accountHref)}
             >
               {user ? 'حساب کاربری' : 'ورود / پیگیری'}
             </Link>

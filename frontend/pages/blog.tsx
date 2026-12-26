@@ -4,6 +4,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import GlassContainer from '../components/GlassContainer';
 import { NavigationBar, Footer } from '@/components/Layout';
+import { DeferredImg } from '@/components/DeferredImg';
 import { SITE_URL, SUPPORT_URL } from '@/lib/constants';
 import { asset } from '@/lib/assets';
 import { BLOG_CATEGORIES, type PostSummary } from '../data/blog-categories';
@@ -150,7 +151,7 @@ function BlogContent({
 
           {filteredPosts.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredPosts.map((post) => (
+              {filteredPosts.map((post, index) => (
                 <Link key={post.slug} href={`/blog/${post.slug}`} prefetch={false}>
                   <GlassContainer
                     elevation="light"
@@ -159,11 +160,12 @@ function BlogContent({
                   >
                     <div className="h-48 relative overflow-hidden bg-gradient-to-br from-teal-500/15 to-cyan-500/15">
                       {post.coverImage ? (
-                        <img
+                        <DeferredImg
                           src={asset(post.coverImage)}
                           alt={post.title}
-                          loading="lazy"
-                          decoding="async"
+                          width={640}
+                          height={360}
+                          eagerAfterLoad={index < 3}
                           className="w-full h-full object-cover"
                         />
                       ) : (

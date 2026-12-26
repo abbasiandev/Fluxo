@@ -1,7 +1,6 @@
 import { Amount } from '@/components/LivePrices';
-import React, { useCallback } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import { DeferredImg } from '@/components/DeferredImg';
@@ -31,13 +30,7 @@ export function Product3DCard({
   compareDisabled = false,
   onToggleCompare,
 }: Product3DCardProps) {
-  const router = useRouter();
   const deliveryMeta = getProductDeliveryMeta(product);
-  const prefetchProduct = useCallback(() => {
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (connection?.saveData || /2g|3g/.test(connection?.effectiveType || '')) return;
-    router.prefetch(`/products/${product.slug}`).catch(() => undefined);
-  }, [router, product.slug]);
 
   const content = (
     <>
@@ -75,8 +68,6 @@ export function Product3DCard({
         className="catalog-card-link"
         href={`/products/${product.slug}`}
         prefetch={false}
-        onPointerEnter={event => { if (event.pointerType === 'mouse') prefetchProduct(); }}
-        onFocus={prefetchProduct}
       >
         {content}
       </Link>

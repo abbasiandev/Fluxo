@@ -7,10 +7,11 @@ import {
   ROUTES,
 } from '@/lib/constants';
 
-// Keep the official markup intact, but never let the third-party image delay window.load.
+// Keep the official markup intact, but never let a hung third-party image freeze the browser spinner.
 function TrustSeal() {
   const slot = useRef<HTMLDivElement>(null);
   const [show, setShow] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
 
   useEffect(() => {
     const element = slot.current;
@@ -25,7 +26,7 @@ function TrustSeal() {
         if (!entry.isIntersecting) return;
         observer?.disconnect();
         setShow(true);
-      }, { rootMargin: '400px' });
+      }, { rootMargin: '40px' });
       observer.observe(element);
     };
     if (document.readyState === 'complete') watch();
@@ -36,9 +37,52 @@ function TrustSeal() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!show || timedOut) return;
+    const img = slot.current?.querySelector('img');
+    if (!img) return;
+    if (img.complete && img.naturalWidth > 0) return;
+
+    let timer: number | undefined;
+    const onLoad = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+    const onError = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      setTimedOut(true);
+    };
+
+    img.addEventListener('load', onLoad, { once: true });
+    img.addEventListener('error', onError, { once: true });
+
+    timer = window.setTimeout(() => {
+      if (!img.complete || img.naturalWidth === 0) {
+        img.src = '';
+        img.removeAttribute('src');
+        setTimedOut(true);
+      }
+    }, 7000);
+
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      img.removeEventListener('load', onLoad);
+      img.removeEventListener('error', onError);
+    };
+  }, [show, timedOut]);
+
   return (
     <div ref={slot} className="footer-enamad">
-      {show && <div dangerouslySetInnerHTML={{ __html: ENAMAD_OFFICIAL_HTML }} />}
+      {show && !timedOut && <div dangerouslySetInnerHTML={{ __html: ENAMAD_OFFICIAL_HTML }} />}
+      {show && timedOut && (
+        <a
+          href={BUSINESS_PROFILE.enamadVerifyUrl}
+          referrerPolicy="origin"
+          target="_blank"
+          className="footer-enamad-fallback"
+        >
+          مشاهده شناسنامه رسمی اینماد ↗
+        </a>
+      )}
     </div>
   );
 }

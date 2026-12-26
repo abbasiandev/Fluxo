@@ -4,6 +4,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import GlassContainer from '../../components/GlassContainer';
 import { NavigationBar, Footer } from '@/components/Layout';
+import { DeferredImg } from '@/components/DeferredImg';
 import type { BlogPost } from '../../data/blog-posts';
 import { BLOG_CATEGORIES, type PostSummary } from '../../data/blog-categories';
 import type { Product } from '@/data/products';
@@ -226,7 +227,7 @@ function BlogPostContent({
       <main id="main-content" tabIndex={-1} className="blog-article-content site-container">
       <div className="relative py-8 pb-32 max-w-4xl">
         {/* Back Button */}
-        <Link href="/blog">
+        <Link href="/blog" prefetch={false}>
           <button className="glass-light hover:glass-hover rounded-xl px-4 py-2 mb-6 flex items-center gap-2 text-gray-300 hover:text-white transition-all">
             <svg className="w-5 h-5 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -286,6 +287,8 @@ function BlogPostContent({
               <img
                 src={asset(post.coverImage)}
                 alt={post.title}
+                width={1200}
+                height={675}
                 className="w-full h-full object-cover"
                 decoding="async"
                 fetchPriority="high"
@@ -312,7 +315,7 @@ function BlogPostContent({
                 return (
                   <Link key={item.id} href={`/products/${item.slug}`} prefetch={false} className="blog-product-card">
                     <div className="blog-product-top">
-                      <img src={asset(item.brandLogoPath)} width="38" height="38" alt="" loading="lazy" />
+                      <DeferredImg src={asset(item.brandLogoPath)} width={38} height={38} alt="" />
                       <span dir="ltr">{item.nameEn}</span>
                     </div>
                     <h3>{item.name}</h3>
@@ -352,7 +355,7 @@ function BlogPostContent({
             <h2 className="text-2xl font-bold text-white mb-6">مقالات مرتبط</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {relatedPosts.map((relatedPost) => (
-                <Link key={relatedPost.slug} href={`/blog/${relatedPost.slug}`}>
+                <Link key={relatedPost.slug} href={`/blog/${relatedPost.slug}`} prefetch={false}>
                   <GlassContainer
                     elevation="light"
                     hover
@@ -360,9 +363,11 @@ function BlogPostContent({
                   >
                     <div className="h-36 relative bg-gradient-to-br from-teal-500/20 to-cyan-500/20 flex items-center justify-center overflow-hidden">
                       {relatedPost.coverImage ? (
-                        <img
+                        <DeferredImg
                           src={asset(relatedPost.coverImage)}
                           alt={relatedPost.title}
+                          width={400}
+                          height={225}
                           className="w-full h-full object-cover"
                         />
                       ) : (

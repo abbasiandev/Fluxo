@@ -2,7 +2,6 @@ import { useEffect } from "react";
 import type { AppProps } from "next/app";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { asset } from "@/lib/assets";
 import { AuthProvider } from "@/context/AuthContext";
 import { FloatingSupport } from "@/components/Layout/FloatingSupport";
 import { LivePrices } from "@/components/LivePrices";
@@ -140,9 +139,6 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="theme-color" content="#070a0d" />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf9f5" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070a0d" />
-
-        {/* Favicon */}
-        <link rel="icon" type="image/svg+xml" href={asset("/favicon.svg")} />
 
         <script
           type="application/ld+json"

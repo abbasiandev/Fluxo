@@ -1739,6 +1739,28 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   background: transparent;
   border-radius: 8px;
 }
+.footer-enamad-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 96px;
+  min-width: 132px;
+  max-width: 168px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--site-line);
+  background: var(--site-raised);
+  color: var(--site-ink);
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+  text-decoration: none;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.footer-enamad-fallback:hover {
+  border-color: var(--site-accent-text);
+  color: var(--site-accent-text);
+}
 
 .about-identity-card,
 .contact-identity-card {

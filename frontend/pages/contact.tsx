@@ -79,7 +79,7 @@ export default function ContactPage() {
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
             <a className="site-button" href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer">باز کردن تلگرام <span aria-hidden="true">↗</span></a>
-            <Link className="compare-clear-btn" href="/account#tickets">ثبت و پیگیری تیکت پشتیبانی</Link>
+            <Link className="compare-clear-btn" href="/account#tickets" prefetch={false}>ثبت و پیگیری تیکت پشتیبانی</Link>
           </div>
         </section>
 
@@ -193,7 +193,7 @@ export default function ContactPage() {
           <article><span>۰۲</span><h2>پاسخ شفاف بگیرید</h2><p>بر اساس بودجه و نیاز واقعی، بهترین گزینه و نوع فعال‌سازی را معرفی می‌کنیم.</p></article>
           <article><span>۰۳</span><h2>با خیال راحت سفارش دهید</h2><p>تمام سفارش‌ها دارای کد پیگیری، ضمانت بازگشت وجه تا فعال‌سازی و اینماد رسمی هستند.</p></article>
         </section>
-        <Link className="text-link support-back-link" href={ROUTES.products}>بازگشت به کاتالوگ اکانت‌ها <span aria-hidden="true">←</span></Link>
+        <Link className="text-link support-back-link" href={ROUTES.products} prefetch={false}>بازگشت به کاتالوگ اکانت‌ها <span aria-hidden="true">←</span></Link>
       </main>
       <Footer />
     </div>

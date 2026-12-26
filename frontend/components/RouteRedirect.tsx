@@ -22,7 +22,7 @@ export default function RouteRedirect({ to, title }: { to: string; title: string
          <span className="eyebrow">مسیر فلوکسو تغییر کرده است</span>
         <h1>در حال انتقال به<br /><span className="accent-text">صفحه اصلی این بخش.</span></h1>
         <p>اگر انتقال خودکار انجام نشد، از لینک زیر ادامه دهید.</p>
-        <Link className="site-button" href={to}>ادامه به صفحه مقصد <span aria-hidden="true">←</span></Link>
+        <Link className="site-button" href={to} prefetch={false}>ادامه به صفحه مقصد <span aria-hidden="true">←</span></Link>
       </main>
       <Footer />
     </div>

@@ -100,10 +100,10 @@ export default function AboutPage() {
         </div>
 
         <div className="policy-actions">
-          <Link href={ROUTES.terms} className="site-button">
+          <Link href={ROUTES.terms} prefetch={false} className="site-button">
             مطالعه قوانین و مقررات ←
           </Link>
-          <Link href={ROUTES.contact} className="text-link">
+          <Link href={ROUTES.contact} prefetch={false} className="text-link">
             تماس با پشتیبانی <span aria-hidden="true">←</span>
           </Link>
           <a href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer" className="text-link">
