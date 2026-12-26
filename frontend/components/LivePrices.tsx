@@ -1,3 +1,4 @@
+import { useRouter } from 'next/router';
 import { LivePriceGate } from './Layout/LivePriceGate';
 import {
   createContext,
@@ -37,6 +38,7 @@ export function LivePrices({
   active?: boolean;
   children: ReactNode;
 }) {
+  const route = useRouter().asPath.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
   // Initial SSR and first client render must match with zero blocking overlay.
   const [prices, setPrices] = useState<Prices | null>(null);
   const [status, setStatus] = useState<PriceStatus>('idle');
@@ -46,13 +48,9 @@ export function LivePrices({
   statusRef.current = status;
 
   const runSync = useCallback((isMounted: () => boolean) => {
+    // A stored price may be displayed while revalidating, but is not a live quote.
     const cached = getCachedLivePrices();
-    if (cached && Object.keys(cached).length > 0) {
-      setPrices(cached);
-      setStatus('live');
-      return () => undefined;
-    }
-
+    if (cached) setPrices(cached);
     setStatus('loading');
     setDismissed(false);
     const uiTimer = window.setTimeout(() => {
@@ -61,7 +59,7 @@ export function LivePrices({
       }
     }, 4000);
 
-    fetchPrices().then((result) => {
+    fetchPrices(true).then((result) => {
       window.clearTimeout(uiTimer);
       if (!isMounted()) return;
       if (result && Object.keys(result).length > 0) {
@@ -85,14 +83,23 @@ export function LivePrices({
       mounted = false;
       cleanup();
     };
-  }, [active, attempt, runSync]);
+  }, [active, attempt, route, runSync]);
+
+  useEffect(() => {
+    if (!active) return;
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setAttempt(n => n + 1);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, [active]);
 
   useEffect(() => {
     if (!active) return;
     let mounted = true;
     const onOnline = () => {
       if (statusRef.current !== 'fallback') return;
-      fetchPrices().then((result) => {
+      fetchPrices(true).then((result) => {
         if (!mounted) return;
         if (result && Object.keys(result).length > 0) {
           setPrices(result);
@@ -118,13 +125,7 @@ export function LivePrices({
     if (statusRef.current === 'live' && prices && Object.keys(prices).length > 0) {
       return prices;
     }
-    const cached = getCachedLivePrices();
-    if (cached && Object.keys(cached).length > 0) {
-      setPrices(cached);
-      setStatus('live');
-      return cached;
-    }
-    const result = await fetchPrices();
+    const result = await fetchPrices(true);
     if (result && Object.keys(result).length > 0) {
       setPrices(result);
       setStatus('live');

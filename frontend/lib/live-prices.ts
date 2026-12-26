@@ -65,10 +65,10 @@ export function invalidatePrices(): void {
   }
 }
 
-export function fetchPrices(): Promise<Record<string, number>> {
-  const cached = getCachedLivePrices();
-  if (cached) return Promise.resolve(cached);
+export function fetchPrices(refresh = false): Promise<Record<string, number>> {
   if (inFlightPromise) return inFlightPromise;
+  const cached = refresh ? null : getCachedLivePrices();
+  if (cached) return Promise.resolve(cached);
   const win = window as Window & {
     __priceStart?: number;
     __priceRequest?: Promise<{ prices: Record<string, number> } | null>;

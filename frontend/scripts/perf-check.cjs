@@ -64,6 +64,33 @@ async function run() {
         return route.continue();
       });
 
+      if (process.env.BOOT) {
+        const page = await ctx.newPage();
+        let documents = 0;
+        const errors = [];
+        page.on('pageerror', err => errors.push(err.message));
+        page.on('request', req => { if (req.isNavigationRequest()) documents++; });
+        await page.route('**/_next/static/**/*.js', route => route.abort());
+        await page.addInitScript(() => sessionStorage.setItem('fluxo_live_prices_v2',
+          JSON.stringify({ ts: Date.now(), prices: { 'chatgpt-plus': 99000 } })));
+        for (const url of ['/', '/products/', '/products/chatgpt-plus/', '/blog/']) {
+          documents = 0;
+          counts.set(page, 0);
+          await page.goto(base + url, {timeout: 5000});
+          await page.waitForFunction(() => window.__FLUXO_HYDRATED__, null, {timeout: 2500});
+          await page.waitForTimeout(300);
+          assert.equal(documents, 1);
+          assert.equal(await page.evaluate(() => document.readyState), 'complete');
+          assert.equal(counts.get(page), url === '/blog/' ? 0 : 1);
+          if (url !== '/blog/') {
+            assert.equal(await page.locator('.live-amount').first().innerText(), (1234567).toLocaleString('fa-IR'));
+          }
+          assert.deepEqual(errors, []);
+        }
+        console.log({mobile, startup: 'passed'});
+        await ctx.close();
+        continue;
+      }
       if (process.env.SEAL) {
         const page = await ctx.newPage();
         let requests = 0;
@@ -223,16 +250,17 @@ async function flows(ctx, base, mobile) {
   assert.equal(await cards.first().locator('.live-amount').innerText(), (1234567).toLocaleString('fa-IR'));
   assert.equal(requests, 1);
 
-  // 2) Client navigation & reload within session reuse sessionStorage with ZERO extra price fetches.
+  // Each new pricing route revalidates, even if sessionStorage is warm.
+  mode = 'ok';
   await page.locator('.catalog-card-link').first().click();
   await page.waitForSelector('.purchase-button:enabled');
   await page.waitForTimeout(450);
   assert.equal(await page.locator('.route-progress-bar.is-active').count(), 0, 'route bar stuck');
-  assert.equal(requests, 1);
+  assert.equal(requests, 2);
   await page.reload();
   await page.waitForFunction(() => window.__FLUXO_HYDRATED__);
   await page.waitForTimeout(300);
-  assert.equal(requests, 1, 'sessionStorage should prevent duplicate fetch on reload');
+  assert.equal(requests, 3, 'reload must revalidate once');
   assert.equal(await pill.count(), 0);
 
   // 3) Graceful fallback + manual retry on 500 and offline (CTA remains enabled).

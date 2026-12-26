@@ -57,34 +57,6 @@ export default function Document() {
                   pushBootErr('JS_ERR:' + event.message);
                 }
               }
-              if (!el || el.tagName !== 'SCRIPT' || !el.src || el.src.indexOf('/_next/static/') === -1) return;
-              try {
-                var key = 'fluxo_chunk_reload_at';
-                var last = Number(sessionStorage.getItem(key) || '0');
-                if (Date.now() - last < 60000) return;
-                sessionStorage.setItem(key, String(Date.now()));
-              } catch (e) { return; }
-              var reload = function () { location.reload(); };
-              var tasks = [];
-              if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
-                tasks.push(
-                  navigator.serviceWorker.getRegistrations().then(function (regs) {
-                    return Promise.all(regs.map(function (reg) { return reg.unregister().catch(function () {}); }));
-                  }).catch(function () {})
-                );
-              }
-              if (window.caches && caches.keys) {
-                tasks.push(
-                  caches.keys().then(function (keys) {
-                    return Promise.all(keys.filter(function (k) { return k.indexOf('fluxo-') === 0; }).map(function (k) { return caches.delete(k).catch(function () {}); }));
-                  }).catch(function () {})
-                );
-              }
-              if (tasks.length) {
-                Promise.all(tasks).then(reload, reload);
-              } else {
-                reload();
-              }
             }, true);
 
             setTimeout(function () {
@@ -106,6 +78,7 @@ export default function Document() {
                 var els = document.querySelectorAll('script[src],link[rel="stylesheet"][href]');
                 var missing = [];
                 for (var j = 0; j < els.length; j++) {
+                  if (els[j].noModule && 'noModule' in document.createElement('script')) continue;
                   var u = els[j].src || els[j].href || '';
                   if (u.indexOf('/_next/static/') === -1) continue;
                   var up = u.replace(location.origin, '');
@@ -149,21 +122,11 @@ export default function Document() {
 
             var path = location.pathname;
             if (path !== '/' && path !== '/products' && path.indexOf('/products/') !== 0) return;
-            try {
-              var raw = sessionStorage.getItem('fluxo_live_prices_v2');
-              if (raw) {
-                var parsed = JSON.parse(raw);
-                if (parsed && parsed.ts && parsed.prices && Date.now() - parsed.ts < 1800000 && Object.keys(parsed.prices).length > 0) {
-                  return;
-                }
-              }
-            } catch (e) {}
-
             var controller = new AbortController();
             var timer = setTimeout(function () { controller.abort(); }, 8000);
             window.__priceStart = performance.now();
             window.__priceRequest = fetch('/api/v1/products/catalog-prices', {
-              cache: 'no-store', credentials: 'omit', priority: 'low', signal: controller.signal
+              cache: 'no-store', credentials: 'omit', priority: 'high', signal: controller.signal
             }).then(function (r) { return r.ok ? r.json() : null; })
               .catch(function () { return null; })
               .finally(function () { clearTimeout(timer); window.__FLUXO_PRICES_MS__ = performance.now() - window.__priceStart; });
