@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
+import { DeferredImg } from '@/components/DeferredImg';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
 
 type BudgetFilter = 'all' | 'under-2m' | '2m-to-6m' | 'over-6m';
@@ -220,7 +221,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
                 {index === 0 && <span className="need-top-pick-badge">پیشنهاد اول فلوکسو</span>}
                 <div className="need-pick-top">
                   <div className="catalog-logo">
-                    <img src={asset(product.brandLogoPath)} width="44" height="44" alt="" loading="lazy" />
+                    <DeferredImg src={asset(product.brandLogoPath)} width={44} height={44} alt="" />
                   </div>
                   <span className="need-role-badge">{role}</span>
                 </div>
@@ -301,7 +302,7 @@ export default function NeedFinder({ products }: { products: Product[] }) {
                     {recommended.map(({ product }) => (
                       <th key={product.id} scope="col">
                         <div className="compare-col-head">
-                          <img src={asset(product.brandLogoPath)} width="36" height="36" alt="" />
+                          <DeferredImg src={asset(product.brandLogoPath)} width={36} height={36} alt="" />
                           <span dir="ltr">{product.nameEn}</span>
                         </div>
                       </th>

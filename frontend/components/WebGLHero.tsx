@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
+import { DeferredImg } from '@/components/DeferredImg';
 import { ENAMAD_VERIFY_URL } from '@/lib/constants';
 import type { SceneState } from './OrbitalScene';
 
@@ -54,28 +55,36 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
       }
     };
 
+    const startDesktop = () => {
+      if (cancelled) return;
+      scheduleIdle(() => {
+        setShouldLoadAtmosphere(true);
+        setShouldLoad3D(true);
+      }, 400, 80);
+    };
+
     const startMobile3D = () => {
       if (cancelled) return;
       timerId = window.setTimeout(() => {
         if (cancelled) return;
         scheduleIdle(() => setShouldLoad3D(true), 1400, 100);
-      }, 900);
+      }, 600);
     };
 
     if (isDesktopFine) {
-      rafId = window.requestAnimationFrame(() => {
-        if (cancelled) return;
-        scheduleIdle(() => {
-          setShouldLoadAtmosphere(true);
-          setShouldLoad3D(true);
-        }, 250, 60);
-      });
+      if (document.readyState === 'complete') {
+        startDesktop();
+      } else {
+        waitingForLoad = true;
+        window.addEventListener('load', startDesktop, { once: true });
+        timerId = window.setTimeout(startDesktop, 1500);
+      }
     } else if (eff !== 'slow-2g' && eff !== '2g') {
       // Keep mobile LCP/hydration completely uncontested; mount OrbitalScene after load settles.
       if (document.readyState === 'complete') {
         timerId = window.setTimeout(() => {
           if (!cancelled) scheduleIdle(() => setShouldLoad3D(true), 1400, 100);
-        }, 1200);
+        }, 600);
       } else {
         waitingForLoad = true;
         window.addEventListener('load', startMobile3D, { once: true });
@@ -86,7 +95,10 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
       cancelled = true;
       if (rafId !== undefined) window.cancelAnimationFrame(rafId);
       if (timerId !== undefined) window.clearTimeout(timerId);
-      if (waitingForLoad) window.removeEventListener('load', startMobile3D);
+      if (waitingForLoad) {
+        window.removeEventListener('load', startDesktop);
+        window.removeEventListener('load', startMobile3D);
+      }
       if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
         w.cancelIdleCallback(idleId);
       }
@@ -179,7 +191,7 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
             <div className="hero-quick-list">
               {featuredProducts.map((item) => (
                 <Link key={item.id} href={`/products/${item.slug}`} prefetch={false} className="hero-quick-chip">
-                  <img src={asset(item.brandLogoPath)} width="22" height="22" alt="" loading="lazy" decoding="async" />
+                  <DeferredImg src={asset(item.brandLogoPath)} width={22} height={22} alt="" eagerAfterLoad />
                   <strong dir="ltr">{item.nameEn}</strong>
                   <span><Amount value={item.price} slug={item.slug} /> تومان</span>
                 </Link>

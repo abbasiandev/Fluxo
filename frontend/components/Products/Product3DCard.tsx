@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
+import { DeferredImg } from '@/components/DeferredImg';
 import { getProductDeliveryMeta } from '@/lib/product-meta';
 
 export const categoryLabels: Record<Product['category'], string> = {
@@ -42,7 +43,7 @@ export function Product3DCard({
     <>
       <div className="catalog-card-top">
         <div className="catalog-logo">
-          <img src={asset(product.brandLogoPath)} width="48" height="48" alt="" loading="lazy" />
+          <DeferredImg src={asset(product.brandLogoPath)} width={48} height={48} alt="" />
         </div>
         <span className="catalog-category">{categoryLabels[product.category]}</span>
         {product.popular && <span className="catalog-popular">پرفروش</span>}

@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Article } from '@/data/articles';
 import { asset } from '@/lib/assets';
+import { DeferredImg } from '@/components/DeferredImg';
 
 export type ArticlePreview = Pick<
   Article,
@@ -25,12 +26,12 @@ export const ArticleCard: React.FC<ArticleCardProps> = ({ article }) => {
         <div className="article-card">
           {/* Article Image */}
           <div className="article-image-container">
-            <img
+            <DeferredImg
               src={imageSource}
               alt={article.title}
+              width={640}
+              height={360}
               className="article-image"
-              loading="lazy"
-              decoding="async"
             />
             
             {/* Category Badge */}

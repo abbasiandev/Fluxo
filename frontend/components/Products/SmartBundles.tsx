@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
+import { DeferredImg } from '@/components/DeferredImg';
 import { resolveBundles, ResolvedBundle } from '@/lib/bundles';
 
 const PurchaseModal = dynamic(
@@ -49,9 +50,9 @@ export function SmartBundles({ products }: { products: Product[] }) {
             <article key={bundle.id} className="bundle-card">
               <div className="bundle-card-top">
                 <div className="bundle-logos">
-                  <img src={asset(bundle.items[0].brandLogoPath)} width="38" height="38" alt={bundle.items[0].nameEn} loading="lazy" />
+                  <DeferredImg src={asset(bundle.items[0].brandLogoPath)} width={38} height={38} alt={bundle.items[0].nameEn} />
                   <span className="bundle-plus" aria-hidden="true">+</span>
-                  <img src={asset(bundle.items[1].brandLogoPath)} width="38" height="38" alt={bundle.items[1].nameEn} loading="lazy" />
+                  <DeferredImg src={asset(bundle.items[1].brandLogoPath)} width={38} height={38} alt={bundle.items[1].nameEn} />
                 </div>
                 <span className="bundle-savings-pill">{bundle.discountPercent}٪ تخفیف پک</span>
               </div>

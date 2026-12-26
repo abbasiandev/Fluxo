@@ -190,7 +190,32 @@ export function initTelemetry(router: NextRouter): () => void {
 
   const initialRoute = window.location.pathname || "/";
   documentRoute = initialRoute;
-  sendBeacon({ kind: "pageview", route: initialRoute });
+  let pageviewSent = false;
+  let pvTimer: number | undefined;
+  let pvIdle: number | undefined;
+  const wIdle = window as Window & {
+    requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
+  const sendInitialPageview = () => {
+    if (pageviewSent) return;
+    pageviewSent = true;
+    sendBeacon({ kind: "pageview", route: initialRoute });
+  };
+  const scheduleInitialPageview = () => {
+    if (pageviewSent) return;
+    if (typeof wIdle.requestIdleCallback === "function") {
+      pvIdle = wIdle.requestIdleCallback(sendInitialPageview, { timeout: 1200 });
+    } else {
+      pvTimer = window.setTimeout(sendInitialPageview, 600);
+    }
+  };
+  const pvFallbackTimer = window.setTimeout(sendInitialPageview, 3500);
+  if (document.readyState === "complete") {
+    scheduleInitialPageview();
+  } else {
+    window.addEventListener("load", scheduleInitialPageview, { once: true });
+  }
   let routeStart: number | undefined;
   const startRoute = () => { routeStart = performance.now(); };
   router.events.on("routeChangeStart", startRoute);
@@ -387,6 +412,12 @@ export function initTelemetry(router: NextRouter): () => void {
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onRejection);
     document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("load", scheduleInitialPageview);
+    window.clearTimeout(pvFallbackTimer);
+    if (pvTimer !== undefined) window.clearTimeout(pvTimer);
+    if (pvIdle !== undefined && typeof wIdle.cancelIdleCallback === "function") {
+      wIdle.cancelIdleCallback(pvIdle);
+    }
     window.clearTimeout(vitalsTimer);
     observers.forEach((obs) => {
       try {
