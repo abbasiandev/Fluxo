@@ -322,7 +322,7 @@ export default function AccountPage({ productNames }: { productNames: Record<num
                 <h2>ورود با شماره موبایل</h2>
                 <p>برای مشاهده سفارش‌ها و ثبت/پیگیری تیکت پشتیبانی با یک پیامک وارد شوید.</p>
               </div>
-              <PhoneAuth onSuccess={() => undefined} />
+              <PhoneAuth hideHeading onSuccess={() => undefined} />
             </section>
             {TrackingBox}
           </div>
@@ -339,7 +339,14 @@ export default function AccountPage({ productNames }: { productNames: Record<num
               </div>
             </section>
 
-            {dashboardError && <p role="alert">اطلاعات حساب دریافت نشد. <button onClick={() => setReload(n => n + 1)}>تلاش دوباره</button></p>}
+            {dashboardError && (
+              <div className="account-msg is-error account-alert-row" role="alert">
+                <span>اطلاعات حساب دریافت نشد.</span>
+                <button type="button" className="order-copy-btn" onClick={() => setReload((n) => n + 1)}>
+                  تلاش دوباره
+                </button>
+              </div>
+            )}
             <div className="account-tabs" role="tablist" aria-label="بخش‌های حساب کاربری">
               <button
                 type="button"
@@ -563,8 +570,7 @@ export default function AccountPage({ productNames }: { productNames: Record<num
                           <div className="order-row-actions">
                             <button
                               type="button"
-                              className="text-link"
-                              style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer' }}
+                              className="text-link text-link-button"
                               onClick={() => {
                                 setTktTrackingCode(item.tracking_code);
                                 setTktSubject(`پیگیری سفارش ${item.tracking_code}`);

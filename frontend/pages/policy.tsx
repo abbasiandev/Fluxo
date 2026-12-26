@@ -64,7 +64,7 @@ export default function PolicyPage() {
               <li>تمامی محصولات {BUSINESS_PROFILE.brandNameFa} به‌صورت <strong>دیجیتال و الکترونیکی</strong> ارائه می‌شوند و ارسال فیزیکی ندارند.</li>
               <li>سفارش‌های تاییدشده پس از بررسی و هماهنگی پشتیبانی در ساعات پاسخگویی ({BUSINESS_PROFILE.supportHours}) به‌صورت الکترونیکی فعال و تحویل داده می‌شوند.</li>
               <li>در اشتراک‌های «روی ایمیل شخصی»، فعال‌سازی پس از هماهنگی مستقیم با خریدار انجام می‌شود و در سرویس‌های «اکانت آماده»، مشخصات دسترسی اختصاصی برای خریدار ارسال می‌گردد.</li>
-              <li>پس از ثبت هر سفارش یک <strong>کد پیگیری یکتا</strong> (<code>FLX-...</code>) صادر می‌شود که از صفحه <Link href={ROUTES.trackOrder} prefetch={false} className="order-policy-link">پیگیری سفارش</Link> قابل استعلام است.</li>
+              <li>پس از ثبت هر سفارش یک <strong>کد پیگیری یکتا</strong> (<code dir="ltr">FLX-...</code>) صادر می‌شود که از صفحه <Link href={ROUTES.trackOrder} prefetch={false} className="order-policy-link">پیگیری سفارش</Link> قابل استعلام است.</li>
             </ul>
           </article>
 

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import { ApiError, sendOtp } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { normalizeIranianPhone, normalizeOtp } from '@/lib/phone';
@@ -6,6 +7,7 @@ import { ROUTES } from '@/lib/constants';
 
 interface PhoneAuthProps {
   onSuccess: (phoneNumber: string) => void;
+  hideHeading?: boolean;
 }
 
 type AuthStep = 'phone' | 'otp';
@@ -13,8 +15,9 @@ type AuthStep = 'phone' | 'otp';
 /**
  * Phone Authentication Component
  * Two-step authentication: phone number + OTP verification
+ * Styled with canonical Fluxo `--site-*` tokens (Dark & Light safe).
  */
-export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
+export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess, hideHeading = false }) => {
   const [step, setStep] = useState<AuthStep>('phone');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [canonicalPhone, setCanonicalPhone] = useState('');
@@ -28,13 +31,18 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
   const verifyInFlight = useRef(false);
   const { loginWithPhone } = useAuth();
 
-  // Countdown timer for resend OTP
   useEffect(() => {
     if (countdown > 0) {
       const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
       return () => clearTimeout(timer);
     }
   }, [countdown]);
+
+  const formatCountdown = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,7 +98,7 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
       otpInputs.current[Math.min(index + digits.length, 4)]?.focus();
     }
 
-    if (newOtp.every(digit => digit !== '') && digits) {
+    if (newOtp.every((digit) => digit !== '') && digits) {
       handleOtpSubmit(newOtp.join(''));
     }
   };
@@ -180,47 +188,52 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
     setError('');
   };
 
-  const formatCountdown = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
   return (
     <>
       <div className="phone-auth">
         {step === 'phone' && (
-          <form onSubmit={handlePhoneSubmit} className="auth-form">
-            <h3 className="auth-title">ورود با شماره موبایل</h3>
-            <p className="auth-description">
-              برای خرید و دریافت اشتراک، لطفاً شماره موبایل خود را وارد کنید
-            </p>
+          <form onSubmit={handlePhoneSubmit} className="auth-form-inner">
+            {!hideHeading && (
+              <>
+                <h3 className="auth-title">ورود با شماره موبایل</h3>
+                <p className="auth-description">
+                  برای ذخیره سابقه سفارش‌ها و دریافت کد پیگیری، شماره موبایل خود را وارد کنید
+                </p>
+              </>
+            )}
 
             <div className="input-group">
-              <label htmlFor="phone" className="input-label">
+              <label htmlFor="phone-auth-input" className="input-label">
                 شماره موبایل
               </label>
-              <div className="phone-input-wrapper">
-                <input
-                  id="phone"
-                  type="tel"
-                  value={phoneNumber}
-                  onChange={(e) => {
-                    setPhoneNumber(e.target.value);
-                    setCanonicalPhone('');
-                    setError('');
-                  }}
-                  placeholder="09123456789"
-                  className={`phone-input ${error ? 'error' : ''}`}
-                  maxLength={16}
-                  inputMode="tel"
-                  autoComplete="tel"
-                  disabled={isLoading}
-                  autoFocus
-                />
-                <div className="phone-prefix">+۹۸</div>
-              </div>
-              {error && <span className="error-message">{error}</span>}
+              <p className="input-hint">
+                با ۰۹ یا کد کشور (<span dir="ltr">+98</span>) وارد کنید
+              </p>
+              <input
+                id="phone-auth-input"
+                type="tel"
+                dir="ltr"
+                value={phoneNumber}
+                onChange={(e) => {
+                  setPhoneNumber(e.target.value);
+                  setCanonicalPhone('');
+                  setError('');
+                }}
+                placeholder="09123456789"
+                className={`phone-input ${error ? 'is-invalid' : ''}`}
+                maxLength={16}
+                inputMode="tel"
+                autoComplete="tel"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'phone-auth-error' : undefined}
+                disabled={isLoading}
+                autoFocus
+              />
+              {error && (
+                <div id="phone-auth-error" role="alert" className="error-box">
+                  {error}
+                </div>
+              )}
             </div>
 
             <button
@@ -229,53 +242,50 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
               disabled={isLoading || !normalizeIranianPhone(phoneNumber)}
             >
               {isLoading ? (
-                <span className="loading-spinner"></span>
+                <span className="loading-spinner" aria-hidden="true" />
               ) : (
                 <>
                   <span>ارسال کد تأیید</span>
-                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                    <path
-                      d="M4 10H16M16 10L11 5M16 10L11 15"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
+                  <span aria-hidden="true">←</span>
                 </>
               )}
             </button>
 
             <p className="privacy-note">
-              با ورود به سایت، شما{' '}
-              <a href={ROUTES.terms}>قوانین و مقررات</a> استفاده از سرویس‌های فلوکسو و{' '}
-              <a href={ROUTES.privacy}>قوانین حریم خصوصی</a> آن را می‌پذیرید
+              با ورود به سایت،{' '}
+              <Link href={ROUTES.terms} prefetch={false} className="order-policy-link">
+                قوانین و مقررات
+              </Link>{' '}
+              و{' '}
+              <Link href={ROUTES.privacy} prefetch={false} className="order-policy-link">
+                حریم خصوصی
+              </Link>{' '}
+              فلوکسو را می‌پذیرید
             </p>
           </form>
         )}
 
         {step === 'otp' && (
-          <div className="otp-form">
-            <button className="back-link" type="button" onClick={handleEditPhone} disabled={isLoading}>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path
-                  d="M12 4L6 10L12 16"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+          <div className="otp-form-inner">
+            <button
+              className="back-link"
+              type="button"
+              onClick={handleEditPhone}
+              disabled={isLoading}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              ویرایش شماره موبایل
+              <span>ویرایش شماره موبایل</span>
             </button>
 
             <h3 className="auth-title">کد تأیید را وارد کنید</h3>
             <p className="auth-description">
               کد تأیید ۵ رقمی به شماره{' '}
-              <strong>{canonicalPhone || phoneNumber}</strong> ارسال شد
+              <strong dir="ltr">{canonicalPhone || phoneNumber}</strong> ارسال شد
             </p>
 
-            <div className="otp-inputs" onPaste={handleOtpPaste}>
+            <div className="otp-inputs" dir="ltr" onPaste={handleOtpPaste}>
               {otp.map((digit, index) => (
                 <input
                   key={index}
@@ -291,27 +301,38 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
                   maxLength={1}
                   autoComplete={index === 0 ? 'one-time-code' : 'off'}
                   aria-label={`رقم ${index + 1} کد تایید`}
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'otp-auth-error' : undefined}
                   disabled={isLoading}
                 />
               ))}
             </div>
 
-            {error && <span className="error-message centered">{error}</span>}
+            {error && (
+              <div id="otp-auth-error" role="alert" className="error-box centered">
+                {error}
+              </div>
+            )}
 
             {countdown > 0 ? (
               <p className="resend-timer">
-                ارسال مجدد کد تا {formatCountdown(countdown)}
+                ارسال مجدد کد تا <strong dir="ltr">{formatCountdown(countdown)}</strong>
               </p>
             ) : (
-              <button className="resend-button" onClick={handleResendOtp} disabled={isLoading}>
+              <button
+                type="button"
+                className="resend-button"
+                onClick={handleResendOtp}
+                disabled={isLoading}
+              >
                 ارسال مجدد کد تأیید
               </button>
             )}
 
             {isLoading && (
               <div className="verifying-message">
-                <span className="loading-spinner small"></span>
-                در حال تأیید کد...
+                <span className="loading-spinner small" aria-hidden="true" />
+                <span>در حال تأیید کد...</span>
               </div>
             )}
           </div>
@@ -321,101 +342,115 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
       <style jsx>{`
         .phone-auth {
           width: 100%;
+          color: var(--site-ink, #f5f5f7);
+          font-family: var(--site-body, 'Vazirmatn', system-ui, sans-serif);
         }
 
-        .auth-form,
-        .otp-form {
+        .auth-form-inner,
+        .otp-form-inner {
           display: flex;
           flex-direction: column;
-          gap: 1.5rem;
+          gap: 16px;
         }
 
         .back-link {
           display: inline-flex;
           align-items: center;
-          gap: 0.5rem;
-          padding: 8px 16px;
+          gap: 6px;
+          min-height: 38px;
+          padding: 6px 14px;
           background: transparent;
-          border: none;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          color: #86868b;
+          border: 1px solid var(--site-line, #292929);
+          font-family: var(--site-body);
+          font-size: 13px;
+          color: var(--site-muted, #b0b0b8);
           cursor: pointer;
-          border-radius: 0.75rem;
-          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+          border-radius: 99px;
+          transition: border-color 0.2s ease, color 0.2s ease;
           width: fit-content;
         }
 
-        .back-link:hover {
-          background: #f5f5f7;
-          color: #0071e3;
+        .back-link:hover:not(:disabled) {
+          border-color: var(--site-accent-text, #f4d548);
+          color: var(--site-ink, #f5f5f7);
+        }
+
+        .back-link:disabled {
+          opacity: 0.55;
+          cursor: not-allowed;
         }
 
         .auth-title {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1.25rem;
+          font-family: var(--site-body);
+          font-size: 18px;
           font-weight: 700;
-          color: #1d1d1f;
+          color: var(--site-ink, #f5f5f7);
           margin: 0;
           text-align: center;
         }
 
         .auth-description {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          color: #86868b;
+          font-family: var(--site-body);
+          font-size: 13px;
+          color: var(--site-muted, #b0b0b8);
           text-align: center;
-          line-height: 1.6;
+          line-height: 1.9;
           margin: 0;
         }
 
         .auth-description strong {
-          color: #0071e3;
-          font-weight: 600;
+          color: var(--site-accent-text, #f4d548);
+          font-weight: 700;
+          font-family: ui-monospace, SFMono-Regular, monospace;
         }
 
         .input-group {
           display: flex;
           flex-direction: column;
-          gap: 0.5rem;
+          gap: 6px;
         }
 
         .input-label {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          font-weight: 500;
-          color: #1d1d1f;
+          font-family: var(--site-body);
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--site-ink, #f5f5f7);
         }
 
-        .phone-input-wrapper {
-          position: relative;
-          display: flex;
-          align-items: center;
+        .input-hint {
+          margin: 0;
+          font-size: 12px;
+          color: var(--site-muted, #b0b0b8);
         }
 
         .phone-input {
-          flex: 1;
-          padding: 14px 16px;
-          padding-left: 60px;
-          font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          font-size: 1.125rem;
-          color: #1d1d1f;
-          background: #fafafa;
-          border: 2px solid #e8e8ed;
-          border-radius: 1rem;
-          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+          width: 100%;
+          min-height: 48px;
+          padding: 12px 16px;
+          font-family: ui-monospace, SFMono-Regular, monospace;
+          font-size: 16px;
+          letter-spacing: 0.06em;
+          color: var(--site-ink, #f5f5f7);
+          background: var(--site-bg, #050505);
+          border: 1px solid var(--site-line, #292929);
+          border-radius: 14px;
+          transition: border-color 0.2s ease;
           direction: ltr;
-          text-align: left;
+          text-align: center;
+        }
+
+        .phone-input::placeholder {
+          color: var(--site-muted, #b0b0b8);
+          opacity: 0.7;
         }
 
         .phone-input:focus {
           outline: none;
-          border-color: #0071e3;
-          background: white;
+          border-color: var(--site-accent-text, #f4d548);
         }
 
-        .phone-input.error {
-          border-color: #ef4444;
+        .phone-input.is-invalid {
+          border-color: rgba(239, 68, 68, 0.85);
         }
 
         .phone-input:disabled {
@@ -423,76 +458,66 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
           cursor: not-allowed;
         }
 
-        .phone-prefix {
-          position: absolute;
-          left: 16px;
-          font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          font-size: 1rem;
-          color: #b0b0b5;
-          pointer-events: none;
+        .error-box {
+          padding: 10px 12px;
+          border-radius: 12px;
+          background: rgba(239, 68, 68, 0.14);
+          border: 1px solid rgba(239, 68, 68, 0.4);
+          font-family: var(--site-body);
+          font-size: 12px;
+          line-height: 1.8;
+          color: #fca5a5;
         }
 
-        .error-message {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.75rem;
-          color: #ef4444;
-        }
-
-        .error-message.centered {
+        .error-box.centered {
           text-align: center;
+        }
+
+        :global(:root[data-theme='light']) .error-box {
+          color: #b91c1c;
         }
 
         .submit-button {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 0.5rem;
-          padding: 16px;
-          background: #0071e3;
-          color: white;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1rem;
-          font-weight: 600;
-          border: none;
-          border-radius: 1rem;
+          gap: 10px;
+          width: 100%;
+          min-height: 50px;
+          padding: 12px 24px;
+          background: var(--site-accent, #f4d548);
+          color: #171713;
+          font-family: var(--site-body);
+          font-size: 14px;
+          font-weight: 700;
+          border: 1px solid var(--site-accent, #f4d548);
+          border-radius: 99px;
           cursor: pointer;
-          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
-          min-height: 44pt;
+          transition: transform 0.2s ease, background 0.2s ease;
         }
 
         .submit-button:hover:not(:disabled) {
-          background: #006edb;
-          transform: translateY(-2px);
-          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+          background: #ffdf58;
+          transform: translateY(-1px);
         }
 
         .submit-button:disabled {
-          opacity: 0.6;
+          opacity: 0.55;
           cursor: not-allowed;
         }
 
         .privacy-note {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.75rem;
-          color: #b0b0b5;
+          font-family: var(--site-body);
+          font-size: 12px;
+          color: var(--site-muted, #b0b0b8);
           text-align: center;
-          line-height: 1.6;
+          line-height: 1.9;
           margin: 0;
         }
 
-        .privacy-note a {
-          color: #0071e3;
-          text-decoration: none;
-        }
-
-        .privacy-note a:hover {
-          text-decoration: underline;
-        }
-
-        /* OTP Inputs */
         .otp-inputs {
           display: flex;
-          gap: 0.75rem;
+          gap: 10px;
           justify-content: center;
           direction: ltr;
         }
@@ -500,22 +525,21 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         .otp-input {
           width: 48px;
           height: 56px;
-          font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          font-size: 1.5rem;
+          font-family: ui-monospace, SFMono-Regular, monospace;
+          font-size: 20px;
           font-weight: 700;
-          color: #1d1d1f;
+          color: var(--site-ink, #f5f5f7);
           text-align: center;
-          background: #fafafa;
-          border: 2px solid #e8e8ed;
-          border-radius: 1rem;
-          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+          background: var(--site-bg, #050505);
+          border: 1px solid var(--site-line, #292929);
+          border-radius: 14px;
+          transition: border-color 0.2s ease, transform 0.15s ease;
         }
 
         .otp-input:focus {
           outline: none;
-          border-color: #0071e3;
-          background: white;
-          transform: scale(1.05);
+          border-color: var(--site-accent-text, #f4d548);
+          transform: translateY(-1px);
         }
 
         .otp-input:disabled {
@@ -524,33 +548,40 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
         }
 
         .resend-timer {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          color: #86868b;
+          font-family: var(--site-body);
+          font-size: 13px;
+          color: var(--site-muted, #b0b0b8);
           text-align: center;
           margin: 0;
         }
 
+        .resend-timer strong {
+          color: var(--site-accent-text, #f4d548);
+          font-family: ui-monospace, SFMono-Regular, monospace;
+        }
+
         .resend-button {
-          padding: 12px 24px;
+          min-height: 40px;
+          padding: 8px 18px;
           background: transparent;
-          border: 1px solid #d2d2d7;
-          border-radius: 0.75rem;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          color: #0071e3;
+          border: 1px solid var(--site-line, #292929);
+          border-radius: 99px;
+          font-family: var(--site-body);
+          font-size: 13px;
+          font-weight: 600;
+          color: var(--site-accent-text, #f4d548);
           cursor: pointer;
-          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+          transition: border-color 0.2s ease, background 0.2s ease;
           align-self: center;
         }
 
         .resend-button:hover:not(:disabled) {
-          background: #0071e310;
-          border-color: #0071e3;
+          background: var(--site-raised, #191919);
+          border-color: var(--site-accent-text, #f4d548);
         }
 
         .resend-button:disabled {
-          opacity: 0.6;
+          opacity: 0.55;
           cursor: not-allowed;
         }
 
@@ -558,27 +589,27 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
           display: flex;
           align-items: center;
           justify-content: center;
-          gap: 0.5rem;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          color: #86868b;
+          gap: 8px;
+          font-family: var(--site-body);
+          font-size: 13px;
+          color: var(--site-muted, #b0b0b8);
         }
 
         .loading-spinner {
           display: inline-block;
-          width: 20px;
-          height: 20px;
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          border-top-color: white;
+          width: 18px;
+          height: 18px;
+          border: 2px solid rgba(23, 23, 19, 0.25);
+          border-top-color: #171713;
           border-radius: 50%;
-          animation: spin 0.6s linear infinite;
+          animation: spin 0.65s linear infinite;
         }
 
         .loading-spinner.small {
-          width: 16px;
-          height: 16px;
-          border-color: #d2d2d7;
-          border-top-color: #0071e3;
+          width: 15px;
+          height: 15px;
+          border-color: var(--site-line, #292929);
+          border-top-color: var(--site-accent-text, #f4d548);
         }
 
         @keyframes spin {
@@ -587,16 +618,26 @@ export const PhoneAuth: React.FC<PhoneAuthProps> = ({ onSuccess }) => {
           }
         }
 
-        /* Mobile */
-        @media (max-width: 768px) {
+        @media (max-width: 540px) {
           .otp-input {
-            width: 40px;
-            height: 48px;
-            font-size: 1.25rem;
+            width: 44px;
+            height: 50px;
+            font-size: 18px;
           }
 
           .otp-inputs {
-            gap: 0.5rem;
+            gap: 8px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .loading-spinner,
+          .loading-spinner.small {
+            animation: none;
+          }
+          .submit-button:hover:not(:disabled),
+          .otp-input:focus {
+            transform: none;
           }
         }
       `}</style>

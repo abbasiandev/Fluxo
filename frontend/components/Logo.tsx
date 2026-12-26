@@ -3,7 +3,7 @@ import React, { memo } from 'react';
 interface LogoProps {
   variant?: 'full' | 'icon' | 'wordmark';
   size?: 'sm' | 'md' | 'lg' | 'xl';
-  color?: 'primary' | 'white' | 'black';
+  color?: 'primary' | 'white' | 'black' | 'auto';
   animated?: boolean;
   className?: string;
 }
@@ -18,11 +18,16 @@ const sizeConfig = {
 const Logo: React.FC<LogoProps> = memo(({
   variant = 'full',
   size = 'md',
-  color = 'white',
+  color = 'auto',
   className = '',
 }) => {
   const currentSize = sizeConfig[size] || sizeConfig.md;
-  const textColor = color === 'black' ? '#000000' : '#ffffff';
+  const textColor =
+    color === 'black'
+      ? '#000000'
+      : color === 'white'
+      ? '#ffffff'
+      : 'var(--site-ink, #f5f5f7)';
   const dotColor = 'var(--site-accent-text, #f4d548)';
 
   const symbol = (

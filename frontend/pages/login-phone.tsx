@@ -2,15 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
-import Logo from '../components/Logo';
+import { NavigationBar, Footer } from '@/components/Layout';
 import { ApiError, sendOtp } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { normalizeDigits, normalizeIranianPhone, normalizeOtp } from '@/lib/phone';
-import { ROUTES } from '@/lib/constants';
+import { BUSINESS_PROFILE, ROUTES, SITE_URL } from '@/lib/constants';
 
 export default function LoginPhone() {
   const router = useRouter();
-  const { loginWithPhone } = useAuth();
+  const { user, loading: authLoading, loginWithPhone, logout } = useAuth();
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [canonicalPhone, setCanonicalPhone] = useState('');
@@ -30,11 +30,17 @@ export default function LoginPhone() {
     }
   }, [countdown]);
 
+  const formatCountdown = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
   const handlePhoneSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (sendInFlight.current) return;
     setError('');
-    
+
     const cleanPhone = normalizeIranianPhone(phoneNumber);
     if (!cleanPhone) {
       setError('شماره موبایل وارد شده صحیح نیست (مثال: 09123456789 یا +989123456789)');
@@ -44,7 +50,7 @@ export default function LoginPhone() {
     sendInFlight.current = true;
     setLoading(true);
     setBusyAction('send');
-    
+
     try {
       const res = await sendOtp(cleanPhone);
       const serverPhone = normalizeIranianPhone(res.phone_number) ?? cleanPhone;
@@ -83,22 +89,19 @@ export default function LoginPhone() {
     setError('');
     setOtp(newOtp);
 
-    // Auto-focus next input
     if (digits && index < 4) {
       const nextInput = document.getElementById(`otp-${Math.min(index + digits.length, 4)}`);
       nextInput?.focus();
     }
 
-    // Auto-submit when all 5 digits are filled
-    if (newOtp.every(d => d !== '') && digits) {
+    if (newOtp.every((d) => d !== '') && digits) {
       executeOtpVerification(newOtp.join(''));
     }
   };
 
   const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
     if (e.key === 'Backspace' && !otp[index] && index > 0) {
-      const prevInput = document.getElementById(`otp-${index - 1}`);
-      prevInput?.focus();
+      document.getElementById(`otp-${index - 1}`)?.focus();
     }
   };
 
@@ -129,7 +132,6 @@ export default function LoginPhone() {
 
     try {
       await loginWithPhone(canonicalPhone, normalizeDigits(otpCode));
-      // Redirect to user account dashboard
       router.push('/account');
     } catch (err: unknown) {
       const apiError = err instanceof ApiError ? err : null;
@@ -201,69 +203,95 @@ export default function LoginPhone() {
     setError('');
   };
 
-  const formatCountdown = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+  const canonicalUrl = `${SITE_URL}/login-phone/`;
 
   return (
-    <>
+    <div className="rive-page" dir="rtl">
       <Head>
-         <title>ورود با شماره موبایل | فلوکسو</title>
-         <meta name="description" content="ورود یا ثبت‌نام در فلوکسو با شماره موبایل و کد یکبار مصرف پیامکی" />
+        <title>{`ورود با شماره موبایل | ${BUSINESS_PROFILE.brandNameFa}`}</title>
+        <meta
+          name="description"
+          content={`ورود یا ثبت‌نام در ${BUSINESS_PROFILE.brandNameFa} با شماره موبایل و کد یکبار مصرف پیامکی`}
+        />
+        <link rel="canonical" href={canonicalUrl} key="canonical" />
+        <meta property="og:title" content={`ورود با شماره موبایل | ${BUSINESS_PROFILE.brandNameFa}`} key="og:title" />
+        <meta property="og:url" content={canonicalUrl} key="og:url" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-black via-gray-900 to-black flex items-center justify-center px-4" dir="rtl">
-        {/* Background elements */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl" />
-        </div>
+      <NavigationBar />
 
-        <div className="relative w-full max-w-md z-10 transition-opacity duration-300">
-          <div className="bg-white/5 backdrop-blur-2xl rounded-3xl p-8 md:p-10 border border-white/10 shadow-2xl">
-            {/* Logo */}
-            <div className="flex justify-center mb-8">
-              <Link href="/" prefetch={false} aria-label="فلوکسو، بازگشت به صفحه اصلی">
-                <Logo variant="full" size="lg" color="white" />
-              </Link>
-            </div>
-
-            {step === 'phone' ? (
+      <main id="main-content" tabIndex={-1} className="auth-page site-container">
+        <div className="auth-shell">
+          <header className="auth-hero">
+            <span className="eyebrow">حساب کاربری {BUSINESS_PROFILE.brandNameFa}</span>
+            {!authLoading && user ? (
               <>
-                <h1 className="text-2xl md:text-3xl font-bold text-center mb-2 text-white">ورود با شماره موبایل</h1>
-                <p className="text-gray-400 text-center mb-8 text-sm md:text-base">
-                  برای دسترسی به حساب کاربری، شماره موبایل خود را وارد کنید
+                <h1>
+                  شما وارد <span className="accent-text">حساب خود هستید.</span>
+                </h1>
+                <p>برای مشاهده سفارش‌ها، تیکت‌های پشتیبانی و پیگیری فعال‌سازی به پنل کاربری بروید.</p>
+              </>
+            ) : step === 'phone' ? (
+              <>
+                <h1>
+                  ورود با <span className="accent-text">شماره موبایل</span>
+                </h1>
+                <p>برای دسترسی به سفارش‌ها و تیکت‌های پشتیبانی، شماره موبایل خود را وارد کنید.</p>
+              </>
+            ) : (
+              <>
+                <h1>
+                  تأیید <span className="accent-text">کد پیامکی</span>
+                </h1>
+                <p>
+                  کد ۵ رقمی ارسال‌شده به شماره{' '}
+                  <strong dir="ltr">{canonicalPhone || phoneNumber}</strong> را وارد کنید.
                 </p>
+              </>
+            )}
+          </header>
 
-                <form onSubmit={handlePhoneSubmit}>
-                   <div className="mb-6">
-                     <label htmlFor="phone-number" className="block text-sm font-medium mb-2 text-gray-300">شماره موبایل</label>
-                     <p className="text-xs text-gray-500 mb-2">با ۰۹ یا کد کشور ایران (+۹۸) وارد کنید</p>
-                     <input
-                       id="phone-number"
-                       type="tel"
-                       placeholder="09123456789"
-                       value={phoneNumber}
-                       onChange={(e) => handlePhoneChange(e.target.value)}
-                       className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3.5 text-white text-lg text-center tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all font-mono"
-                       dir="ltr"
-                       maxLength={16}
-                       inputMode="tel"
-                       autoComplete="tel"
-                       aria-describedby={error ? 'phone-error' : undefined}
-                       disabled={loading}
-                       autoFocus
+          <section className="auth-card" aria-label="فرم ورود با شماره موبایل">
+            {authLoading ? (
+              <p className="account-muted account-center">در حال بررسی وضعیت ورود...</p>
+            ) : user ? (
+              <div className="auth-signed-in">
+                <p>
+                  واردشده با شماره <strong dir="ltr">{user.phone_number || user.username || ''}</strong>
+                </p>
+                <Link href="/account" prefetch={false} className="site-button auth-submit-btn">
+                  ورود به حساب کاربری <span aria-hidden="true">←</span>
+                </Link>
+                <button type="button" className="compare-clear-btn" onClick={logout}>
+                  خروج و تغییر حساب کاربری
+                </button>
+              </div>
+            ) : step === 'phone' ? (
+              <>
+                <form className="auth-form" onSubmit={handlePhoneSubmit}>
+                  <div className="auth-field">
+                    <label htmlFor="phone-number">شماره موبایل</label>
+                    <p className="auth-field-hint">با ۰۹ یا کد کشور ایران (<span dir="ltr">+98</span>) وارد کنید</p>
+                    <input
+                      id="phone-number"
+                      type="tel"
+                      placeholder="09123456789"
+                      value={phoneNumber}
+                      onChange={(e) => handlePhoneChange(e.target.value)}
+                      className="auth-input"
+                      dir="ltr"
+                      maxLength={16}
+                      inputMode="tel"
+                      autoComplete="tel"
+                      aria-describedby={error ? 'phone-error' : undefined}
+                      aria-invalid={Boolean(error)}
+                      disabled={loading}
+                      autoFocus
                     />
                   </div>
 
                   {error && (
-                    <div
-                       id="phone-error"
-                       role="alert"
-                       className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center"
-                    >
+                    <div id="phone-error" role="alert" className="account-msg is-error">
                       {error}
                     </div>
                   )}
@@ -271,119 +299,124 @@ export default function LoginPhone() {
                   <button
                     type="submit"
                     disabled={loading || !normalizeIranianPhone(phoneNumber)}
-                    className="w-full py-4 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-blue-500/50 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+                    className="site-button auth-submit-btn"
                   >
-                    {loading ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        در حال ارسال پیامک...
-                      </span>
+                    {loading && busyAction === 'send' ? (
+                      <>
+                        <span className="auth-spinner" aria-hidden="true" />
+                        <span>در حال ارسال پیامک...</span>
+                      </>
                     ) : (
-                      'دریافت کد تأیید پیامکی'
+                      <>
+                        <span>دریافت کد تأیید پیامکی</span>
+                        <span aria-hidden="true">←</span>
+                      </>
                     )}
                   </button>
                 </form>
 
-                <p className="text-center text-xs text-gray-400 mt-6 leading-relaxed">
-                   با ورود به فلوکسو،{' '}
-                  <Link href={ROUTES.terms} prefetch={false} className="text-blue-400 hover:text-blue-300">قوانین و مقررات</Link>
-                  {' '}را می‌پذیرید
+                <p className="auth-terms-note">
+                  با ورود به {BUSINESS_PROFILE.brandNameFa}،{' '}
+                  <Link href={ROUTES.terms} prefetch={false} className="order-policy-link">
+                    قوانین و مقررات
+                  </Link>{' '}
+                  و{' '}
+                  <Link href={ROUTES.privacy} prefetch={false} className="order-policy-link">
+                    حریم خصوصی
+                  </Link>{' '}
+                  را می‌پذیرید.
                 </p>
               </>
             ) : (
               <>
-                 <button
-                   type="button"
-                   onClick={handleEditPhone}
-                   disabled={loading}
-                   className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                <button
+                  type="button"
+                  onClick={handleEditPhone}
+                  disabled={loading}
+                  className="auth-back-btn"
                 >
-                  <svg className="w-4 h-4 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                  <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
-                  ویرایش شماره ({phoneNumber})
+                  <span>ویرایش شماره (<span dir="ltr">{phoneNumber}</span>)</span>
                 </button>
 
-                <h1 className="text-2xl md:text-3xl font-bold text-center mb-2 text-white">کد تایید پیامکی</h1>
-                <p className="text-gray-400 text-center mb-8 text-sm">
-                   کد ۵ رقمی ارسال شده به شماره <strong className="text-white dir-ltr">{canonicalPhone || phoneNumber}</strong> را وارد کنید
-                </p>
-
-                <form onSubmit={handleOtpSubmit}>
-                  <div className="flex gap-2 justify-center mb-6" dir="ltr" onPaste={handleOtpPaste}>
+                <form className="auth-form" onSubmit={handleOtpSubmit}>
+                  <div className="auth-otp-grid" dir="ltr" onPaste={handleOtpPaste}>
                     {otp.map((digit, index) => (
                       <input
                         key={index}
                         id={`otp-${index}`}
                         type="text"
                         inputMode="numeric"
-                         value={digit}
-                         onChange={(e) => handleOtpChange(index, e.target.value)}
-                         onKeyDown={(e) => handleOtpKeyDown(index, e)}
-                        className="w-12 h-14 bg-white/5 border border-white/10 rounded-xl text-white text-2xl text-center font-bold focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all font-mono"
-                         maxLength={1}
-                         autoComplete={index === 0 ? 'one-time-code' : 'off'}
-                         aria-label={`رقم ${index + 1} کد تایید`}
-                         aria-describedby={error ? 'otp-error' : undefined}
-                         disabled={loading}
+                        value={digit}
+                        onChange={(e) => handleOtpChange(index, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(index, e)}
+                        className="auth-otp-input"
+                        maxLength={1}
+                        autoComplete={index === 0 ? 'one-time-code' : 'off'}
+                        aria-label={`رقم ${index + 1} کد تایید`}
+                        aria-describedby={error ? 'otp-error' : undefined}
+                        aria-invalid={Boolean(error)}
+                        disabled={loading}
                       />
                     ))}
                   </div>
 
                   {error && (
-                    <div
-                       id="otp-error"
-                       role="alert"
-                       className="mb-4 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm text-center"
-                    >
+                    <div id="otp-error" role="alert" className="account-msg is-error">
                       {error}
                     </div>
                   )}
 
                   <button
                     type="submit"
-                    disabled={loading || otp.some(d => !d)}
-                    className="w-full py-4 bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold text-lg rounded-xl hover:shadow-2xl hover:shadow-blue-500/50 hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 mb-4"
+                    disabled={loading || otp.some((d) => !d)}
+                    className="site-button auth-submit-btn"
                   >
-                         {busyAction === 'verify' ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        در حال اعتبارسنجی...
-                      </span>
+                    {busyAction === 'verify' ? (
+                      <>
+                        <span className="auth-spinner" aria-hidden="true" />
+                        <span>در حال اعتبارسنجی...</span>
+                      </>
                     ) : (
                       'تأیید و ورود به حساب کاربری'
                     )}
                   </button>
 
-                  <div className="text-center">
+                  <div className="auth-resend-wrap">
                     {countdown > 0 ? (
-                      <span className="text-xs text-gray-400">
-                        امکان ارسال مجدد کد تا <strong className="text-blue-400 font-mono">{formatCountdown(countdown)}</strong>
+                      <span>
+                        امکان ارسال مجدد کد تا <strong dir="ltr">{formatCountdown(countdown)}</strong>
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={handleResendOtp}
-                       disabled={loading}
-                        className="text-blue-400 hover:text-blue-300 text-sm transition-colors disabled:opacity-50 underline underline-offset-4"
+                        disabled={loading}
+                        className="auth-resend-btn"
                       >
-                        ارسال مجدد کد تأیید
+                        {busyAction === 'resend' ? 'در حال ارسال مجدد...' : 'ارسال مجدد کد تأیید'}
                       </button>
                     )}
                   </div>
                 </form>
               </>
             )}
-          </div>
+          </section>
 
-          {/* Back to home */}
-          <div className="text-center mt-6">
-            <Link href="/" prefetch={false} className="text-gray-400 hover:text-white transition-colors text-sm">
+          <nav className="auth-footer-links" aria-label="لینک‌های کمکی">
+            <Link href="/account#track" prefetch={false} className="text-link">
+              پیگیری سفارش بدون ورود <span aria-hidden="true">←</span>
+            </Link>
+            <Link href="/" prefetch={false} className="text-link">
               بازگشت به صفحه اصلی
             </Link>
-          </div>
+          </nav>
         </div>
-      </div>
-    </>
+      </main>
+
+      <Footer />
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { useRouter } from 'next/router';
 import dynamic from 'next/dynamic';
 import { NavigationBar, Footer } from '@/components/Layout';
 import { DeferredImg } from '@/components/DeferredImg';
+import { categoryLabels } from '@/components/Products/Product3DCard';
 import type { Product } from '@/data/products';
 import { asset } from '@/lib/assets';
 import {
@@ -156,7 +157,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
     : 0;
 
   return (
-    <>
+    <div className="rive-page" dir="rtl">
       <Head>
         <title>{displayedProduct.name} - فلوکسو</title>
         <meta name="description" content={displayedProduct.description} />
@@ -220,8 +221,8 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
 
                 {/* Product Info */}
                 <div className="product-info">
-                    <div className="category-badge">{getCategoryLabel(displayedProduct.category)}</div>
-                    
+                    <div className="category-badge">{categoryLabels[displayedProduct.category] || displayedProduct.category}</div>
+                    <span className="catalog-english" dir="ltr">{displayedProduct.nameEn}</span>
                     <h1 className="product-title">{displayedProduct.name}</h1>
                     
                     <p className="product-description">{displayedProduct.description}</p>
@@ -425,7 +426,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
 
             <div className="steps-grid compact-three-steps">
               <div className="step-card">
-                <div className="step-number">1</div>
+                <div className="step-number">۰۱</div>
                 <h3 className="step-title">ثبت سفارش و دریافت کد پیگیری</h3>
                 <p className="step-description">
                   دکمه ثبت سفارش را بزنید تا کد پیگیری اختصاصی ساخته شود و سفارش را آنلاین در سایت یا از طریق تلگرام ثبت کنید.
@@ -433,7 +434,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
               </div>
 
               <div className="step-card">
-                <div className="step-number">2</div>
+                <div className="step-number">۰۲</div>
                 <h3 className="step-title">هماهنگی و فعال‌سازی اشتراک</h3>
                 <p className="step-description">
                   پس از تایید سفارش، اشتراک {displayedProduct.nameEn} با هماهنگی کامل فعال می‌شود.
@@ -441,7 +442,7 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
               </div>
 
               <div className="step-card">
-                <div className="step-number">3</div>
+                <div className="step-number">۰۳</div>
                 <h3 className="step-title">ضمانت و پشتیبانی در طول دوره</h3>
                 <p className="step-description">
                   در ساعات پاسخگویی ({SUPPORT_HOURS_LABEL}) پشتیبانی فلوکسو برای پاسخگویی و تمدید همراه شماست.
@@ -526,48 +527,31 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
 
       <style jsx>{`
         .product-detail-page {
-          padding-top: 80px;
+          padding-top: 84px;
           min-height: 100vh;
+          background: var(--site-bg);
+          color: var(--site-ink);
         }
 
-        /* Hero Section */
         .product-hero {
-          padding: 4rem 0;
-          background: linear-gradient(180deg, #fafafa 0%, transparent 100%);
+          padding: clamp(32px, 5vw, 64px) 0;
+          background: radial-gradient(ellipse at 50% 0, var(--site-glow), transparent 65%);
         }
 
         .hero-container {
-          max-width: 1200px;
+          max-width: 1328px;
           margin: 0 auto;
-          padding: 0 1.5rem;
+          padding-inline: var(--site-gutter);
         }
 
         .back-button {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.5rem;
-          padding: 10px 20px;
-          background: #ffffff;
-          border: 1px solid #e8e8ed;
-          border-radius: 9999px;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          color: #86868b;
-          cursor: pointer;
-          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
-          margin-bottom: 2rem;
-        }
-
-        .back-button:hover {
-          background: white;
-          color: #0071e3;
-          border-color: #0071e3;
+          margin-bottom: 28px;
         }
 
         .hero-grid {
           display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 3rem;
+          grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+          gap: clamp(28px, 5vw, 64px);
           align-items: center;
         }
 
@@ -579,15 +563,16 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
         }
 
         .product-icon-large {
-          width: 300px;
-          height: 300px;
+          width: min(100%, 300px);
+          aspect-ratio: 1;
           display: flex;
           align-items: center;
           justify-content: center;
-          background: white;
-          border-radius: 1.5rem;
-          box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-          padding: 3rem;
+          background: #ffffff;
+          border: 1px solid var(--site-line);
+          border-radius: 24px;
+          padding: 36px;
+          box-shadow: var(--site-shadow);
         }
 
         .brand-icon {
@@ -598,295 +583,288 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
 
         .discount-badge-large {
           position: absolute;
-          top: -10px;
-          right: -10px;
-          width: 80px;
-          height: 80px;
-          background: linear-gradient(135deg, #ef4444, #f97316);
-          border-radius: 9999px;
+          top: -12px;
+          right: max(calc(50% - 160px), 0px);
+          min-width: 72px;
+          height: 72px;
+          padding: 8px;
+          background: var(--site-accent);
+          border-radius: 999px;
           display: flex;
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          color: white;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-weight: 700;
-          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-          animation: pulse 2s ease-in-out infinite;
+          color: #171713;
+          font-family: var(--site-body);
+          font-weight: 800;
+          line-height: 1.2;
         }
 
         .discount-badge-large span:first-child {
-          font-size: 1.5rem;
+          font-size: 18px;
         }
 
         .discount-badge-large span:last-child {
-          font-size: 0.75rem;
+          font-size: 11px;
         }
 
         .product-info {
           display: flex;
           flex-direction: column;
-          gap: 1.5rem;
+          gap: 16px;
+          min-width: 0;
+        }
+
+        .product-info :global(.catalog-english) {
+          margin-bottom: -8px;
         }
 
         .category-badge {
           display: inline-block;
-          padding: 6px 16px;
-          background: #0071e320;
-          color: #0071e3;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
+          padding: 6px 14px;
+          background: var(--site-raised);
+          border: 1px solid var(--site-line);
+          color: var(--site-accent-text);
+          font-family: var(--site-body);
+          font-size: 12px;
           font-weight: 600;
-          border-radius: 9999px;
+          border-radius: 99px;
           width: fit-content;
         }
 
         .product-title {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 2.25rem;
+          font-family: var(--site-body);
+          font-size: clamp(24px, 3.2vw, 36px);
           font-weight: 800;
-          color: #1d1d1f;
+          color: var(--site-ink);
           margin: 0;
-          line-height: 1.1;
+          line-height: 1.4;
+          overflow-wrap: anywhere;
         }
 
         .product-description {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1.125rem;
-          color: #86868b;
-          line-height: 1.6;
+          font-family: var(--site-body);
+          font-size: 16px;
+          color: var(--site-muted);
+          line-height: 1.95;
           margin: 0;
         }
 
         .pricing-section {
           display: flex;
           flex-direction: column;
-          gap: 0.5rem;
-          padding: 1.5rem;
-          background: #fafafa;
-          border-radius: 1rem;
+          gap: 6px;
+          padding: 20px 22px;
+          background: var(--site-surface);
+          border: 1px solid var(--site-line);
+          border-radius: var(--site-radius);
         }
 
         .original-price {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1.125rem;
-          color: #b0b0b5;
+          font-family: var(--site-body);
+          font-size: 14px;
+          color: var(--site-muted);
           text-decoration: line-through;
         }
 
         .current-price {
           display: flex;
           align-items: baseline;
-          gap: 0.5rem;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
+          flex-wrap: wrap;
+          gap: 8px;
+          font-family: var(--site-body);
         }
 
         .price-amount {
-          font-size: 2.25rem;
-          font-weight: 700;
-          color: #0071e3;
+          font-size: clamp(26px, 3.4vw, 36px);
+          font-weight: 800;
+          color: var(--site-accent-text);
         }
 
         .price-currency,
         .price-period {
-          font-size: 1rem;
-          color: #86868b;
+          font-size: 14px;
+          color: var(--site-muted);
         }
 
         .purchase-button {
-          display: flex;
+          display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 0.75rem;
-          width: 100%;
-          padding: 18px 32px;
-          background: #0071e3;
-          color: white;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1.125rem;
+          gap: 10px;
+          flex: 1;
+          min-width: 220px;
+          min-height: 54px;
+          padding: 14px 28px;
+          background: var(--site-accent);
+          color: #171713;
+          font-family: var(--site-body);
+          font-size: 15px;
           font-weight: 700;
-          border: none;
-          border-radius: 1rem;
+          border: 1px solid var(--site-accent);
+          border-radius: 99px;
           cursor: pointer;
-          transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
-          box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-          min-height: 44px;
+          transition: transform 0.2s ease, background 0.2s ease;
         }
 
-        .purchase-button:hover {
-          background: #006edb;
-          transform: translateY(-4px);
-          box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        .purchase-button:hover:not(:disabled) {
+          background: #ffdf58;
+          transform: translateY(-2px);
+        }
+
+        .purchase-button:disabled {
+          opacity: 0.65;
+          cursor: not-allowed;
         }
 
         .trust-indicators {
           display: flex;
-          gap: 1rem;
+          gap: 10px 18px;
           flex-wrap: wrap;
         }
 
         .trust-item {
-          display: flex;
+          display: inline-flex;
           align-items: center;
-          gap: 0.5rem;
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          color: #86868b;
+          gap: 7px;
+          font-family: var(--site-body);
+          font-size: 13px;
+          color: var(--site-muted);
         }
 
         .trust-item svg {
-          color: #0071e3;
+          color: var(--site-accent-text);
+          flex-shrink: 0;
         }
 
-        /* Features Section */
         .product-features {
-          padding: 4rem 0;
-          background: white;
+          padding: 48px 0;
+          background: var(--site-bg);
         }
 
         .features-container {
-          max-width: 1200px;
+          max-width: 1328px;
           margin: 0 auto;
-          padding: 0 1.5rem;
+          padding-inline: var(--site-gutter);
         }
 
-        .features-title {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1.875rem;
-          font-weight: 700;
-          color: #1d1d1f;
+        .features-title,
+        .how-title {
+          font: 400 clamp(26px, 3.6vw, 40px)/1.4 var(--site-display);
+          color: var(--site-ink);
           text-align: center;
-          margin: 0 0 2.5rem;
+          margin: 0 0 28px;
         }
 
         .features-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: 1rem;
+          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+          gap: 14px;
         }
 
         .feature-item {
           display: flex;
           align-items: center;
-          gap: 0.75rem;
-          padding: 1rem;
-          background: #fafafa;
-          border-radius: 1rem;
-          transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+          gap: 12px;
+          padding: 16px 18px;
+          background: var(--site-surface);
+          border: 1px solid var(--site-line);
+          border-radius: 16px;
+          transition: border-color 0.2s ease;
         }
 
         .feature-item:hover {
-          background: #0071e310;
+          border-color: var(--site-accent-text);
         }
 
         .feature-icon {
           flex-shrink: 0;
-          width: 32px;
-          height: 32px;
+          width: 30px;
+          height: 30px;
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #0071e3;
-          color: white;
-          border-radius: 9999px;
+          background: var(--site-accent);
+          color: #171713;
+          border-radius: 99px;
+        }
+
+        .feature-icon svg {
+          width: 16px;
+          height: 16px;
         }
 
         .feature-text {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1rem;
-          color: #1d1d1f;
+          font-family: var(--site-body);
+          font-size: 14px;
+          line-height: 1.7;
+          color: var(--site-ink);
         }
 
-        /* How It Works */
         .how-it-works {
-          padding: 4rem 0;
-          background: #fafafa;
+          padding: 48px 0;
+          background: var(--site-bg);
+          border-top: 1px solid var(--site-line);
         }
 
         .how-container {
-          max-width: 1200px;
+          max-width: 1328px;
           margin: 0 auto;
-          padding: 0 1.5rem;
-        }
-
-        .how-title {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1.875rem;
-          font-weight: 700;
-          color: #1d1d1f;
-          text-align: center;
-          margin: 0 0 2.5rem;
+          padding-inline: var(--site-gutter);
         }
 
         .steps-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 1.5rem;
+          grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+          gap: 16px;
         }
 
         .step-card {
-          background: white;
-          padding: 2rem;
-          border-radius: 1.25rem;
-          text-align: center;
-          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-          transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+          background: var(--site-surface);
+          border: 1px solid var(--site-line);
+          padding: 24px;
+          border-radius: var(--site-radius);
+          text-align: right;
+          transition: border-color 0.2s ease;
         }
 
         .step-card:hover {
-          transform: translateY(-8px);
-          box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+          border-color: var(--site-accent-text);
         }
 
         .step-number {
-          width: 60px;
-          height: 60px;
-          margin: 0 auto 1rem;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: linear-gradient(135deg, #0071e3, #006edb);
-          color: white;
-          font-family: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-          font-size: 1.5rem;
+          color: var(--site-accent-text);
+          font-family: ui-monospace, SFMono-Regular, monospace;
+          font-size: 13px;
           font-weight: 700;
-          border-radius: 9999px;
+          margin-bottom: 12px;
         }
 
         .step-title {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 1.125rem;
+          font-family: var(--site-body);
+          font-size: 17px;
           font-weight: 700;
-          color: #1d1d1f;
-          margin: 0 0 0.5rem;
+          color: var(--site-ink);
+          margin: 0 0 8px;
         }
 
         .step-description {
-          font-family: "Estedad", "IRANYekan", system-ui, sans-serif;
-          font-size: 0.875rem;
-          color: #86868b;
-          line-height: 1.6;
+          font-family: var(--site-body);
+          font-size: 13px;
+          color: var(--site-muted);
+          line-height: 1.95;
           margin: 0;
         }
 
-        /* Mobile */
         @media (max-width: 768px) {
           .hero-grid {
             grid-template-columns: 1fr;
-            gap: 2rem;
+            gap: 24px;
           }
 
           .product-icon-large {
             width: 200px;
-            height: 200px;
-          }
-
-          .product-title {
-            font-size: 1.5rem;
-          }
-
-          .price-amount {
-            font-size: 1.875rem;
+            padding: 24px;
           }
 
           .features-grid,
@@ -895,16 +873,13 @@ const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, alternat
           }
         }
 
-        @keyframes pulse {
-          0%, 100% {
-            transform: scale(1);
-          }
-          50% {
-            transform: scale(1.05);
+        @media (prefers-reduced-motion: reduce) {
+          .purchase-button:hover:not(:disabled) {
+            transform: none;
           }
         }
       `}</style>
-    </>
+    </div>
   );
 };
 
@@ -940,21 +915,6 @@ export const getStaticProps: GetStaticProps<ProductDetailPageProps> = async ({ p
       alternatives,
     },
   };
-};
-
-/**
- * Get category label in Persian
- */
-const getCategoryLabel = (category: Product['category']): string => {
-  const labels: Record<Product['category'], string> = {
-    ai: 'هوش مصنوعی',
-    music: 'موسیقی',
-    media: 'رسانه',
-    devTools: 'توسعه نرم‌افزار',
-    design: 'طراحی',
-    productivity: 'بهره‌وری',
-  };
-  return labels[category] || category;
 };
 
 export default ProductDetailPage;

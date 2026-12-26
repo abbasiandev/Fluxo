@@ -77,7 +77,7 @@ export default function ContactPage() {
             <h2 id="support-card-title">گفت‌وگو در تلگرام یا ثبت تیکت پشتیبانی</h2>
             <p>پاسخگویی {BUSINESS_PROFILE.supportHours} · پشتیبانی مستقیم در تلگرام (<a href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer" className="support-email-link" dir="ltr">@{BUSINESS_PROFILE.telegramUsername}</a>) یا ثبت تیکت با پیگیری در حساب کاربری.</p>
           </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+          <div className="support-card-actions">
             <a className="site-button" href={BUSINESS_PROFILE.telegramUrl} target="_blank" rel="noopener noreferrer">باز کردن تلگرام <span aria-hidden="true">↗</span></a>
             <Link className="compare-clear-btn" href="/account#tickets" prefetch={false}>ثبت و پیگیری تیکت پشتیبانی</Link>
           </div>

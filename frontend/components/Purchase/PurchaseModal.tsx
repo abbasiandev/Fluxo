@@ -656,6 +656,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
         }
         .summary-row span:last-child { color: var(--site-ink, #f5f5f7); text-align: left; }
         .summary-row.discount-row span:last-child { color: #6ee7b7; font-weight: 700; }
+        :global(:root[data-theme='light']) .summary-row.discount-row span:last-child { color: #047857; }
         .summary-strike { color: var(--site-muted, #b0b0b8); font-size: 12px; font-weight: 400; margin-left: 4px; }
         .summary-row.total {
           margin-top: 8px;
@@ -722,6 +723,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
         .coupon-msg { font-size: 12px; }
         .coupon-msg.is-ok { color: #6ee7b7; }
         .coupon-msg.is-err { color: #fca5a5; }
+        :global(:root[data-theme='light']) .coupon-msg.is-ok { color: #047857; }
+        :global(:root[data-theme='light']) .coupon-msg.is-err { color: #b91c1c; }
         .order-error-msg {
           margin: 0 0 12px;
           padding: 10px 12px;
@@ -731,6 +734,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ product, onClose, 
           color: #fca5a5;
           font-size: 12px;
         }
+        :global(:root[data-theme='light']) .order-error-msg { color: #b91c1c; }
         .pay-button {
           width: 100%;
           display: flex;
