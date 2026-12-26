@@ -18,6 +18,25 @@ export default function Document() {
         <script dangerouslySetInnerHTML={{ __html: `document.addEventListener('click',function(e){if(window.__FLUXO_HYDRATED__)return;var t=e.target;if(!t||!t.closest)return;var n=t.closest('[data-need-id]');if(n){window.__FLUXO_PENDING_NEED__=n.getAttribute('data-need-id');return;}var b=t.closest('[data-budget-id]');if(b){window.__FLUXO_PENDING_BUDGET__=b.getAttribute('data-budget-id');}},true);` }} />
         <script dangerouslySetInnerHTML={{ __html: `
           (function () {
+            try {
+              if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  for (var i = 0; i < regs.length; i++) {
+                    regs[i].unregister().catch(function () {});
+                  }
+                }).catch(function () {});
+              }
+              if (window.caches && caches.keys) {
+                caches.keys().then(function (keys) {
+                  for (var i = 0; i < keys.length; i++) {
+                    if (keys[i].indexOf('fluxo-') === 0) {
+                      caches.delete(keys[i]).catch(function () {});
+                    }
+                  }
+                }).catch(function () {});
+              }
+            } catch (e) {}
+
             window.addEventListener('error', function (event) {
               var el = event.target;
               if (!el || el.tagName !== 'SCRIPT' || !el.src || el.src.indexOf('/_next/static/') === -1) return;
@@ -28,10 +47,23 @@ export default function Document() {
                 sessionStorage.setItem(key, String(Date.now()));
               } catch (e) { return; }
               var reload = function () { location.reload(); };
+              var tasks = [];
+              if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+                tasks.push(
+                  navigator.serviceWorker.getRegistrations().then(function (regs) {
+                    return Promise.all(regs.map(function (reg) { return reg.unregister().catch(function () {}); }));
+                  }).catch(function () {})
+                );
+              }
               if (window.caches && caches.keys) {
-                caches.keys().then(function (keys) {
-                  return Promise.all(keys.filter(function (k) { return k.indexOf('fluxo-pages-') === 0; }).map(function (k) { return caches.delete(k); }));
-                }).then(reload, reload);
+                tasks.push(
+                  caches.keys().then(function (keys) {
+                    return Promise.all(keys.filter(function (k) { return k.indexOf('fluxo-') === 0; }).map(function (k) { return caches.delete(k).catch(function () {}); }));
+                  }).catch(function () {})
+                );
+              }
+              if (tasks.length) {
+                Promise.all(tasks).then(reload, reload);
               } else {
                 reload();
               }

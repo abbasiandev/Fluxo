@@ -1,5 +1,5 @@
-// Self-cleaning Service Worker: removes legacy Fluxo caches and unregisters itself
-// so navigations and immutable assets run natively without SW startup overhead or fetch errors.
+// Self-cleaning Service Worker: removes legacy Fluxo caches, unregisters itself,
+// and reloads controlled tabs once so browsers stuck on stale cached HTML recover immediately.
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
 });
@@ -17,15 +17,26 @@ self.addEventListener('activate', (event) => {
       } catch {
         // Ignore cache cleanup errors.
       }
+      let openClients = [];
       try {
         await self.clients.claim();
+        openClients = await self.clients.matchAll({ type: 'window' });
       } catch {
-        // Ignore claim errors.
+        // Ignore client claim errors.
       }
       try {
         await self.registration.unregister();
       } catch {
         // Ignore unregister errors.
+      }
+      for (const client of openClients) {
+        try {
+          if (client && typeof client.navigate === 'function') {
+            await client.navigate(client.url);
+          }
+        } catch {
+          // Ignore individual tab navigation failures.
+        }
       }
     })(),
   );
