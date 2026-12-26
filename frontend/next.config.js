@@ -13,6 +13,10 @@ const nextConfig = {
   compiler: { removeConsole: process.env.NODE_ENV === 'production' },
   images: { unoptimized: true },
   compress: true,
+  webpack(config) {
+    config.output.hashSalt = 'fluxo-clean-v2';
+    return config;
+  },
   // Keep Next's default async chunk splitting so Three.js stays lazy-loaded.
   // Static exports cannot apply server-side response headers.
 };

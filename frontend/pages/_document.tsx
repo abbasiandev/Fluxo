@@ -6,7 +6,7 @@ export default function Document() {
       <Head>
         <link
           rel="preload"
-          href="/fonts/vazirmatn-arabic.woff2"
+          href="/fonts/vazirmatn-arabic.woff2?v=2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
@@ -37,8 +37,26 @@ export default function Document() {
               }
             } catch (e) {}
 
+            var bootErrors = [];
+            function pushBootErr(msg) {
+              if (bootErrors.length < 6) bootErrors.push(String(msg || '').slice(0, 120));
+            }
+            window.addEventListener('unhandledrejection', function (event) {
+              if (window.__FLUXO_HYDRATED__) return;
+              var reason = event && event.reason;
+              pushBootErr('REJ:' + (reason && reason.message ? reason.message : reason));
+            });
+
             window.addEventListener('error', function (event) {
               var el = event.target;
+              if (!window.__FLUXO_HYDRATED__) {
+                if (el && (el.tagName === 'SCRIPT' || el.tagName === 'LINK')) {
+                  var rawSrc = el.src || el.href || '';
+                  pushBootErr('RES_ERR:' + el.tagName + ':' + rawSrc.replace(location.origin, '').slice(0, 90));
+                } else if (event && event.message) {
+                  pushBootErr('JS_ERR:' + event.message);
+                }
+              }
               if (!el || el.tagName !== 'SCRIPT' || !el.src || el.src.indexOf('/_next/static/') === -1) return;
               try {
                 var key = 'fluxo_chunk_reload_at';
@@ -68,6 +86,66 @@ export default function Document() {
                 reload();
               }
             }, true);
+
+            setTimeout(function () {
+              if (window.__FLUXO_HYDRATED__) return;
+              try {
+                var resEntries = (performance.getEntriesByType && performance.getEntriesByType('resource')) || [];
+                var done = {};
+                var slowOrZero = [];
+                for (var r = 0; r < resEntries.length; r++) {
+                  var re = resEntries[r];
+                  var rn = re.name || '';
+                  if (rn.indexOf('/_next/static/') === -1) continue;
+                  var sp = rn.replace(location.origin, '');
+                  done[sp] = true;
+                  if ((re.transferSize === 0 && re.encodedBodySize === 0) || re.duration > 2000) {
+                    slowOrZero.push(sp.split('/').pop() + ':' + Math.round(re.duration || 0) + 'ms');
+                  }
+                }
+                var els = document.querySelectorAll('script[src],link[rel="stylesheet"][href]');
+                var missing = [];
+                for (var j = 0; j < els.length; j++) {
+                  var u = els[j].src || els[j].href || '';
+                  if (u.indexOf('/_next/static/') === -1) continue;
+                  var up = u.replace(location.origin, '');
+                  if (!done[up]) missing.push(up.split('/').pop());
+                }
+                var ua = navigator.userAgent || '';
+                var os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : 'Other';
+                var payload = JSON.stringify({
+                  kind: 'error',
+                  route: location.pathname || '/',
+                  error: {
+                    source: 'frontend_js',
+                    route: location.pathname || '/',
+                    message: ('BOOT_STALL rs=' + document.readyState + ' missing=' + missing.join(',') + ' errs=' + bootErrors.join('|')).slice(0, 480),
+                    stack: JSON.stringify({
+                      missing: missing,
+                      slowOrZero: slowOrZero.slice(0, 8),
+                      errs: bootErrors,
+                      resCount: resEntries.length,
+                      ua: ua.slice(0, 140),
+                      sw: Boolean(navigator.serviceWorker && navigator.serviceWorker.controller)
+                    }).slice(0, 1500),
+                    device: (window.innerWidth <= 768 ? 'mobile' : 'desktop') + '/' + os + '/' + window.innerWidth + 'px',
+                    connection_type: (navigator.connection && navigator.connection.effectiveType) || undefined
+                  }
+                });
+                var sent = false;
+                if (navigator.sendBeacon) {
+                  try { sent = navigator.sendBeacon('/api/v1/telemetry/beacon', payload); } catch (e) {}
+                }
+                if (!sent) {
+                  fetch('/api/v1/telemetry/beacon', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: payload,
+                    keepalive: true
+                  }).catch(function () {});
+                }
+              } catch (e) {}
+            }, 6000);
 
             var path = location.pathname;
             if (path !== '/' && path !== '/products' && path.indexOf('/products/') !== 0) return;
