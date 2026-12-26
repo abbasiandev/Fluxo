@@ -1,5 +1,5 @@
 import { Amount } from '@/components/LivePrices';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { Product } from '@/data/products';
@@ -9,35 +9,18 @@ import type { SceneState } from './OrbitalScene';
 
 const OrbitalScene = dynamic(() => import('./OrbitalScene'), { ssr: false });
 
-function supportsWebGL() {
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(canvas.getContext('webgl') || canvas.getContext('experimental-webgl'));
-  } catch {
-    return false;
-  }
-}
-
 export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?: Product[] }) {
+  const heroRef = useRef<HTMLElement>(null);
   const [sceneState, setSceneState] = useState<SceneState>({ active: false, supported: true, ready: false });
   const [shouldLoad3D, setShouldLoad3D] = useState(false);
+  const [heroPaused, setHeroPaused] = useState(false);
   const handleStateChange = React.useCallback((state: SceneState) => setSceneState(state), []);
 
   useEffect(() => {
     const connection = (navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
+      connection?: { saveData?: boolean };
     }).connection;
-    const eff = connection?.effectiveType;
-    const isSlowNet = eff === 'slow-2g' || eff === '2g' || eff === '3g';
-    if (
-      process.env.NEXT_PUBLIC_DISABLE_WEBGL === '1' ||
-      window.innerWidth < 1024 ||
-      window.matchMedia('(prefers-reduced-motion: reduce), (pointer: coarse)').matches ||
-      connection?.saveData ||
-      isSlowNet ||
-      (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
-      !supportsWebGL()
-    ) {
+    if (process.env.NEXT_PUBLIC_DISABLE_WEBGL === '1' || connection?.saveData) {
       return;
     }
 
@@ -47,28 +30,65 @@ export default function WebGLHero({ featuredProducts = [] }: { featuredProducts?
       cancelIdleCallback?: (id: number) => void;
     };
     let idleId: number | undefined;
-    const timer = window.setTimeout(() => {
+    let timerId: number | undefined;
+    const rafId = window.requestAnimationFrame(() => {
       if (cancelled) return;
       if (typeof w.requestIdleCallback === 'function') {
         idleId = w.requestIdleCallback(() => {
           if (!cancelled) setShouldLoad3D(true);
-        }, { timeout: 2500 });
+        }, { timeout: 250 });
       } else {
-        setShouldLoad3D(true);
+        timerId = window.setTimeout(() => {
+          if (!cancelled) setShouldLoad3D(true);
+        }, 60);
       }
-    }, 2200);
+    });
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      window.cancelAnimationFrame(rafId);
+      if (timerId !== undefined) window.clearTimeout(timerId);
       if (idleId !== undefined && typeof w.cancelIdleCallback === 'function') {
         w.cancelIdleCallback(idleId);
       }
     };
   }, []);
 
+  useEffect(() => {
+    const el = heroRef.current;
+    if (!el) return;
+    let inView = true;
+    let tabVisible = !document.hidden;
+    const sync = () => setHeroPaused(!inView || !tabVisible);
+    const observer =
+      typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              inView = entry.isIntersecting;
+              sync();
+            },
+            { rootMargin: '80px' },
+          )
+        : undefined;
+    if (observer) observer.observe(el);
+    const onVisibilityChange = () => {
+      tabVisible = !document.hidden;
+      sync();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
   return (
-    <section id="home" className={`flash-hero ${sceneState.supported && sceneState.ready ? 'webgl-ready' : 'webgl-fallback'}`} aria-labelledby="hero-title">
+    <section
+      ref={heroRef}
+      id="home"
+      className={`flash-hero ${sceneState.supported && sceneState.ready ? 'webgl-ready' : 'webgl-fallback'}${heroPaused ? ' hero-offscreen' : ''}`}
+      aria-labelledby="hero-title"
+    >
       <div className="flash-grid" aria-hidden="true" />
       <div className="flash-fallback" aria-hidden="true">
         <span className="hero-orbit-core" />
