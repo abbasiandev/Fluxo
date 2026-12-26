@@ -870,7 +870,7 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 /* Compact Hero + Trust Badges + Top 5 Quick Picks */
 .flash-hero {
   min-height: clamp(560px, 74svh, 780px) !important;
-  padding: 116px var(--site-gutter) 56px !important;
+  padding: 91px var(--site-gutter) 56px !important;
 }
 .hero-trust-strip {
   display: flex;
@@ -1309,7 +1309,7 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   .account-guest-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 768px) {
-  .flash-hero { min-height: auto !important; padding: 104px var(--site-gutter) 44px !important; }
+  .flash-hero { min-height: auto !important; padding: 79px var(--site-gutter) 44px !important; }
   .hero-quick-chip { padding: 7px 11px; font-size: 11px; }
   .catalog-request-form { grid-template-columns: 1fr; }
 }
@@ -1875,6 +1875,8 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   position: absolute;
   width: clamp(210px, 34vw, 390px);
   height: clamp(210px, 34vw, 390px);
+  margin-top: -25px;
+  margin-bottom: 25px;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(244, 213, 72, 0.24) 0%, rgba(118, 87, 255, 0.14) 42%, transparent 70%);
   transform: translate3d(0, 0, 0) scale(1);
@@ -1883,6 +1885,8 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
 }
 .hero-orbit-ring {
   position: absolute;
+  margin-top: -25px;
+  margin-bottom: 25px;
   border-radius: 50%;
   border: 1px solid rgba(244, 213, 72, 0.34);
   box-shadow: 0 0 28px rgba(244, 213, 72, 0.08);
@@ -1914,6 +1918,13 @@ a, button, input, summary { -webkit-tap-highlight-color: rgba(244,213,72,.12); }
   0% { transform: translate3d(0, 0, 0) rotate(22deg) scale(1.03); }
   50% { transform: translate3d(0, 0, 0) rotate(-158deg) scale(0.96); }
   100% { transform: translate3d(0, 0, 0) rotate(-338deg) scale(1.03); }
+}
+@media (max-width: 768px) {
+  .hero-orbit-core,
+  .hero-orbit-ring {
+    margin-top: -12px;
+    margin-bottom: 12px;
+  }
 }
 .flash-hero.hero-offscreen .hero-orbit-core,
 .flash-hero.hero-offscreen .hero-orbit-ring {
