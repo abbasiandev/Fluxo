@@ -53,9 +53,28 @@ export default function App({ Component, pageProps }: AppProps) {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     let cancelled = false;
-    const register = () => {
+    const cleanup = () => {
       if (cancelled) return;
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => {
+          registrations.forEach((reg) => {
+            reg.unregister().catch(() => undefined);
+          });
+        })
+        .catch(() => undefined);
+      if ("caches" in window && typeof caches.keys === "function") {
+        caches
+          .keys()
+          .then((keys) => {
+            keys
+              .filter((key) => /^fluxo-/.test(key))
+              .forEach((key) => {
+                caches.delete(key).catch(() => undefined);
+              });
+          })
+          .catch(() => undefined);
+      }
     };
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
@@ -64,9 +83,9 @@ export default function App({ Component, pageProps }: AppProps) {
     let idleId: number | undefined;
     let timerId: number | undefined;
     if (typeof w.requestIdleCallback === "function") {
-      idleId = w.requestIdleCallback(register, { timeout: 2000 });
+      idleId = w.requestIdleCallback(cleanup, { timeout: 2000 });
     } else {
-      timerId = window.setTimeout(register, 1200);
+      timerId = window.setTimeout(cleanup, 1200);
     }
     return () => {
       cancelled = true;
